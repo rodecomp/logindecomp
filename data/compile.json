@@ -25,5 +25,7 @@
    "/I${SRC}/Source"
   ]
  ],
- "units": {}
+ "units": {
+  "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/AdminServer/CAdminSessionObjectPacketHandler.cpp": 0
+ }
 }
