@@ -1,0 +1,29 @@
+{
+ "compiler": "${TC}/VC/Tools/MSVC/14.16.27023/bin/Hostx86/x86/cl.exe",
+ "env": {
+  "INCLUDE": "${TC}\\VC\\Tools\\MSVC\\14.16.27023\\include;${TC}\\Program Files\\Windows Kits\\10\\Include\\10.0.19041.0\\ucrt;${TC}\\Program Files\\Windows Kits\\10\\Include\\10.0.19041.0\\um;${TC}\\Program Files\\Windows Kits\\10\\Include\\10.0.19041.0\\shared"
+ },
+ "shapes": [
+  [
+   "/nologo",
+   "/c",
+   "/D_SILENCE_STDEXT_HASH_DEPRECATION_WARNINGS",
+   "/D_SILENCE_TR1_NAMESPACE_DEPRECATION_WARNING",
+   "/wd4996",
+   "/O1",
+   "/Ob1",
+   "/Oy-",
+   "/GF",
+   "/Gy",
+   "/GS",
+   "/MT",
+   "/EHa",
+   "/W3",
+   "/DWIN32",
+   "/DNDEBUG",
+   "/D_WINDOWS",
+   "/I${SRC}/Source"
+  ]
+ ],
+ "units": {}
+}

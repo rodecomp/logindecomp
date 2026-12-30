@@ -1,0 +1,15 @@
+{
+ "login-vc1416": {
+  "family": "msvc",
+  "version": "19.16.27030",
+  "machine": "x86",
+  "image": "rodecomp/compiler:zone-vc1416-27030-wibo64",
+  "clSha256": "b43240a9c727f6b532849fce8c9fcf969b36ca96d08093aacb5201af2a8c77c1",
+  "compilerFiles": {
+   "c1.dll": "3900e7adf2196d2c70560101340769f4ac248a9186bfd8b21fbb9d6e742a555b",
+   "c1xx.dll": "b105f3a72cdc9db84331c7b5b67cd7e8bf160bc125af4ba1cb6bf965b471077e",
+   "c2.dll": "bc04836023312b8aee2a32fa2b21a7f583003d9169c92280a2e10928b97dd911"
+  },
+  "sdkVersion": "10.0.19041.0"
+ }
+}

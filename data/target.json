@@ -1,0 +1,15 @@
+{
+ "image": {
+  "id": "2019-11-29-illusion6",
+  "sha256": "b330926d0359f99dc7da9448a192fef9f5697e29fedb81eadffe136f20b13879",
+  "bytes": 731648,
+  "what": "AccountTaiwan.exe, ACC Release Overseas, ILLUSION6_GUILD_UI_RENEWAL_Indoor, linked 2019-11-29: the linker's own output."
+ },
+ "sections": [
+  {
+   "name": ".rsrc",
+   "class": "resources",
+   "note": "built from resource files, not from this tree"
+  }
+ ]
+}
