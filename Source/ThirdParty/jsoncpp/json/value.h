@@ -24,9 +24,32 @@ enum ValueType {
 };
 
 class Value {
-  class CZString;
-  struct CommentInfo;
+  class CZString {
+  public:
+    enum DuplicationPolicy { noDuplication, duplicate, duplicateOnCopy };
+
+    // INLINED
+    explicit CZString(int index) : cstr_(nullptr), index_(index) {}
+
+    CZString(const char* cstr, DuplicationPolicy policy);
+    CZString(const CZString& other);
+    ~CZString();
+    bool operator<(const CZString& other) const;
+    bool operator==(const CZString& other) const;
+
+  private:
+    /* 0000 */ const char* cstr_;
+    /* 0004 */ int index_;
+  };
+
   typedef std::map<CZString, Value> ObjectValues;
+
+  struct CommentInfo {
+    /* 0000 */ char* comment_ = nullptr;
+
+    ~CommentInfo();
+    void setComment(const char* text);
+  };
 
   union ValueHolder {
     /* 0000 */ int int_;
@@ -37,14 +60,30 @@ class Value {
     /* 0000 */ ObjectValues* map_;
   };
 
+public:
+  static const Value null;
+
+private:
   /* 0000 */ ValueHolder value_;
   /* 0008 */ ValueType type_ : 8;
   /* 0008 */ unsigned int allocated_ : 1;
   /* 000C */ CommentInfo* comments_;
 
+  Value& resolveReference(const char* key, bool isStatic);
+
 public:
+  Value(ValueType type = nullValue);
+  Value(const Value& other);
+  ~Value();
+  Value& operator=(const Value& other);
+  std::string asString() const;
+  int asInt() const;
+  bool asBool() const;
+  Value& operator[](unsigned int index);
+  Value& operator[](const char* key);
   bool isArray() const;
   bool isObject() const;
+  void setComment(const std::string& comment, CommentPlacement placement);
 };
 
 static_assert(sizeof(Value) == 16, "");
