@@ -91,6 +91,20 @@ static_assert(sizeof(PACKET_CA_GOOGLE_OTP) == 8, "");
 static_assert(sizeof(PACKET_CA_LOGIN) == 0x37, "");
 static_assert(sizeof(PACKET_AC_REFUSE_LOGIN) == 0x17, "");
 
+namespace {
+
+// INLINED
+inline CEnterTraceLog* GetEnterTraceLog() {
+  return CEnterTraceLog::m_cpSelf;
+}
+
+// INLINED
+inline CAsyncWorkMgr* GetAsyncWorkMgr() {
+  return CAsyncWorkMgr::m_cpSelf;
+}
+
+}
+
 // OFFSET: 0x004116EF
 // FUNCTION: fn_00621
 NIPAddr CUserSessionObject::GetIPAddr() {
@@ -143,9 +157,7 @@ void CUserSessionObjectPacketHandler::fn_00912(const char* packet) {
       "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
       "taiwan\\accounttaiwan\\accounttaiwan\\server\\userserver\\"
       "cusersessionobjectpackethandler.cpp";
-  CEnterTraceLog* log = CEnterTraceLog::m_cpSelf;
-  const unsigned int sessionID = m_session->m_SessionID;
-  log->WriteTraceFmt(file, 410, sessionID, m_session->GetAID(), "receive CA_GOOGLE_OTP");
+  GetEnterTraceLog()->WriteTraceFmt(file, 410, m_session->GetSessionID(), m_session->GetAID(), "receive CA_GOOGLE_OTP");
   if (m_session->m_State != 2) {
     m_session->Close(file, 415, 5000);
     return;
@@ -153,8 +165,7 @@ void CUserSessionObjectPacketHandler::fn_00912(const char* packet) {
 
   std::string code(request->otpCode, request->otpCode + sizeof(request->otpCode));
   m_session->m_State = 3;
-  CAsyncWorkMgr* work = CAsyncWorkMgr::m_cpSelf;
-  work->RequestGoogleOTP(m_session->GetSessionID(), m_session->GetID(), code);
+  GetAsyncWorkMgr()->RequestGoogleOTP(m_session->GetSessionID(), m_session->GetID(), code);
 }
 
 // OFFSET: 0x00417D65
