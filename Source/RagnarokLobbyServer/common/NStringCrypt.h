@@ -3,13 +3,14 @@
 #include <string>
 
 class NStringCrypt {
-public:
-  /* 0004 */ unsigned long m_unknown_0004;
-  /* 0008 */ unsigned long m_unknown_0008;
-  /* 000C */ unsigned long m_unknown_000C;
-  /* 0010 */ std::string m_unknown_0010;
+protected:
+  /* 0004 */ unsigned long m_Seed;
+  /* 0008 */ unsigned long m_Multiplier;
+  /* 000C */ unsigned long m_Adder;
+  /* 0010 */ std::string m_RadixTable;
 
-  NStringCrypt(unsigned long in_1, unsigned long in_2, unsigned long in_3, std::string in_Key);
+public:
+  NStringCrypt(unsigned long in_Seed, unsigned long in_Multiplier, unsigned long in_Adder, std::string in_RadixTable);
   virtual ~NStringCrypt();
 };
 
