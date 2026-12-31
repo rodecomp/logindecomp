@@ -57,6 +57,14 @@ void CCharacterServerAcceptThread::Receive(const unsigned int in_Msg, const unsi
   m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
 }
 
+// FOLDED: fn_00420
+bool CCharacterServerAcceptThread::Start() {
+  if (!NThread::Begin()) {
+    return false;
+  }
+  return true;
+}
+
 // FOLDED: fn_00651
 void CCharacterServerAcceptThread::End() {
   if (m_Socket != INVALID_SOCKET) {

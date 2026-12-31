@@ -32,6 +32,7 @@ public:
     return m_bOK;
   }
   bool Create();
+  bool Start();
   void End();
 };
 

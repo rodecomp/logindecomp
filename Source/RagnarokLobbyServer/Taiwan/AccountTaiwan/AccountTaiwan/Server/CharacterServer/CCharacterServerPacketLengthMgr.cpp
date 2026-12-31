@@ -36,3 +36,12 @@ bool CCharacterServerPacketLengthMgr::CreateInstance() {
 
   return true;
 }
+
+// OFFSET: 0x0041446A
+// FUNCTION: fn_03283
+void CCharacterServerPacketLengthMgr::DestroyInstance() {
+  if (m_cpSelf != nullptr) {
+    delete m_cpSelf;
+    m_cpSelf = nullptr;
+  }
+}

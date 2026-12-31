@@ -1,0 +1,221 @@
+#include "CCharacterServer.h"
+#include "CCharacterServerAcceptThread.h"
+#include "CCharacterServerPacketLengthMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObjectPoolInter.h"
+
+#include <new>
+
+class NStreamOperationPacketLength {
+public:
+  virtual int GetPacketLength(const char* in_pBuffer, const unsigned int in_Bytes) = 0;
+  // INLINED
+  virtual ~NStreamOperationPacketLength() {
+  }
+};
+
+namespace {
+class NServerStreamOperationPacketLength : public NStreamOperationPacketLength {
+public:
+  // OFFSET: 0x0041365C
+  // FUNCTION: fn_00725
+  virtual int GetPacketLength(const char* in_pBuffer, const unsigned int in_Bytes) {
+    if (in_Bytes < 2) {
+      return 0;
+    }
+
+    unsigned short header = *reinterpret_cast<const unsigned short*>(in_pBuffer);
+    auto info = CCharacterServerPacketLengthMgr::m_cpSelf->fn_00756(header);
+    unsigned short packetSize = 0;
+    if (std::get<0>(info) == 1) {
+      packetSize = static_cast<unsigned short>(std::get<1>(info));
+    } else if (std::get<0>(info) == 0) {
+      if (in_Bytes < 4) {
+        return 0;
+      }
+      packetSize = *reinterpret_cast<const unsigned short*>(in_pBuffer + 2);
+      if (packetSize < std::get<1>(info) || packetSize > std::get<2>(info)) {
+        return -1;
+      }
+    } else {
+      return -1;
+    }
+
+    return (packetSize <= in_Bytes) ? packetSize : 0;
+  }
+};
+
+// GLOBAL: gl_00108
+NServerStreamOperationPacketLength s_characterServerStreamOperationPacketLength;
+}
+
+class CCharacterSessionObjectMgr : public NRecycleObjectPoolInter {
+public:
+  /* 0004 */ char unknown_0004[0x3C];
+  /* 0040 */ bool m_bOK;
+
+  CCharacterSessionObjectMgr(const int in_MaxObjCnt);
+  virtual NRecycleObject* Get();
+  virtual void Put(NRecycleObject* in_pObject);
+  virtual ~CCharacterSessionObjectMgr();
+
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+};
+
+static_assert(sizeof(CCharacterSessionObjectMgr) == 0x44, "");
+
+class CCharacterSessionObject {
+public:
+  /* 0000 */ char unknown_0000[0x50];
+  /* 0050 */ int m_SID;
+  /* 0054 */ char unknown_0054[0x58];
+  /* 00AC */ NIPAddr m_IPAddr;
+
+  // INLINED
+  int GetSID() const {
+    return m_SID;
+  }
+  NIPAddr GetIPAddr();
+  bool fn_00794(const void* in_pData, const unsigned int in_Len);
+};
+
+#pragma pack(push, 1)
+struct PACKET_AH_DISCONNECT {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned int AID;
+  /* 0006 */ unsigned char reason;
+};
+#pragma pack(pop)
+
+// GLOBAL: gl_00104
+CCharacterServer* CCharacterServer::m_cpSelf = nullptr;
+
+// OFFSET: 0x00413718
+// FUNCTION: fn_00727
+CCharacterServer::CCharacterServer(const std::string in_Name, const NIPAddr in_IPAddr, const int in_Port, const int in_MaxSessionCnt)
+  : CServer(in_Name), m_cpAcceptThread(nullptr), m_cpSessionObjectMgr(nullptr), m_SessionCount(0) {
+  m_bOK = false;
+  NMessageMgr::m_cpSelf->Insert(GetMyID(), this);
+  if (Create(in_IPAddr, in_Port, in_MaxSessionCnt)) {
+    m_bOK = true;
+  }
+}
+
+// OFFSET: 0x004137F0
+// FUNCTION: fn_00728
+CCharacterServer::~CCharacterServer() {
+  Destroy();
+  NMessageMgr::m_cpSelf->Remove(GetMyID(), this);
+}
+
+// OFFSET: 0x004138A4
+// FUNCTION: fn_00730
+void CCharacterServer::BroadCast(const void* in_pData, const unsigned int in_Len) {
+  for (auto iter = m_SessionObjectContainer.begin(); iter != m_SessionObjectContainer.end(); ++iter) {
+    iter->second->fn_00794(in_pData, in_Len);
+  }
+}
+
+// OFFSET: 0x004138DA
+// FUNCTION: fn_00731
+bool CCharacterServer::Create(const NIPAddr in_IPAddr, const int in_Port, const int in_MaxSessionCnt) {
+  if (!CCharacterServerPacketLengthMgr::CreateInstance()) {
+    return false;
+  }
+
+  m_cpSessionObjectMgr = new (std::nothrow) CCharacterSessionObjectMgr(in_MaxSessionCnt);
+  if (m_cpSessionObjectMgr == nullptr) {
+    return false;
+  }
+  if (!m_cpSessionObjectMgr->isOK()) {
+    delete m_cpSessionObjectMgr;
+    m_cpSessionObjectMgr = nullptr;
+    return false;
+  }
+
+  m_cpAcceptThread = new (std::nothrow) CCharacterServerAcceptThread(GetMyID(), in_IPAddr, in_Port);
+  if (m_cpAcceptThread == nullptr) {
+    return false;
+  }
+  if (!m_cpAcceptThread->isOK()) {
+    delete m_cpAcceptThread;
+    m_cpAcceptThread = nullptr;
+    return false;
+  }
+
+  return true;
+}
+
+// OFFSET: 0x00413AD4
+// FUNCTION: fn_00733
+void CCharacterServer::Destroy() {
+  if (m_cpAcceptThread != nullptr) {
+    delete m_cpAcceptThread;
+    m_cpAcceptThread = nullptr;
+  }
+
+  if (m_cpSessionObjectMgr != nullptr) {
+    delete m_cpSessionObjectMgr;
+    m_cpSessionObjectMgr = nullptr;
+  }
+
+  CCharacterServerPacketLengthMgr::DestroyInstance();
+}
+
+// OFFSET: 0x00413B00
+// FUNCTION: fn_03284
+void CCharacterServer::DestroyInstance() {
+  if (m_cpSelf != nullptr) {
+    delete m_cpSelf;
+    m_cpSelf = nullptr;
+  }
+}
+
+// OFFSET: 0x00413B19
+// FUNCTION: fn_00734
+NIPAddr CCharacterSessionObject::GetIPAddr() {
+  return m_IPAddr;
+}
+
+// OFFSET: 0x00413E6E
+// FUNCTION: fn_00738
+bool CCharacterServer::Send(const int in_SID, const void* in_pData, const unsigned int in_Len) {
+  for (auto iter = m_SessionObjectContainer.begin(); iter != m_SessionObjectContainer.end(); ++iter) {
+    CCharacterSessionObject* cpObject = iter->second;
+    if (in_SID == cpObject->GetSID()) {
+      return cpObject->fn_00794(in_pData, in_Len);
+    }
+  }
+  return false;
+}
+
+// OFFSET: 0x00413EAF
+// FUNCTION: fn_00739
+void CCharacterServer::SendDisconnect(const char* in_pSourceFileName, const int in_SourceLineNum, const unsigned int in_AID, const unsigned char in_Reason) {
+  PACKET_AH_DISCONNECT packet;
+  packet.PacketType = 0x290D;
+  packet.AID = in_AID;
+  packet.reason = in_Reason;
+  BroadCast(&packet, sizeof(packet));
+}
+
+// FOLDED: fn_00628
+void CCharacterServer::Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+  m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
+}
+
+// FOLDED: fn_00629
+bool CCharacterServer::Start() {
+  if (!m_cpAcceptThread->Start()) {
+    return false;
+  }
+  return true;
+}
+
+// FOLDED: fn_00630
+void CCharacterServer::Stop() {
+  m_cpAcceptThread->End();
+}
