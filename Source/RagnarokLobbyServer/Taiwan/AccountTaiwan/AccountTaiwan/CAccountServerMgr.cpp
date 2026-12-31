@@ -1,4 +1,12 @@
 #include "CAccountServerMgr.h"
+#include "AccountTaiwan.h"
+#include "CCharacterServerInfo.h"
+#include "CEnterTraceLog.h"
+#include "RagnarokLobbyServer/common/CriticalSection.h"
+#include "RagnarokLobbyServer/common/NOutputTextMgr.h"
+
+#include <timeapi.h>
+#include <windows.h>
 #include "CAccountConfig.h"
 #include "CUserList.h"
 #include "CUserVerify.h"
@@ -18,6 +26,29 @@
 enum {
   ASYNCWORKTHREADNUM = 128,
 };
+
+class CCompletionPort {
+public:
+  /* 0004 */ HANDLE m_hCompletionPort;
+  /* 0008 */ CCriticalSection m_cs;
+  /* 0020 */ volatile LONG m_lWorkingThreadNum;
+  /* 0024 */ LONG m_lWorkerThreadNum;
+  /* 0028 */ int m_nWorkerThreadNum;
+
+  CCompletionPort();
+  virtual ~CCompletionPort();
+
+  void Destroy();
+};
+
+// GLOBAL: gl_00173
+static CCompletionPort s_completionPort4CCC;
+
+// GLOBAL: gl_00172
+static CCompletionPort s_completionPort4D4C;
+
+// GLOBAL: gl_00174
+static CCompletionPort s_completionPort4DA8;
 
 // GLOBAL: gl_00151
 const char* g_LoginDSN = "nlogin";
@@ -49,6 +80,26 @@ CAccountServerMgr::CAccountServerMgr() : NThread(std::string("CAccountServerMgr"
 CAccountServerMgr::~CAccountServerMgr() {
   NMessageMgr::m_cpSelf->Remove(GetMyID(), this);
 }
+
+// OFFSET: 0x0040A6E5
+// FUNCTION: fn_00409
+void CAccountServerMgr::CleanupAll() {
+  CAsyncWorkMgr::m_cpSelf->Stop();
+  CAsyncDBLogMgr::m_cpSelf->Stop();
+  CServerMgr::m_cpSelf->Stop();
+  NNetworkMgr::m_cpSelf->Stop();
+  CBSSAuthTokenMgr::DestroyInstance();
+  CAsyncWorkMgr::DestroyInstance();
+  CAsyncDBLogMgr::DestroyInstance();
+  CServerMgr::DestroyInstance();
+  NNetworkMgr::DestroyInstance();
+  CGoogleOTPMgr::DestroyInstance();
+  CUserVerify::DestroyInstance();
+  CUserList::DestroyInstance();
+  Cleanup();
+  CServerInfoList::DestroyInstance();
+}
+
 
 // OFFSET: 0x0040A7E7
 // FUNCTION: fn_00411

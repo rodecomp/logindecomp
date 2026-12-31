@@ -1,21 +1,9 @@
 #pragma once
 
+#include "RagnarokLobbyServer/common/CServerInfoList.h"
+
 #include <map>
 #include <vector>
-
-struct SSERVERINFO {
-  /* 0000 */ int m_nSID;
-  /* 0004 */ int m_nType;
-  /* 0008 */ unsigned long m_dwIP;
-  /* 000C */ char m_szIP[20];
-  /* 0020 */ int m_nPort;
-  /* 0024 */ int m_nDestinationOneSID;
-  /* 0028 */ int m_nDestinationTwoSID;
-  /* 002C */ char m_szName[25];
-  /* 0048 */ unsigned long m_dwPrivateIP;
-  /* 004C */ char m_szPrivateIP[20];
-  /* 0060 */ int m_nPrivatePort;
-};
 
 #pragma pack(push, 1)
 struct SERVER_ADDR {
