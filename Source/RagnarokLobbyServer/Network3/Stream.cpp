@@ -1,10 +1,40 @@
 #include <windows.h>
+#include <timeapi.h>
+#include <stddef.h>
 
 class CStream {
 public:
   /* 0000 */ char unknown_0000[0xC];
   /* 000C */ volatile LONG m_lRefCount;
+  /* 0010 */ unsigned long m_IP;
+  /* 0014 */ bool m_bActive;
+  /* 0018 */ DWORD m_dwCloseDelay;
+  /* 001C */ DWORD m_dwLastTime;
+  /* 0020 */ char unknown_0020[0x2084];
+  /* 20A4 */ CRITICAL_SECTION m_cs;
+
+  void UpdateLastTime();
 };
+
+class CStreamSession {
+public:
+  /* 0004 */ CRITICAL_SECTION m_cs;
+  /* 001C */ char unknown_001C[0x10];
+  /* 002C */ int unknown_002C;
+  /* 0030 */ int m_connected;
+
+  virtual void Slot0() = 0;
+  virtual void Slot1() = 0;
+  virtual void Slot2() = 0;
+  virtual bool OnRecv(char* buffer, int* processed) = 0;
+  virtual void Slot4() = 0;
+  virtual void OnClose(const char* file, int line) = 0;
+
+  void Close(const char* file, int line);
+};
+
+static_assert(offsetof(CStream, m_cs) == 0x20A4, "");
+static_assert(offsetof(CStreamSession, m_connected) == 0x30, "");
 
 class CSubRef {
 public:
@@ -38,4 +68,26 @@ bool CPacketQueue::Empty() {
   bool bEmpty = (m_nSize == 0);
   LeaveCriticalSection(&m_cs);
   return bEmpty;
+}
+
+// OFFSET: 0x004426DF
+// FUNCTION: fn_02013
+void CStream::UpdateLastTime() {
+  EnterCriticalSection(&m_cs);
+  m_dwLastTime = timeGetTime();
+  LeaveCriticalSection(&m_cs);
+}
+
+// OFFSET: 0x00442703
+// FUNCTION: fn_02014
+void CStreamSession::Close(const char* file, int line) {
+  EnterCriticalSection(&m_cs);
+  if (m_connected) {
+    m_connected = 0;
+    LeaveCriticalSection(&m_cs);
+    OnClose(file, line);
+  } else {
+    LeaveCriticalSection(&m_cs);
+  }
+  unknown_002C = 0;
 }

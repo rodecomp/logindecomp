@@ -1,4 +1,5 @@
 #include <windows.h>
+#include <process.h>
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/CriticalSection.h"
 
@@ -28,6 +29,18 @@ struct CompletionOverlapped {
   /* 0014 */ char unknown_0014[0x1009];
 };
 #pragma pack(pop)
+
+unsigned int WINAPI MemberThreadProc(void* lpParam);
+
+// OFFSET: 0x0044178E
+// FUNCTION: fn_01998
+uintptr_t CreateMemberThread(CCompletionPort* obj, void (CCompletionPort::*func)(void*), void* param) {
+  MemberThreadParam* thread = new MemberThreadParam;
+  thread->pObj = obj;
+  thread->pFunc = func;
+  thread->pParam = param;
+  return _beginthreadex(nullptr, 0, MemberThreadProc, thread, 0, nullptr);
+}
 
 // OFFSET: 0x004417BF
 // FUNCTION: fn_01999
