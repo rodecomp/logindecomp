@@ -748,6 +748,30 @@ static void luaK_goiffalse(FuncState* fs, expdesc* e) {
   e->f = NO_JUMP;
 }
 
+// OFFSET: 0x004406E5
+// FUNCTION: fn_01950
+static int condjump(FuncState* fs, OpCode op, int A, int B, int C) {
+  luaK_codeABC(fs, op, A, B, C);
+  return luaK_jump(fs);
+}
+
+// OFFSET: 0x004405DE
+// FUNCTION: fn_01948
+static void codecomp(FuncState* fs, OpCode op, int cond, expdesc* e1, expdesc* e2) {
+  int e1rk = luaK_exp2RK(fs, e1);
+  int e2rk = luaK_exp2RK(fs, e2);
+  freeexp(fs, e2);
+  freeexp(fs, e1);
+  if (cond == 0 && op != OP_EQ) {
+    int temp = e1rk;
+    e1rk = e2rk;
+    e2rk = temp;
+    cond = 1;
+  }
+  e1->u.s.info = condjump(fs, op, cond, e1rk, e2rk);
+  e1->k = VJMP;
+}
+
 // OFFSET: 0x00440642
 // FUNCTION: fn_01949
 static void codenot(FuncState* fs, expdesc* e) {
