@@ -166,3 +166,16 @@ void NOutputTextMgr::Insert(std::string in_Text) {
   }
 }
 
+// OFFSET: 0x0041F9AD
+// FUNCTION: fn_01078
+void NOutputTextMgr::InsertFmt(NOutputTextMgr* in_Mgr, const char* in_Fmt, ...) {
+  if (in_Mgr != nullptr) {
+    char buf[0x801];
+    memset(buf, 0, sizeof(buf));
+    va_list args;
+    va_start(args, in_Fmt);
+    _vsnprintf(buf, 0x800, in_Fmt, args);
+    va_end(args);
+    in_Mgr->Insert(std::string(buf));
+  }
+}
