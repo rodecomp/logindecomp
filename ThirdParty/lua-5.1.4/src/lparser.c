@@ -31,7 +31,7 @@ void adjustlocalvars(LexState* ls, int nvars) {
 
 // OFFSET: 0x0043DFA6
 // FUNCTION: fn_01881
-int block_follow(int token) {
+static int block_follow(int token) {
   switch (token) {
     case TK_ELSE:
     case TK_ELSEIF:
@@ -64,7 +64,7 @@ typedef enum {
 
 // OFFSET: 0x0043ED3E
 // FUNCTION: fn_01908
-BinOpr getbinopr(int op) {
+static BinOpr getbinopr(int op) {
   switch (op) {
     case '+': return OPR_ADD;
     case '-': return OPR_SUB;
@@ -202,6 +202,13 @@ void primaryexp(LexState*, expdesc*);
   do { \
     if (iswhite(obj2gco(o)) && isblack(obj2gco(p))) luaC_barrierf(L, obj2gco(p), obj2gco(o)); \
   } while (0)
+
+#define setptvalue(L, obj, x) \
+  { \
+    TValue* i_o = (obj); \
+    i_o->value.gc = cast(GCObject*, (x)); \
+    i_o->tt = LUA_TPROTO; \
+  }
 
 #define incr_top(L) \
   do { \
@@ -496,8 +503,7 @@ void open_func(LexState* ls, FuncState* fs) {
   fs->h = fn_01517(L, 0, 0);
   sethvalue(L, L->top, fs->h);
   incr_top(L);
-  L->top->value.gc = cast(GCObject*, f);
-  L->top->tt = LUA_TPROTO;
+  setptvalue(L, L->top, f);
   incr_top(L);
 }
 
