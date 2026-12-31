@@ -88,6 +88,7 @@
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NAsyncWorkResponseQueue.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NAsyncWorkThread.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NDataTransferMgr.cpp": 0,
+  "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NLuaState.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageQueue.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.cpp": 0,
