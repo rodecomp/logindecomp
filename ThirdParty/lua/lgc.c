@@ -5,6 +5,9 @@
 #include "lstate.h"
 #include "ltable.h"
 
+#define gfasttm(g, et, e) ((et) == NULL ? NULL : ((et)->flags & (1u << (e))) ? NULL : luaT_gettm(et, e, (g)->tmname[e]))
+#define fasttm(l, et, e) gfasttm(G(l), et, e)
+
 #define KEYWEAK bitmask(KEYWEAKBIT)
 #define VALUEWEAK bitmask(VALUEWEAKBIT)
 
@@ -236,4 +239,76 @@ void luaC_linkupval(lua_State *L, UpVal *uv) {
       lua_assert(g->gcstate != GCSfinalize && g->gcstate != GCSpause);
     }
   }
+}
+
+// OFFSET: 0x00432195
+// FUNCTION: fn_01491
+size_t luaC_separateudata(lua_State *L, int all) {
+  global_State *g = G(L);
+  size_t deadmem = 0;
+  GCObject **p = &g->mainthread->next;
+  GCObject *curr;
+  while ((curr = *p) != NULL) {
+    if (!(iswhite(curr) || all) || isfinalized(gco2u(curr)))
+      p = &curr->gch.next;
+    else if (fasttm(L, gco2u(curr)->metatable, TM_GC) == NULL) {
+      markfinalized(gco2u(curr));
+      p = &curr->gch.next;
+    } else {
+      markfinalized(gco2u(curr));
+      deadmem += sizeof(Udata) + gco2u(curr)->len;
+      *p = curr->gch.next;
+      if (g->tmudata == NULL)
+        curr->gch.next = curr;
+      else {
+        curr->gch.next = g->tmudata->gch.next;
+        g->tmudata->gch.next = curr;
+      }
+      g->tmudata = curr;
+    }
+  }
+  return deadmem;
+}
+
+// OFFSET: 0x0043289E
+// FUNCTION: fn_01503
+int traversetable(global_State *g, Table *h) {
+  int i;
+  int weakkey = 0;
+  int weakvalue = 0;
+  const TValue *mode;
+  if (h->metatable)
+    markobject(g, h->metatable);
+  mode = gfasttm(g, h->metatable, TM_MODE);
+  if (mode && ttisstring(mode)) {
+    weakkey = (strchr(svalue(mode), 'k') != NULL);
+    weakvalue = (strchr(svalue(mode), 'v') != NULL);
+    if (weakkey || weakvalue) {
+      h->marked &= ~(KEYWEAK | VALUEWEAK);
+      h->marked |= cast_byte((weakkey << KEYWEAKBIT) | (weakvalue << VALUEWEAKBIT));
+      h->gclist = g->weak;
+      g->weak = obj2gco(h);
+    }
+  }
+  if (weakkey && weakvalue)
+    return 1;
+  if (!weakvalue) {
+    i = h->sizearray;
+    while (i--)
+      markvalue(g, &h->array[i]);
+  }
+  i = sizenode(h);
+  while (i--) {
+    Node *n = gnode(h, i);
+    if (ttisnil(gval(n))) {
+      if (iscollectable(key2tval(n)))
+        ttype(gkey(n)) = LUA_TDEADKEY;
+    } else {
+      if (!weakkey)
+        markvalue(g, key2tval(n));
+      if (!weakvalue)
+        markvalue(g, gval(n));
+    }
+  }
+  return weakkey || weakvalue;
 }
