@@ -293,3 +293,9 @@ void CUserSessionObjectPacketHandler::SendPacket_AC_REFUSE_LOGIN(CUserSessionObj
 void CUserSessionObjectPacketHandler::SetSessionObject(CUserSessionObject* in_cpSession) {
   this->m_session = in_cpSession;
 }
+
+// FOLDED: fn_00718
+void CUserSessionObjectPacketHandler::ResetField8() {
+  this->m_session = nullptr;
+}
+

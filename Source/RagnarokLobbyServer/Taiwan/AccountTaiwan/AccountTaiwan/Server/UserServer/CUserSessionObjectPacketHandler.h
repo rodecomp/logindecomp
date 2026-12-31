@@ -22,6 +22,8 @@ public:
   void fn_00912(const char* packet);
   bool fn_00913(const char* packet);
   void SetSessionObject(CUserSessionObject* in_cpSession);
+  void ResetField8();
+  void fn_00515();
 };
 
 static_assert(sizeof(CUserSessionObjectPacketHandler) == 0xC, "");

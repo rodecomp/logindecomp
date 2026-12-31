@@ -25,7 +25,12 @@
 
 class NStreamObject {
 public:
+  /* 0000 */ char unknown_0000[0x140FC];
+  /* 140FC */ int m_pendingRecv;
+  /* 14100 */ int m_pendingSend;
+
   bool Send(const char* in_pBuf, const int in_Len);
+  void CloseSync(const char* in_pSourceFileName, int in_SourceLineNum);
 };
 
 class NMessageQueue {
@@ -38,6 +43,7 @@ public:
   NMessageQueue();
   virtual ~NMessageQueue();
 
+  void Init();
   void Put(const unsigned int in_Message, const unsigned int in_wParam, const unsigned int in_lParam);
   std::tuple<bool, unsigned int, unsigned int, unsigned int> Get();
 };
@@ -78,6 +84,10 @@ public:
     m_Tasks.clear();
   }
 
+  // INLINED
+  void Init() {
+    m_Tasks.clear();
+  }
   // FOLDED: fn_00687
   void AddTask(const std::shared_ptr<NSchedulerTask<T>>& in_Task) {
     if (in_Task) {
@@ -135,6 +145,28 @@ struct PACKET_HA_DISCONNECT {
 };
 #pragma pack(pop)
 
+class CSessionIdentityKeyGenerator {
+public:
+  /* 0004 */ unsigned int m_Key;
+
+  // INLINED
+  virtual ~CSessionIdentityKeyGenerator() {
+  }
+
+  CSessionIdentityKeyGenerator() : m_Key(0) {
+  }
+  // INLINED
+  unsigned int Generate() {
+    if (this->m_Key >= 0x7FFFFFFF) {
+      this->m_Key = 1;
+    }
+    return ++this->m_Key;
+  }
+};
+
+// GLOBAL: gl_00171
+static CSessionIdentityKeyGenerator s_sessionIdentityKeyGenerator;
+
 class CUserSessionObject : public NInter, public NRecycleObject, public NObject {
 public:
   class lcProcessStep {
@@ -184,6 +216,7 @@ public:
   void Init() override;
   void ProcessMessage();
   bool Process();
+  void fn_00888(NStreamObject* in_cpStream, const unsigned long in_IPAddr);
   void fn_00893();
   void OnGoogleOTPResponse(const bool in_bSuccess, const std::string in_ResultMsg);
   void OnLoginResponse(const int in_Result, const std::string in_ID, const CLoginAsyncWork::lCAuthData& in_AuthData, const void* in_pUserInfo);
@@ -321,6 +354,66 @@ void CUserSessionObject::OnLoginResponse(const int in_Result, const std::string 
 void CUserSessionObject::Init() {
   this->m_cpStream = nullptr;
   this->m_AID = 0;
+}
+
+// OFFSET: 0x004170AE
+// FUNCTION: fn_00888
+void CUserSessionObject::fn_00888(NStreamObject* in_cpStream, const unsigned long in_IPAddr) {
+  this->m_cpStream = in_cpStream;
+  this->m_IPAddr.m_IPAddr = in_IPAddr;
+  this->m_unknown_0038.ResetField8();
+  this->m_unknown_0038.SetSessionObject(this);
+  this->m_unknown_0048.Init();
+  this->m_MessageQueue.Init();
+  this->m_ProcessStep.m_Step = 1;
+  this->m_ProcessStep.m_StepTime = timeGetTime();
+  this->m_DisconnectReqCnt = 0;
+  this->m_ExpireTime = 0;
+  this->m_AID = 0;
+  this->m_unknown_0038.fn_00515();
+  unsigned int sessionID = s_sessionIdentityKeyGenerator.Generate();
+  this->m_State = 0;
+  this->m_SessionID = sessionID;
+}
+
+// OFFSET: 0x0041753E
+// FUNCTION: fn_00893
+void CUserSessionObject::fn_00893() {
+  switch (this->m_ProcessStep.m_Step) {
+  case 2:
+    if (timeGetTime() < this->m_DisconnectTime) {
+      return;
+    }
+    this->m_cpStream->CloseSync(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+        "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp",
+        0x1AA);
+    this->m_ProcessStep.m_Step = 3;
+    this->m_ProcessStep.m_StepTime = timeGetTime();
+    break;
+  case 3:
+    if (this->m_cpStream->m_pendingSend + this->m_cpStream->m_pendingRecv <= 0) {
+      this->m_ProcessStep.m_Step = 4;
+      this->m_ProcessStep.m_StepTime = timeGetTime();
+    } else if (this->m_ProcessStep.m_StepTime + 10000 < timeGetTime()) {
+      CEnterTraceLog::m_cpSelf->WriteFmt(
+          "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+          "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp",
+          0x1B9,
+          "IOCP\xBF\xA1 \xC0\xA7\xC0\xD3\xB5\xC8 \xC0\xDB\xBE\xF7\xC0\xCC \xB8\xB6\xB9\xAB\xB8\xAE \xB5\xC7\xC1\xF6 \xBE\xCA\xBE\xD2\xB4\xD9(%d)",
+          this->m_cpStream->m_pendingSend + this->m_cpStream->m_pendingRecv);
+      this->m_ProcessStep.m_Step = 4;
+      this->m_ProcessStep.m_StepTime = timeGetTime();
+    }
+    break;
+  case 4:
+    if (timeGetTime() - this->m_ProcessStep.m_StepTime >= 3000) {
+      this->m_unknown_0038.fn_00515();
+      this->m_ProcessStep.m_Step = 0;
+      this->m_ProcessStep.m_StepTime = timeGetTime();
+    }
+    break;
+  }
 }
 
 // OFFSET: 0x00417471
