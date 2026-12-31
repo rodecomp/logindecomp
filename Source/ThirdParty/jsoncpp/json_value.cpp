@@ -328,7 +328,8 @@ Value& Value::resolveReference(const char* key, bool) {
     *this = Value(objectValue);
   }
   CZString name(key, CZString::duplicateOnCopy);
-  ObjectValues::iterator it = value_.map_->lower_bound(name);
+  ObjectValues::iterator it;
+  it = value_.map_->lower_bound(name);
   if (it != value_.map_->end() && it->first == name) {
     return it->second;
   }
