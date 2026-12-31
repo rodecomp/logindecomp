@@ -9,6 +9,9 @@ public:
   /* 003C */ NMessageQueue m_MessageQueue;
   /* 0074 */ NODBCSessionMgr::LogFunction m_Log;
 
+  NODBCSessionThread(NODBCSessionMgr::LogFunction in_Log);
+  ~NODBCSessionThread() override;
+  unsigned int ThreadFunction() override;
   void PostThreadQuitMessage() override;
   bool Start();
   void Stop();
