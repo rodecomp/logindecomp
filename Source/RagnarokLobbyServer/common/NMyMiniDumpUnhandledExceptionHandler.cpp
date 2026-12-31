@@ -3,6 +3,7 @@
 #include <dbghelp.h>
 #include <intrin.h>
 #include <io.h>
+#include <new.h>
 #include <process.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -11,6 +12,7 @@
 #include <string.h>
 
 #include <algorithm>
+#include <exception>
 #include <new>
 #include <string>
 #include <vector>
@@ -399,4 +401,82 @@ int NMyMiniDumpUnhandledExceptionHandler::NewHandler(size_t in_Size) {
   GetExceptionPointers(0, &pExceptionPtrs);
   CreateMiniDump(pExceptionPtrs);
   return 0;
+}
+
+// FOLDED: fn_00990
+void NMyMiniDumpUnhandledExceptionHandler::TerminateHandler() {
+  EXCEPTION_POINTERS* pExceptionPtrs = nullptr;
+  GetExceptionPointers(0, &pExceptionPtrs);
+  CreateMiniDump(pExceptionPtrs);
+}
+
+// FOLDED: fn_00990
+void NMyMiniDumpUnhandledExceptionHandler::UnexpectedHandler() {
+  EXCEPTION_POINTERS* pExceptionPtrs = nullptr;
+  GetExceptionPointers(0, &pExceptionPtrs);
+  CreateMiniDump(pExceptionPtrs);
+}
+
+// FOLDED: fn_00990
+void NMyMiniDumpUnhandledExceptionHandler::InvalidParameterHandler(
+  const wchar_t* in_pExpression,
+  const wchar_t* in_pFunction,
+  const wchar_t* in_pFile,
+  unsigned int in_Line,
+  uintptr_t in_pReserved
+) {
+  EXCEPTION_POINTERS* pExceptionPtrs = nullptr;
+  GetExceptionPointers(0, &pExceptionPtrs);
+  CreateMiniDump(pExceptionPtrs);
+}
+
+// FOLDED: fn_00990
+void NMyMiniDumpUnhandledExceptionHandler::SigabrtHandler(int in_Sig) {
+  EXCEPTION_POINTERS* pExceptionPtrs = nullptr;
+  GetExceptionPointers(0, &pExceptionPtrs);
+  CreateMiniDump(pExceptionPtrs);
+}
+
+// FOLDED: fn_00990
+void NMyMiniDumpUnhandledExceptionHandler::SigillHandler(int in_Sig) {
+  EXCEPTION_POINTERS* pExceptionPtrs = nullptr;
+  GetExceptionPointers(0, &pExceptionPtrs);
+  CreateMiniDump(pExceptionPtrs);
+}
+
+// FOLDED: fn_00990
+void NMyMiniDumpUnhandledExceptionHandler::SigintHandler(int in_Sig) {
+  EXCEPTION_POINTERS* pExceptionPtrs = nullptr;
+  GetExceptionPointers(0, &pExceptionPtrs);
+  CreateMiniDump(pExceptionPtrs);
+}
+
+// FOLDED: fn_00990
+void NMyMiniDumpUnhandledExceptionHandler::SigtermHandler(int in_Sig) {
+  EXCEPTION_POINTERS* pExceptionPtrs = nullptr;
+  GetExceptionPointers(0, &pExceptionPtrs);
+  CreateMiniDump(pExceptionPtrs);
+}
+
+// OFFSET: 0x0041D20A
+// FUNCTION: fn_00993
+void NMyMiniDumpUnhandledExceptionHandler::SetProcessExceptionHandlers() {
+  SetUnhandledExceptionFilter(MyUnhandledExceptionFilter);
+  _set_purecall_handler(PureCallHandler);
+  _set_new_handler(NewHandler);
+  _set_invalid_parameter_handler(InvalidParameterHandler);
+  _set_abort_behavior(_CALL_REPORTFAULT, _CALL_REPORTFAULT);
+  signal(SIGABRT, SigabrtHandler);
+  signal(SIGINT, SigintHandler);
+  signal(SIGTERM, SigtermHandler);
+}
+
+// OFFSET: 0x0041D268
+// FUNCTION: fn_00994
+void NMyMiniDumpUnhandledExceptionHandler::SetThreadExceptionHandlers() {
+  set_terminate(TerminateHandler);
+  set_unexpected(UnexpectedHandler);
+  signal(SIGFPE, SigfpeHandler);
+  signal(SIGILL, SigillHandler);
+  signal(SIGSEGV, SigsegvHandler);
 }

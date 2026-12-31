@@ -45,9 +45,16 @@ public:
   static unsigned int __stdcall MiniDumpWriteDumpThread(void* in_pParam);
   static void GetExceptionPointers(DWORD in_dwExceptionCode, EXCEPTION_POINTERS** out_ppExceptionPointers);
   static void PureCallHandler();
+  static void TerminateHandler();
+  static void UnexpectedHandler();
   static int NewHandler(size_t in_Size);
+  static void InvalidParameterHandler(const wchar_t* in_pExpression, const wchar_t* in_pFunction, const wchar_t* in_pFile, unsigned int in_Line, uintptr_t in_pReserved);
+  static void SigabrtHandler(int in_Sig);
   static void SigfpeHandler(int in_Sig);
+  static void SigillHandler(int in_Sig);
+  static void SigintHandler(int in_Sig);
   static void SigsegvHandler(int in_Sig);
+  static void SigtermHandler(int in_Sig);
   static LONG WINAPI MyUnhandledExceptionFilter(EXCEPTION_POINTERS* in_pExceptionInfo);
   static void SetProcessExceptionHandlers();
   static void SetThreadExceptionHandlers();
