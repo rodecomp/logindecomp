@@ -35,3 +35,12 @@ bool CAdminServerFileLog::CreateInstance() {
 
   return true;
 }
+
+// OFFSET: 0x00412438
+// FUNCTION: fn_03285
+void CAdminServerFileLog::DestroyInstance() {
+  if (m_cpSelf != nullptr) {
+    delete m_cpSelf;
+    m_cpSelf = nullptr;
+  }
+}

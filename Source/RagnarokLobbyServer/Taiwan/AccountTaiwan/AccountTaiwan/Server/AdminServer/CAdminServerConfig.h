@@ -23,6 +23,7 @@ public:
     return m_bOK;
   }
   void AddAllow(const NIPAddr in_IPAddr);
+  NIPAddr GetIPAddr() const;
   void SetListen(const NIPAddr in_IPAddr, const int in_port);
   bool IsAllowed(const NIPAddr& in_IPAddr);
 };

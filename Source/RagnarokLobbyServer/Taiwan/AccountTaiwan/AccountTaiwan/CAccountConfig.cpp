@@ -54,6 +54,12 @@ void CAccountConfig::DestroyInstance() {
   }
 }
 
+// OFFSET: 0x004107F6
+// FUNCTION: fn_00592
+std::string CAccountConfig::GetGoogleOTPURL() const {
+  return m_GoogleOTPURL;
+}
+
 // OFFSET: 0x004065D2
 // FUNCTION: fn_00205
 void CAccountConfig::SetGoogleOTPURL(const std::string in_URL) {

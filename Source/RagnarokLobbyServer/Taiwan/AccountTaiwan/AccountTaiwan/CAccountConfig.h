@@ -31,6 +31,7 @@ public:
   }
 
   bool Create();
+  std::string GetGoogleOTPURL() const;
   void SetGoogleOTPURL(const std::string in_URL);
 };
 

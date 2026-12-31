@@ -7,6 +7,7 @@ public:
   static CAdminServerFileLog* m_cpSelf;
 
   static bool CreateInstance();
+  static void DestroyInstance();
 
   CAdminServerFileLog();
   virtual ~CAdminServerFileLog();

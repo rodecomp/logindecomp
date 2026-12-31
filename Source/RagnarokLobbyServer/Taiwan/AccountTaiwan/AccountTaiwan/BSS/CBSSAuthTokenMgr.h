@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 class CBSSAuthTokenMgr {
 public:
   static CBSSAuthTokenMgr* m_cpSelf;
@@ -21,4 +23,5 @@ public:
   bool isOK() const {
     return m_bOK;
   }
+  std::string GetAuthToken();
 };
