@@ -75,7 +75,10 @@ private:
   Value& resolveReference(const char* key, bool isStatic);
 
 public:
-  Value(ValueType type = nullValue);
+  // INLINED
+  Value() : type_(nullValue), allocated_(false), comments_(nullptr) {}
+
+  Value(ValueType type);
 
   // INLINED
   __forceinline Value(int value) : type_(intValue), allocated_(false), comments_(nullptr) {
