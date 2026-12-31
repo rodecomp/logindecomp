@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <utility>
 
 class PacketLengthMap {
 public:
@@ -18,7 +19,10 @@ public:
   void RegisterServerPackets();
   void RegisterClientPackets();
   void RegisterInitialClientPackets();
+  std::pair<int, int> GetPacketLength(int header);
 };
+
+extern PacketLengthMap g_packetLengthMap;
 
 static_assert(sizeof(PacketLengthMap::PacketLength) == 0xC, "");
 static_assert(sizeof(PacketLengthMap) == 0x8, "");

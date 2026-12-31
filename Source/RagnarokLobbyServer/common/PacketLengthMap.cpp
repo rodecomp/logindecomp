@@ -1,5 +1,8 @@
 #include "PacketLengthMap.h"
 
+// GLOBAL: gl_00199
+PacketLengthMap g_packetLengthMap;
+
 // OFFSET: 0x00425DF4
 // FUNCTION: fn_01366
 PacketLengthMap::PacketLengthMap() {
@@ -2129,4 +2132,27 @@ void PacketLengthMap::RegisterInitialClientPackets() {
   RegisterPacket(0x0968, 2, 2, 0);
   RegisterPacket(0x0969, 2, 2, 0);
   RegisterPacket(0x096A, 2, 2, 0);
+}
+
+// OFFSET: 0x0042EF4F
+// FUNCTION: fn_01372
+std::pair<int, int> PacketLengthMap::GetPacketLength(int header) {
+  const auto it = m_packetLengths.find(header);
+  std::pair<int, int> result;
+  if (it != m_packetLengths.end()) {
+    const PacketLength& packet = it->second;
+    if (packet.length == -1) {
+      result.first = 0;
+      result.second = packet.minimumLength;
+      return result;
+    }
+    if (packet.length >= 0) {
+      result.first = 1;
+      result.second = packet.length;
+      return result;
+    }
+  }
+  result.first = -1;
+  result.second = 4;
+  return result;
 }
