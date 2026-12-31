@@ -111,6 +111,23 @@ void CAccountServerMgr::CleanupAll() {
   CServerInfoList::DestroyInstance();
 }
 
+// OFFSET: 0x0040A743
+// FUNCTION: fn_00410
+void CAccountServerMgr::Cleanup() {
+  NOutputTextMgr::m_cpSelf->Insert(std::string("CAccountServerMgr::Cleanup", sizeof("CAccountServerMgr::Cleanup") - 1));
+  MMRESULT result = timeEndPeriod(1);
+  if (result != 0) {
+    CEnterTraceLog::m_cpSelf->WriteFmt(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\caccountservermgr.cpp",
+        313, "timeEndPeriod failed, ret %u", result);
+  }
+  s_completionPort4D4C.Destroy();
+  s_completionPort4DA8.Destroy();
+  s_completionPort4CCC.Destroy();
+  CCharacterServerInfo::DestroyInstance();
+  Sleep(300);
+  CleanupNetwork();
+}
 
 // OFFSET: 0x0040A7E7
 // FUNCTION: fn_00411
