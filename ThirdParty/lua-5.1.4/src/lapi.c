@@ -214,6 +214,45 @@ LUA_API int lua_getmetatable(lua_State* L, int objindex) {
   return res;
 }
 
+// OFFSET: 0x00421448
+// FUNCTION: fn_01145
+static const char* aux_upvalue(StkId fi, int n, TValue** val) {
+  Closure* f;
+  if (!ttisfunction(fi)) {
+    return NULL;
+  }
+  f = clvalue(fi);
+  if (f->c.isC) {
+    if (!(1 <= n && n <= f->c.nupvalues)) {
+      return NULL;
+    }
+    *val = &f->c.upvalue[n - 1];
+    return "";
+  } else {
+    Proto* p = f->l.p;
+    if (!(1 <= n && n <= p->sizeupvalues)) {
+      return NULL;
+    }
+    *val = f->l.upvals[n - 1]->v;
+    return getstr(p->upvalues[n - 1]);
+  }
+}
+
+// OFFSET: 0x00421932
+// FUNCTION: fn_01163
+LUA_API const char* lua_getupvalue(lua_State* L, int funcindex, int n) {
+  const char* name;
+  TValue* val;
+  lua_lock(L);
+  name = aux_upvalue(index2adr(L, funcindex), n, &val);
+  if (name) {
+    setobj2s(L, L->top, val);
+    api_incr_top(L);
+  }
+  lua_unlock(L);
+  return name;
+}
+
 // OFFSET: 0x00421C25
 // FUNCTION: fn_01175
 LUA_API void lua_pushboolean(lua_State* L, int b) {

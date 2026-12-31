@@ -98,4 +98,5 @@ LUA_API int lua_setfenv(lua_State* L, int idx);
 LUA_API int lua_dump(lua_State* L, lua_Writer writer, void* data);
 LUA_API int lua_status(lua_State* L);
 LUA_API lua_CFunction lua_atpanic(lua_State* L, lua_CFunction panicf);
+LUA_API const char* lua_getupvalue(lua_State* L, int funcindex, int n);
 LUA_API void lua_setlevel(lua_State* from, lua_State* to);
