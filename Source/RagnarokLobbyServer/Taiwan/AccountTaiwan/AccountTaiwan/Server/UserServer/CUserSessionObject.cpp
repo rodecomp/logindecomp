@@ -163,15 +163,30 @@ bool CUserSessionObject::Send(const char* in_pBuf, const int in_Len) {
 unsigned int CUserSessionObject::GetAID() {
   return this->m_AID;
 }
+// OFFSET: 0x0041763A
+// FUNCTION: fn_00895
+void CUserSessionObject::SetEmail(const std::string in_Email) {
+  this->m_Email = in_Email;
+}
 
 // OFFSET: 0x00416F89
 // FUNCTION: fn_00885
 std::string CUserSessionObject::GetEmail() {
   return this->m_Email;
 }
+// OFFSET: 0x0041766D
+// FUNCTION: fn_00896
+void CUserSessionObject::SetID(const std::string in_ID) {
+  this->m_ID = in_ID;
+}
 
 // OFFSET: 0x00416FC5
 // FUNCTION: fn_00886
 std::string CUserSessionObject::GetID() {
   return this->m_ID;
+}
+// OFFSET: 0x004176A0
+// FUNCTION: fn_00897
+void CUserSessionObject::SetPersonalNumber(const std::string in_PersonalNumber) {
+  this->m_PersonalNumber = in_PersonalNumber;
 }
