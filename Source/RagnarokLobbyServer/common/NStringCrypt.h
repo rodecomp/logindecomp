@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <utility>
 
 class NStringCrypt {
 protected:
@@ -12,6 +13,8 @@ protected:
 public:
   NStringCrypt(unsigned long in_Seed, unsigned long in_Multiplier, unsigned long in_Adder, std::string in_RadixTable);
   virtual ~NStringCrypt();
+
+  std::pair<bool, std::string> Decrypt(std::string in_Data);
 };
 
 static_assert(sizeof(NStringCrypt) == 0x28, "");

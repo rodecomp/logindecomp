@@ -1,5 +1,7 @@
 #include "NStringCrypt.h"
 
+#include <vector>
+
 namespace {
 class CStringModulatorPseudoRandom {
 private:
@@ -16,9 +18,9 @@ public:
   virtual ~CStringModulatorPseudoRandom();
 
   // INLINED
-  unsigned char GetNext() {
+  unsigned long Modulate(unsigned long in_Value) {
     m_Seed = m_Seed * m_Multiplier + m_Adder;
-    return static_cast<unsigned char>(m_Seed);
+    return in_Value ^ static_cast<unsigned char>(m_Seed);
   }
 };
 
@@ -39,3 +41,34 @@ NStringCrypt::NStringCrypt(unsigned long in_Seed, unsigned long in_Multiplier, u
 NStringCrypt::~NStringCrypt() {
 }
 
+// OFFSET: 0x0042127F
+// FUNCTION: fn_01144
+std::pair<bool, std::string> NStringCrypt::Decrypt(std::string in_Data) {
+  if (in_Data.size() % 3 != 0) {
+    return std::make_pair(false, "radix error");
+  }
+
+  CStringModulatorPseudoRandom modulator(m_Seed, m_Multiplier, m_Adder);
+  std::vector<unsigned long> digits;
+
+  for (std::string::iterator it = in_Data.begin(); it != in_Data.end(); ++it) {
+    for (size_t i = 0; i < m_RadixTable.size(); ++i) {
+      if (m_RadixTable[i] == *it) {
+        digits.push_back(i);
+        break;
+      }
+    }
+  }
+
+  std::string result;
+  unsigned long radix = m_RadixTable.size() - 1;
+  size_t count = digits.size() / 3;
+  std::vector<unsigned long>::iterator digit = digits.begin();
+
+  for (size_t i = 1; i <= count; ++i) {
+    result += static_cast<char>(modulator.Modulate((digit[0] * radix + digit[1]) * radix + digit[2]));
+    digit += 3;
+  }
+
+  return std::make_pair(true, result);
+}
