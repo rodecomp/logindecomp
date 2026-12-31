@@ -23,6 +23,19 @@ enum ValueType {
   objectValue
 };
 
+class ValueAllocator {
+public:
+  // INLINED
+  virtual ~ValueAllocator() = default;
+
+  virtual char* makeMemberName(const char* name) = 0;
+  virtual void releaseMemberName(char* name) = 0;
+  virtual char* duplicateStringValue(const char* value, unsigned int length = -1) = 0;
+  virtual void releaseStringValue(char* value) = 0;
+};
+
+ValueAllocator*& valueAllocator();
+
 class Value {
   class CZString {
   public:
@@ -101,7 +114,11 @@ public:
     value_.bool_ = value;
   }
 
-  Value(const std::string& value);
+  // INLINED
+  __forceinline Value(const std::string& value) : type_(stringValue), allocated_(true), comments_(nullptr) {
+    value_.string_ = valueAllocator()->duplicateStringValue(value.c_str(), static_cast<unsigned int>(value.length()));
+  }
+
   Value(const Value& other);
   ~Value();
   Value& operator=(const Value& other);

@@ -8,17 +8,6 @@
 
 namespace Json {
 
-class ValueAllocator {
-public:
-  // INLINED
-  virtual ~ValueAllocator() = default;
-
-  virtual char* makeMemberName(const char* name) = 0;
-  virtual void releaseMemberName(char* name) = 0;
-  virtual char* duplicateStringValue(const char* value, unsigned int length = -1) = 0;
-  virtual void releaseStringValue(char* value) = 0;
-};
-
 class DefaultValueAllocator : public ValueAllocator {
 public:
   char* makeMemberName(const char* name) override;
@@ -64,7 +53,7 @@ void DefaultValueAllocator::releaseStringValue(char* value) {
 
 // OFFSET: 0x0040146A
 // FUNCTION: fn_00040
-static ValueAllocator*& valueAllocator() {
+ValueAllocator*& valueAllocator() {
   // GLOBAL: gl_00135
   static DefaultValueAllocator defaultValueAllocator;
   // GLOBAL: gl_00136
@@ -155,11 +144,6 @@ Value::Value(ValueType type) : type_(type), allocated_(false), comments_(nullptr
     value_.map_ = new ObjectValues();
     break;
   }
-}
-
-// INLINED
-Value::Value(const std::string& value) : type_(stringValue), allocated_(true), comments_(nullptr) {
-  value_.string_ = valueAllocator()->duplicateStringValue(value.c_str(), static_cast<unsigned int>(value.length()));
 }
 
 // OFFSET: 0x00401725
