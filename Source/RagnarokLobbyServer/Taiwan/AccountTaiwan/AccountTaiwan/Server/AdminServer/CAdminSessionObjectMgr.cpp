@@ -1,6 +1,4 @@
-#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NInter.h"
-#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.h"
-#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObject.h"
+#include "CAdminSessionObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObjectPoolInter.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NSyncObject.h"
 
@@ -9,18 +7,6 @@
 #include <deque>
 #include <list>
 #include <new>
-
-class CAdminSessionObject : public NInter, public NRecycleObject, public NObject {
-public:
-  /* 0028 */ char unknown_0028[0x7C];
-
-  CAdminSessionObject();
-  virtual ~CAdminSessionObject();
-  virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
-  virtual void Init();
-};
-
-static_assert(sizeof(CAdminSessionObject) == 0xA4, "");
 
 template <class T>
 class NRecycleObjectPool : public NRecycleObjectPoolInter {

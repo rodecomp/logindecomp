@@ -2,6 +2,7 @@
 #include "CAdminServer.h"
 #include "CAdminServerConfig.h"
 #include "CAdminServerFileLog.h"
+#include "CAdminSessionObject.h"
 #include "RagnarokLobbyServer/common/NOutputTextMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObject.h"
@@ -50,37 +51,6 @@ public:
 CAdminServerStreamOperationPacketLength g_AdminServerStreamOperationPacketLength;
 
 }
-
-class CAdminSessionObjectPacketHandler : public NPacketHandler {
-public:
-  /* 0008 */ CAdminSessionObject* m_cpSession;
-  /* 000C */ DWORD m_LastPacketTime;
-
-  unsigned int GetObjectID() override;
-  int Process() override;
-};
-
-class CAdminSessionObject : public NInter, public NRecycleObject, public NObject {
-public:
-  /* 0028 */ char unknown_0028[0xC];
-  /* 0034 */ CAdminSessionObjectPacketHandler m_PacketHandler;
-  /* 0044 */ NStreamObject* m_cpStreamObject;
-  /* 0048 */ char unknown_0048[0x44];
-  /* 008C */ NIPAddr m_IPAddr;
-  /* 0094 */ char unknown_0094[0x8];
-  /* 009C */ unsigned int m_IdentityKey;
-  /* 00A0 */ unsigned long m_LastSendTime;
-
-  // FOLDED: fn_00621
-  NIPAddr GetIPAddr() {
-    return m_IPAddr;
-  }
-  void fn_00685(NStreamObject* in_cpStreamObject, unsigned long in_IP);
-  bool fn_00690();
-  void OnUserKick(const unsigned int in_AID);
-};
-
-static_assert(sizeof(CAdminSessionObject) == 0xA4, "");
 
 class CAdminSessionObjectMgr : public NRecycleObjectPoolInter {
 public:
@@ -289,7 +259,7 @@ void CAdminServer::OnAccept(const SOCKET in_Socket, const unsigned long in_IP) {
   }
 
   stream->Init(&session->m_PacketHandler, &g_AdminServerStreamOperationPacketLength);
-  session->fn_00685(stream, in_IP);
+  session->Open(stream, in_IP);
   auto result = m_SessionContainer.insert(decltype(m_SessionContainer)::value_type(session->m_IdentityKey, session));
   if (!result.second) {
     closesocket(in_Socket);

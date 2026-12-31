@@ -1,109 +1,78 @@
-#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/CharacterServer/CCharacterServer.h"
+#include "CAdminSessionObject.h"
 #include "CAdminServerFileLog.h"
-#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NPacketHandler.h"
 #include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CEnterTraceLog.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/CharacterServer/CCharacterServer.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObject.h"
 
-#include <memory>
-#include <set>
+#include <string>
 #include <tuple>
-#include <windows.h>
 
-class NStreamObject {
+class CAdminSessionIdentityKeyGenerator {
 public:
-  /* 0000 */ char unknown_0000[0x140FC];
-  /* 140FC */ int m_pendingRecv;
-  /* 14100 */ int m_pendingSend;
-
-  void CloseSync(const char* in_pSourceFileName, int in_SourceLineNum);
-  bool Send(const char* in_pBuffer, const int in_Bytes);
-};
-
-class CAdminSessionObject;
-
-class CAdminSessionObjectPacketHandler : public NPacketHandler {
-public:
-  /* 0008 */ CAdminSessionObject* m_cpSession;
-  /* 000C */ DWORD m_LastPacketTime;
-
-  unsigned int GetObjectID() override;
-  int Process() override;
-  void fn_00515();
-};
-
-template <typename T>
-class NSchedulerTask {
-public:
-  /* 0004 */ unsigned int m_Identity;
-  /* 0008 */ unsigned long m_Time;
-
-  virtual bool operator()(T* in_cpObject) = 0;
+  /* 0004 */ unsigned int m_LastKey;
 
   // INLINED
-  unsigned long GetTime() const {
-    return m_Time;
+  CAdminSessionIdentityKeyGenerator() : m_LastKey(0) {
   }
-};
+  // INLINED
+  virtual ~CAdminSessionIdentityKeyGenerator() {
+  }
 
-template <typename T>
-class NScheduler {
-public:
-  struct lcTaskCompare {
-    // INLINED
-    __forceinline bool operator()(const std::shared_ptr<NSchedulerTask<T>>& in_lhs, const std::shared_ptr<NSchedulerTask<T>>& in_rhs) const {
-      return in_lhs->GetTime() < in_rhs->GetTime();
+  // INLINED
+  unsigned int Generate() {
+    if (m_LastKey >= 0x7FFFFFFF) {
+      m_LastKey = 1;
     }
-  };
-
-  /* 0004 */ std::multiset<std::shared_ptr<NSchedulerTask<T>>, lcTaskCompare> m_Tasks;
-
-  virtual ~NScheduler();
-
-  // FOLDED: fn_00687
-  void AddTask(const std::shared_ptr<NSchedulerTask<T>>& in_Task) {
-    if (in_Task) {
-      m_Tasks.insert(in_Task);
-    }
+    return ++m_LastKey;
   }
-  bool Process(T* in_cpObject);
 };
 
-class CAdminSessionObject {
-public:
-  class lcProcessStep {
-  public:
-    /* 0004 */ int m_Step;
-    /* 0008 */ unsigned long m_StepTime;
+// GLOBAL: gl_00221
+static CAdminSessionIdentityKeyGenerator g_AdminSessionIdentityKeyGenerator;
 
-    virtual ~lcProcessStep();
-  };
+// OFFSET: 0x004126EA
+// FUNCTION: fn_00670
+CAdminSessionObject::CAdminSessionObject()
+  : NRecycleObject(std::string("CharacterSessionObject", 22)), m_DisconnectReqCnt(0), m_DisconnectTime(0), m_IdentityKey(0), m_LastSendTime(timeGetTime()) {
+  NMessageMgr::m_cpSelf->Insert(GetMyID(), this);
+}
 
-  /* 0004 */ char unknown_0004[0x24];
-  /* 0028 */ lcProcessStep m_ProcessStep;
-  /* 0034 */ CAdminSessionObjectPacketHandler m_PacketHandler;
-  /* 0044 */ NStreamObject* m_cpStreamObject;
-  /* 0048 */ NScheduler<CAdminSessionObject> m_Scheduler;
-  /* 0054 */ NMessageQueue m_MessageQueue;
-  /* 008C */ NIPAddr m_IPAddr;
-  /* 0094 */ char unknown_0094[0x4];
-  /* 0098 */ unsigned long m_DisconnectTime;
-  /* 009C */ unsigned int m_IdentityKey;
-  /* 00A0 */ unsigned long m_LastSendTime;
+// OFFSET: 0x004128EA
+// FUNCTION: fn_00675
+CAdminSessionObject::~CAdminSessionObject() {
+  NMessageMgr::m_cpSelf->Remove(GetMyID(), this);
+}
 
-  virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
-  virtual ~CAdminSessionObject();
-  virtual void AddDisconnectReqCnt(const char* in_pSourceFileName, const int in_SourceLineNum) = 0;
-  virtual int GetDisconnectReqCnt() = 0;
+// OFFSET: 0x00412A69
+// FUNCTION: fn_00683
+void CAdminSessionObject::AddDisconnectReqCnt(const char* in_pSourceFileName, const int in_SourceLineNum) {
+  ++m_DisconnectReqCnt;
+  CEnterTraceLog::m_cpSelf->WriteFmt(in_pSourceFileName, in_SourceLineNum, "CAdminSessionObject::AddDisconnectReqCnt");
+}
 
-  // FOLDED: fn_00621
-  NIPAddr GetIPAddr() {
-    return m_IPAddr;
-  }
-  bool fn_00690();
-  void OnUserKick(const unsigned int in_AID);
-  void MessageProcess();
-  void CloseProcess();
-  bool Send(const char* in_pBuffer, const int in_Bytes);
-};
+// OFFSET: 0x00412A96
+// FUNCTION: fn_00685
+void CAdminSessionObject::Open(NStreamObject* in_cpStreamObject, const unsigned long in_IP) {
+  m_cpStreamObject = in_cpStreamObject;
+  m_IPAddr.m_IPAddr = in_IP;
+  m_PacketHandler.Clear();
+  m_PacketHandler.SetSessionObject(this);
+  m_Scheduler.Clear();
+  m_MessageQueue.Init();
+  m_ProcessStep.SetStep(1);
+  m_DisconnectReqCnt = 0;
+  m_DisconnectTime = 0;
+  m_PacketHandler.fn_00515();
+  m_IdentityKey = g_AdminSessionIdentityKeyGenerator.Generate();
+  m_LastSendTime = timeGetTime();
+}
+
+// OFFSET: 0x00412B20
+// FUNCTION: fn_00686
+void CAdminSessionObject::Init() {
+  m_cpStreamObject = nullptr;
+}
 
 // OFFSET: 0x00412B48
 // FUNCTION: fn_00688
@@ -124,55 +93,31 @@ void CAdminSessionObject::MessageProcess() {
 void CAdminSessionObject::CloseProcess() {
   switch (m_ProcessStep.m_Step) {
   case 2:
-    m_Scheduler.m_Tasks.clear();
+    m_Scheduler.Clear();
     m_cpStreamObject->CloseSync(
         "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
         "accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminsessionobject.cpp", 0xB6);
-    m_ProcessStep.m_Step = 3;
-    m_ProcessStep.m_StepTime = timeGetTime();
+    m_ProcessStep.SetStep(3);
     break;
   case 3:
     if (m_cpStreamObject->m_pendingSend + m_cpStreamObject->m_pendingRecv <= 0) {
-      m_ProcessStep.m_Step = 4;
-      m_ProcessStep.m_StepTime = timeGetTime();
+      m_ProcessStep.SetStep(4);
     } else if (m_ProcessStep.m_StepTime + 10000 < timeGetTime()) {
       CEnterTraceLog::m_cpSelf->WriteFmt(
         "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
         "accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminsessionobject.cpp", 0xC4,
         "IOCP\xBF\xA1 \xC0\xA7\xC0\xD3\xB5\xC8 \xC0\xDB\xBE\xF7\xC0\xCC \xB8\xB6\xB9\xAB\xB8\xAE \xB5\xC7\xC1\xF6 \xBE\xCA\xBE\xD2\xB4\xD9(%d)",
         m_cpStreamObject->m_pendingSend + m_cpStreamObject->m_pendingRecv);
-      m_ProcessStep.m_Step = 4;
-      m_ProcessStep.m_StepTime = timeGetTime();
+      m_ProcessStep.SetStep(4);
     }
     break;
   case 4:
     if (timeGetTime() - m_ProcessStep.m_StepTime >= 3000) {
       m_PacketHandler.fn_00515();
-      m_ProcessStep.m_Step = 0;
-      m_ProcessStep.m_StepTime = timeGetTime();
+      m_ProcessStep.SetStep(0);
     }
     break;
   }
-}
-// OFFSET: 0x00412B98
-// FUNCTION: fn_00689
-template <>
-bool NScheduler<CAdminSessionObject>::Process(CAdminSessionObject* in_cpObject) {
-  auto iter = this->m_Tasks.begin();
-  if (iter == this->m_Tasks.end()) {
-    return false;
-  }
-
-  bool result = false;
-  std::shared_ptr<NSchedulerTask<CAdminSessionObject>> task = *iter;
-  if (task->GetTime() <= timeGetTime()) {
-    this->m_Tasks.erase(iter);
-    if (!(*task)(in_cpObject)) {
-      AddTask(task);
-    }
-    result = true;
-  }
-  return result;
 }
 
 // OFFSET: 0x00412D7A
@@ -198,7 +143,7 @@ bool CAdminSessionObject::fn_00690() {
   m_Scheduler.Process(this);
 
   if (m_ProcessStep.m_Step == 1) {
-    if (GetDisconnectReqCnt() == 0) {
+    if (fn_00684() == 0) {
       m_PacketHandler.Process();
       if (m_DisconnectTime != 0 && m_DisconnectTime < timeGetTime()) {
         AddDisconnectReqCnt(
@@ -206,8 +151,7 @@ bool CAdminSessionObject::fn_00690() {
           "accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminsessionobject.cpp", 72);
       }
     } else {
-      m_ProcessStep.m_Step = 2;
-      m_ProcessStep.m_StepTime = timeGetTime();
+      m_ProcessStep.SetStep(2);
     }
   } else if (m_ProcessStep.m_Step != 0) {
     CloseProcess();

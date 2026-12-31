@@ -11,6 +11,10 @@ public:
 
   static bool CreateInstance(const unsigned int in_ThreadNum);
   static void DestroyInstance();
+  // INLINED
+  static CAsyncWorkMgr* GetObj() {
+    return m_cpSelf;
+  }
 
   /* 0020 */ bool m_bOK;
   /* 0024 */ CAsyncWorkRecycleObjectPoolMgr m_RecycleObjectPoolMgr;

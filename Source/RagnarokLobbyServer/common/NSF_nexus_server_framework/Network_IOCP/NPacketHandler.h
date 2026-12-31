@@ -25,8 +25,9 @@ public:
   // FOLDED: fn_00715
   virtual void Slot04(int) {
   }
-  // FOLDED: fn_00719
-  virtual void Slot05(int, int) {
+  // OFFSET: 0x0041343A
+  // FUNCTION: fn_00719
+  virtual void Slot5(int, int) {
   }
   // FOLDED: fn_00715
   virtual void Slot06(int) {
