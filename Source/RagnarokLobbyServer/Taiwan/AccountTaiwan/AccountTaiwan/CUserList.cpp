@@ -71,3 +71,29 @@ std::pair<bool, SUserData> CUserList::fn_00352(const unsigned int in_AID) {
   }
   return std::pair<bool, SUserData>(false, SUserData());
 }
+
+// OFFSET: 0x004097F3
+// FUNCTION: fn_00353
+void CUserList::Insert(const unsigned int in_AID, const SUserData& in_Data) {
+  auto iter = m_list.find(in_AID);
+  if (iter != m_list.end()) {
+    if (!iter->second.m_bIsConnected && in_Data.m_bIsConnected) {
+      ++unknown_0008;
+    }
+    iter->second = in_Data;
+  } else {
+    if (in_Data.m_bIsConnected) {
+      ++unknown_0008;
+    }
+    m_list[in_AID] = in_Data;
+  }
+}
+
+// OFFSET: 0x0040986B
+// FUNCTION: fn_00354
+void CUserList::UpdateVerifyTime(const unsigned int in_AID, const unsigned long in_ExpireTime) {
+  auto iter = m_list.find(in_AID);
+  if (iter != m_list.end()) {
+    iter->second.m_dwExpireTime = in_ExpireTime;
+  }
+}

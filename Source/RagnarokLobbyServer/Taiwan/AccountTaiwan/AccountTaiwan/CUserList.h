@@ -16,7 +16,8 @@ struct SUserData {
   /* 0074 */ int m_bIsConnected;
   /* 0078 */ char unknown_0078[4];
   /* 007C */ unsigned short m_nUnknown_007C;
-  /* 007E */ char unknown_007E[0x1A];
+  /* 0080 */ unsigned long m_dwExpireTime;
+  /* 0084 */ char unknown_0084[0x14];
 };
 
 static_assert(sizeof(SUserData) == 0x98, "");
@@ -42,6 +43,8 @@ public:
   void fn_00349(const unsigned int in_AID);
   SUserData* fn_00351(const unsigned int in_AID);
   std::pair<bool, SUserData> fn_00352(const unsigned int in_AID);
+  void Insert(const unsigned int in_AID, const SUserData& in_Data);
+  void UpdateVerifyTime(const unsigned int in_AID, const unsigned long in_ExpireTime);
 };
 
 static_assert(sizeof(CUserList) == 0x14, "");

@@ -16,6 +16,11 @@ CUserVerify::CUserVerify() {
 CUserVerify::~CUserVerify() {
 }
 
+// OFFSET: 0x00409BD4
+// FUNCTION: fn_00369
+CUserVerify::lcData::~lcData() {
+}
+
 // OFFSET: 0x00409C20
 // FUNCTION: fn_00372
 bool CUserVerify::CreateInstance() {

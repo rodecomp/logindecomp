@@ -9,9 +9,7 @@ public:
     /* 0004 */ unsigned int m_AID;
     /* 0008 */ unsigned long m_time;
 
-    // INLINED
-    virtual ~lcData() {
-    }
+    virtual ~lcData();
   };
 
   static CUserVerify* m_cpSelf;
