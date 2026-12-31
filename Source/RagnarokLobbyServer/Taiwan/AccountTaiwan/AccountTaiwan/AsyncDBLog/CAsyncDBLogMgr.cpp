@@ -70,3 +70,283 @@ void CAsyncDBLogMgr::AddPeakConcurrentUserDBLog(const int in_SID, const std::str
     this->Push(work);
   }
 }
+
+struct StringAlloc {
+  void* Allocate(unsigned int n);
+};
+
+// OFFSET: 0x0040213D
+// FUNCTION: fn_00080
+void* StringAlloc::Allocate(unsigned int n) {
+  unsigned int bytes = (n > 0x0AAAAAAA) ? 0xFFFFFFFFu : n * 0x18;
+  return std::_Allocate<8>(bytes);
+}
+
+struct MyString : std::string {
+  MyString* InitFromPtr(const char* s);
+  std::string* AssignCstr(const char* s);
+  void Destroy();
+  MyString* ReallocateFor(unsigned int new_size, unsigned int fn, const char* ptr);
+  MyString* InitFromRange(const char* first, const char* last, const std::allocator<char>& al);
+};
+
+
+// OFFSET: 0x00401DDD
+// FUNCTION: fn_00066
+MyString* MyString::InitFromPtr(const char* s) {
+  this->_Tidy_init();
+  this->AssignCstr(s);
+  return this;
+}
+
+// OFFSET: 0x00401DA7
+// FUNCTION: fn_03278
+void MyString::Destroy() {
+  this->_Tidy_deallocate();
+}
+
+
+
+// OFFSET: 0x00402447
+// FUNCTION: fn_00085
+MyString* MyString::InitFromRange(const char* first, const char* last, const std::allocator<char>& al) {
+  this->_Tidy_init();
+  if (first != last) {
+    this->assign(first, static_cast<unsigned int>(last - first));
+  }
+  return this;
+}
+
+struct StringVector {
+  std::string* first;
+  std::string* last;
+  std::string* end_cap;
+
+  void Tidy();
+  void ChangeArray(std::string* newvec, unsigned int newsize, unsigned int newcapacity);
+  unsigned int CalculateGrowth(unsigned int newsize) const;
+  static std::string* MoveStrings(std::string* first, std::string* last, std::string* dest);
+  std::string* EmplaceReallocate(std::string* where, std::string* value);
+};
+
+
+
+// INLINED
+unsigned int StringVector::CalculateGrowth(unsigned int newsize) const {
+  const unsigned int oldcap = static_cast<unsigned int>(this->end_cap - this->first);
+  if (oldcap > 0x0AAAAAAA - oldcap / 2) {
+    return newsize;
+  }
+  const unsigned int geometric = oldcap + oldcap / 2;
+  if (geometric < newsize) {
+    return newsize;
+  }
+  return geometric;
+}
+
+// INLINED
+std::string* StringVector::MoveStrings(std::string* first, std::string* last, std::string* dest) {
+  while (first != last) {
+    new (dest) std::string(std::move(*first));
+    dest += 1;
+    first += 1;
+  }
+  return dest;
+}
+
+
+struct MyDBLogMgr : CAsyncDBLogMgr {
+  CAsyncDBLogMgr* Delete(unsigned char flag);
+};
+
+// OFFSET: 0x0040CB64
+// FUNCTION: fn_00439
+CAsyncDBLogMgr* MyDBLogMgr::Delete(unsigned char flag) {
+  this->CAsyncDBLogMgr::~CAsyncDBLogMgr();
+  if (flag & 1) {
+    ::operator delete(this, 0x54);
+  }
+  return this;
+}
+
+namespace Json {
+class Value {
+public:
+  class CZString {
+  public:
+    CZString(const CZString&);
+    ~CZString();
+    void* m_ptr;
+    unsigned int m_owned;
+  };
+  Value(const Value&);
+  ~Value();
+  union {
+    int m_int;
+    double m_real;
+    void* m_ptr;
+  } m_value;
+  unsigned int m_type;
+  void* m_comments;
+};
+}
+
+typedef Json::Value::CZString TreeKey;
+typedef Json::Value TreeValue;
+
+struct TreeNode {
+  TreeNode* left;
+  TreeNode* parent;
+  TreeNode* right;
+  unsigned char color;
+  unsigned char isnil;
+  unsigned short padding;
+  TreeKey key;
+  TreeValue value;
+};
+
+static_assert(sizeof(TreeNode) == 0x28, "");
+
+struct TreeIterator {
+  TreeNode* ptr;
+  TreeIterator& Next();
+};
+
+// INLINED
+TreeIterator& TreeIterator::Next() {
+  if (this->ptr->right->isnil) {
+    TreeNode* pnode = this->ptr->parent;
+    while (!pnode->isnil && this->ptr == pnode->right) {
+      this->ptr = pnode;
+      pnode = pnode->parent;
+    }
+    this->ptr = pnode;
+  } else {
+    TreeNode* pnode = this->ptr->right;
+    while (!pnode->left->isnil) {
+      pnode = pnode->left;
+    }
+    this->ptr = pnode;
+  }
+  return *this;
+}
+
+struct Tree {
+  TreeNode* head;
+  unsigned int size;
+
+  void Tidy();
+  void EraseSubtree(TreeNode* rootnode);
+  void EraseRange(TreeIterator* out, TreeIterator first, TreeIterator last);
+  void EraseNode(TreeIterator* out, TreeIterator where);
+  TreeNode* Extract(TreeIterator where);
+  static TreeNode* BuyHeadNode();
+  void Rrotate(TreeNode* wherenode);
+  void Lrotate(TreeNode* wherenode);
+  // INLINED
+  TreeNode* Min(TreeNode* node) const {
+    while (!node->left->isnil) {
+      node = node->left;
+    }
+    return node;
+  }
+  // INLINED
+  TreeNode* Max(TreeNode* node) const {
+    while (!node->right->isnil) {
+      node = node->right;
+    }
+    return node;
+  }
+  TreeNode* CopyNodes(TreeNode* rootnode, TreeNode* wherenode, const Tree* right);
+  TreeNode* CopyOrMove(const TreeNode* src);
+  Tree* CopyConstruct(const Tree* right, const void* al);
+};
+
+// INLINED
+void Tree::Rrotate(TreeNode* wherenode) {
+  TreeNode* pnode = wherenode->left;
+  wherenode->left = pnode->right;
+  if (!pnode->right->isnil) {
+    pnode->right->parent = wherenode;
+  }
+  pnode->parent = wherenode->parent;
+  if (wherenode == this->head->parent) {
+    this->head->parent = pnode;
+  } else if (wherenode == wherenode->parent->right) {
+    wherenode->parent->right = pnode;
+  } else {
+    wherenode->parent->left = pnode;
+  }
+  pnode->right = wherenode;
+  wherenode->parent = pnode;
+}
+
+// INLINED
+void Tree::Lrotate(TreeNode* wherenode) {
+  TreeNode* pnode = wherenode->right;
+  wherenode->right = pnode->left;
+  if (!pnode->left->isnil) {
+    pnode->left->parent = wherenode;
+  }
+  pnode->parent = wherenode->parent;
+  if (wherenode == this->head->parent) {
+    this->head->parent = pnode;
+  } else if (wherenode == wherenode->parent->left) {
+    wherenode->parent->left = pnode;
+  } else {
+    wherenode->parent->right = pnode;
+  }
+  pnode->left = wherenode;
+  wherenode->parent = pnode;
+}
+
+// OFFSET: 0x00402430
+// FUNCTION: fn_00084
+TreeNode* Tree::BuyHeadNode() {
+  unsigned int node_size = 0x28;
+  TreeNode* pnode = static_cast<TreeNode*>(std::_Allocate<8>(node_size));
+  pnode->left = pnode;
+  pnode->parent = pnode;
+  pnode->right = pnode;
+  pnode->color = 1;
+  pnode->isnil = 1;
+  return pnode;
+}
+
+// OFFSET: 0x00401E4B
+// FUNCTION: fn_00068
+void Tree::Tidy() {
+  TreeIterator result;
+  this->EraseRange(&result, TreeIterator{this->head->left}, TreeIterator{this->head});
+}
+
+
+
+
+
+// INLINED
+TreeNode* Tree::CopyOrMove(const TreeNode* src) {
+  TreeNode* pnode = static_cast<TreeNode*>(std::_Allocate<8>(0x28));
+  pnode->color = 0;
+  pnode->isnil = 0;
+  new (&pnode->key) TreeKey(src->key);
+  new (&pnode->value) TreeValue(src->value);
+  return pnode;
+}
+
+// INLINED
+TreeNode* Tree::CopyNodes(TreeNode* rootnode, TreeNode* wherenode, const Tree* right) {
+  TreeNode* newroot = this->head;
+  if (!rootnode->isnil) {
+    TreeNode* pnode = this->CopyOrMove(rootnode);
+    pnode->parent = wherenode;
+    pnode->color = rootnode->color;
+    if (newroot->isnil) {
+      newroot = pnode;
+    }
+    pnode->left = this->CopyNodes(rootnode->left, pnode, right);
+    pnode->right = this->CopyNodes(rootnode->right, pnode, right);
+  }
+  return newroot;
+}
+
