@@ -25,8 +25,8 @@ LUAI_FUNC void fn_01433(lua_State *L, const char *fmt, ...);
 LUAI_FUNC const TValue *luaH_get(Table *t, const TValue *key);
 LUAI_FUNC void fn_01526(lua_State *L, Table *t, const TValue *ek);
 LUAI_FUNC void fn_01527(lua_State *L, Table *t, int nasize, int nhsize);
-void setarrayvector(lua_State *L, Table *t, int size);
-void setnodevector(lua_State *L, Table *t, int size);
+static void setarrayvector(lua_State *L, Table *t, int size);
+static void setnodevector(lua_State *L, Table *t, int size);
 TValue *newkey(lua_State *L, Table *t, const TValue *key);
 LUAI_FUNC TValue *fn_01520(lua_State *L, Table *t, const TValue *key);
 LUAI_FUNC TValue *fn_01521(lua_State *L, Table *t, int key);
@@ -64,7 +64,7 @@ static const Node dummynode_ = {
 
 // OFFSET: 0x00432DA5
 // FUNCTION: fn_01511
-Node *hashnum(const Table *t, lua_Number n) {
+static Node *hashnum(const Table *t, lua_Number n) {
   unsigned int a[numints];
   int i;
   if (luai_numeq(n, 0))
@@ -77,7 +77,7 @@ Node *hashnum(const Table *t, lua_Number n) {
 
 // OFFSET: 0x00433209
 // FUNCTION: fn_01523
-Node *mainposition(const Table *t, const TValue *key) {
+static Node *mainposition(const Table *t, const TValue *key) {
   switch (ttype(key)) {
     case LUA_TNUMBER:
       return hashnum(t, nvalue(key));
@@ -94,7 +94,7 @@ Node *mainposition(const Table *t, const TValue *key) {
 
 // OFFSET: 0x00433361
 // FUNCTION: fn_01525
-int numusearray(const Table *t, int *nums) {
+static int numusearray(const Table *t, int *nums) {
   int lg;
   int ttlg;
   int ause = 0;
@@ -119,7 +119,7 @@ int numusearray(const Table *t, int *nums) {
 
 // OFFSET: 0x00432CB4
 // FUNCTION: fn_01508
-int arrayindex(const TValue *key) {
+static int arrayindex(const TValue *key) {
   if (ttisnumber(key)) {
     lua_Number n = nvalue(key);
     int k;
@@ -132,7 +132,7 @@ int arrayindex(const TValue *key) {
 
 // OFFSET: 0x00432CEE
 // FUNCTION: fn_01509
-int countint(const TValue *key, int *nums) {
+static int countint(const TValue *key, int *nums) {
   int k = arrayindex(key);
   if (0 < k && k <= MAXASIZE) {
     nums[ceillog2(k)]++;
@@ -304,7 +304,7 @@ TValue *fn_01522(lua_State *L, Table *t, TString *key) {
 
 // OFFSET: 0x00432D21
 // FUNCTION: fn_01510
-int findindex(lua_State *L, Table *t, TValue *key) {
+static int findindex(lua_State *L, Table *t, TValue *key) {
   int i;
   if (ttisnil(key))
     return -1;
@@ -337,7 +337,7 @@ void fn_01519(lua_State *L, Table *t, int nasize) {
 
 // OFFSET: 0x00433651
 // FUNCTION: fn_01528
-void setarrayvector(lua_State *L, Table *t, int size) {
+static void setarrayvector(lua_State *L, Table *t, int size) {
   int i;
   luaM_reallocvector(L, t->array, t->sizearray, size, TValue);
   for (i = t->sizearray; i < size; i++)
@@ -347,7 +347,7 @@ void setarrayvector(lua_State *L, Table *t, int size) {
 
 // OFFSET: 0x004336B6
 // FUNCTION: fn_01529
-void setnodevector(lua_State *L, Table *t, int size) {
+static void setnodevector(lua_State *L, Table *t, int size) {
   int i;
   int lsize;
   if (size == 0) {
@@ -374,9 +374,9 @@ void setnodevector(lua_State *L, Table *t, int size) {
 // FUNCTION: fn_01527
 void fn_01527(lua_State *L, Table *t, int nasize, int nhsize) {
   int i;
-  Node *nold = t->node;
-  int oldhsize = t->lsizenode;
   int oldasize = t->sizearray;
+  int oldhsize = t->lsizenode;
+  Node *nold = t->node;
   if (nasize > oldasize)
     setarrayvector(L, t, nasize);
   setnodevector(L, t, nhsize);
