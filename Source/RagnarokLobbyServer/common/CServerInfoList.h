@@ -26,6 +26,10 @@ public:
 
   static bool CreateInstance();
   static void DestroyInstance();
+  // INLINED
+  static CServerInfoList* GetObj() {
+    return m_cpSelf;
+  }
 
   /* 0004 */ bool m_bOK;
   /* 0008 */ std::vector<SSERVERINFO> m_ServerInfoList;

@@ -26,7 +26,9 @@ public:
 
   static bool CreateInstance();
   static void DestroyInstance();
+  static std::tuple<bool, std::string, std::string, int> Startup();
   static std::tuple<bool, std::string, std::string, int> Startup1st();
+  static std::pair<bool, std::string> Startup2nd();
   static std::pair<bool, std::string> Startup3rd();
   static void CleanupAll();
   static void Cleanup();

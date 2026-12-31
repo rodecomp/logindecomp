@@ -21,7 +21,11 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NNetworkMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionMgr.h"
 
+#include <cstdlib>
+#include <cstring>
+#include <list>
 #include <new>
+#include <vector>
 
 enum {
   ASYNCWORKTHREADNUM = 128,
@@ -38,6 +42,7 @@ public:
   CCompletionPort();
   virtual ~CCompletionPort();
 
+  bool Create(const int in_WorkerThreadNum);
   void Destroy();
 };
 
@@ -64,6 +69,12 @@ const char* g_GlobalDSN = "global";
 
 // GLOBAL: gl_00155
 const char* g_BSSAgencyDSN = "BSSAgency";
+
+// GLOBAL: gl_00203
+int g_nVersion;
+
+// GLOBAL: gl_00204
+bool g_bXMLFileUserCheck;
 
 // GLOBAL: gl_00052
 CAccountServerMgr* CAccountServerMgr::m_cpSelf = nullptr;
@@ -181,6 +192,51 @@ bool CAccountServerMgr::Start() {
   }
   return true;
 }
+
+// OFFSET: 0x0040A9BE
+// FUNCTION: fn_00421
+std::pair<bool, std::string> CAccountServerMgr::Startup2nd() {
+  memset(g_szModuleFileName, 0, sizeof(g_szModuleFileName));
+  GetModuleFileNameA(nullptr, g_szModuleFileName, sizeof(g_szModuleFileName) - 1);
+
+  CEnterTraceLog::m_cpSelf->WriteFmt(
+    "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\caccountservermgr.cpp", 403,
+    "build date(%s %s) ModuleFileName - %s ", "Nov 29 2019", "10:18:13", g_szModuleFileName);
+  CEnterTraceLog::m_cpSelf->WriteFmt(
+    "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\caccountservermgr.cpp", 417,
+    "Account Server Version : %s, %s", "Nov 29 2019", "10:18:13");
+
+  g_nVersion = atol(g_AccountConfigInfo.GetInfo("TAIWAN"));
+  CEnterTraceLog::m_cpSelf->WriteFmt(
+    "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\caccountservermgr.cpp", 432,
+    "set version");
+
+  const char* pszUserCheck = g_AccountConfigInfo.GetInfo("XML_FILE_USER_CHECK");
+  if (pszUserCheck != nullptr) {
+    g_bXMLFileUserCheck = atol(pszUserCheck) != 0;
+  } else {
+    g_bXMLFileUserCheck = false;
+  }
+
+  CAccountConfig::m_cpSelf->m_nSID = CServerInfoList::GetObj()->GetSID(GetLocalIP(), 1);
+
+  if (!CCharacterServerInfo::CreateInstance()) {
+    return std::make_pair(false, "CCharacterServerInfo::CreateInstance()");
+  }
+
+  std::vector<SSERVERINFO> serverInfoList = CServerInfoList::GetObj()->GetServerInfoList(2, CAccountConfig::m_cpSelf->m_nSID);
+  for (std::vector<SSERVERINFO>::iterator iter = serverInfoList.begin(); iter != serverInfoList.end(); ++iter) {
+    CCharacterServerInfo::m_cpSelf->Insert(*iter);
+  }
+
+  s_completionPort4D4C.Create(20);
+  s_completionPort4DA8.Create(CAccountConfig::m_cpSelf->m_dwIOCPWorkerThreadNum);
+  s_completionPort4CCC.Create(1);
+
+  std::list<int> unusedList;
+  return std::make_pair(true, "good");
+}
+
 
 // OFFSET: 0x0040AD00
 // FUNCTION: fn_00423
