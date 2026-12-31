@@ -83,6 +83,7 @@ public:
   Value& operator[](const char* key);
   bool isArray() const;
   bool isObject() const;
+  void swap(Value& other);
   void setComment(const std::string& comment, CommentPlacement placement);
 };
 

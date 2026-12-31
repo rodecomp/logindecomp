@@ -205,17 +205,22 @@ Value::~Value() {
   delete[] comments_;
 }
 
+// INLINED
+__forceinline void Value::swap(Value& other) {
+  ValueType type = type_;
+  type_ = other.type_;
+  other.type_ = type;
+  std::swap(value_, other.value_);
+  int allocated = allocated_;
+  allocated_ = other.allocated_;
+  other.allocated_ = allocated;
+}
+
 // OFFSET: 0x004018C4
 // FUNCTION: fn_00052
 Value& Value::operator=(const Value& other) {
   Value temp(other);
-  ValueType type = type_;
-  type_ = temp.type_;
-  temp.type_ = type;
-  std::swap(value_, temp.value_);
-  unsigned int allocated = allocated_;
-  allocated_ = temp.allocated_;
-  temp.allocated_ = allocated;
+  swap(temp);
   return *this;
 }
 
@@ -246,13 +251,15 @@ std::string Value::asString() const {
 // FUNCTION: fn_00054
 int Value::asInt() const {
   switch (type_) {
+  case nullValue:
+    return 0;
   case intValue:
     return value_.int_;
   case uintValue:
-    if (value_.uint_ >= 2147483647u) {
+    if (!(value_.uint_ < 2147483647u)) {
       throw std::runtime_error("integer out of signed integer range");
     }
-    return static_cast<int>(value_.uint_);
+    return value_.uint_;
   case realValue:
     if (!(value_.real_ >= -2147483648.0 && value_.real_ <= 2147483647.0)) {
       throw std::runtime_error("Real out of signed integer range");
