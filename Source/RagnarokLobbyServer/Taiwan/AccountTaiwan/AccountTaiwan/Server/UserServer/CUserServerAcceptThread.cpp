@@ -1,4 +1,6 @@
 #include "CUserServerAcceptThread.h"
+#include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
+#include "RagnarokLobbyServer/common/NOutputTextMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 
 // OFFSET: 0x00416743
@@ -17,6 +19,33 @@ CUserServerAcceptThread::CUserServerAcceptThread(const unsigned int in_ParentID,
 CUserServerAcceptThread::~CUserServerAcceptThread() {
   End();
   NMessageMgr::m_cpSelf->Remove(GetMyID(), this);
+}
+
+// OFFSET: 0x004168FD
+// FUNCTION: fn_00864
+bool CUserServerAcceptThread::Create() {
+  m_Socket = WSASocket(AF_INET, SOCK_STREAM, 0, nullptr, 0, WSA_FLAG_OVERLAPPED);
+  if (m_Socket == INVALID_SOCKET) {
+    return false;
+  }
+
+  sockaddr_in sa = {};
+  sa.sin_family = AF_INET;
+  sa.sin_addr.s_addr = m_IPAddr;
+  sa.sin_port = htons(static_cast<unsigned short>(m_Port));
+  if (bind(m_Socket, reinterpret_cast<sockaddr*>(&sa), sizeof(sa)) == SOCKET_ERROR) {
+    return false;
+  }
+  if (listen(m_Socket, 100) == SOCKET_ERROR) {
+    return false;
+  }
+
+  NOutputTextMgr::InsertFmt(NOutputTextMgr::m_cpSelf, "[UserServer] listen %s:%d", fn_01133(m_IPAddr), m_Port);
+  CCriticalErrorLog::GetObj()->WriteFmt(
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\"
+      "ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\server\\userserver\\cuserserveracceptthread.cpp",
+      52, "[UserServer] listen %s:%d", fn_01133(m_IPAddr), m_Port);
+  return true;
 }
 
 // OFFSET: 0x00416A03
