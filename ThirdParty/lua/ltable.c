@@ -32,6 +32,8 @@ TValue *newkey(lua_State *L, Table *t, const TValue *key);
 LUAI_FUNC TValue *fn_01520(lua_State *L, Table *t, const TValue *key);
 LUAI_FUNC TValue *fn_01521(lua_State *L, Table *t, int key);
 
+#define setobj2t setobj
+
 #define MAXBITS 26
 #define MAXASIZE (1 << MAXBITS)
 
@@ -360,4 +362,31 @@ void setnodevector(lua_State *L, Table *t, int size) {
   }
   t->lsizenode = cast_byte(lsize);
   t->lastfree = gnode(t, size);
+}
+
+// OFFSET: 0x00433512
+// FUNCTION: fn_01527
+void fn_01527(lua_State *L, Table *t, int nasize, int nhsize) {
+  int i;
+  Node *nold = t->node;
+  int oldhsize = t->lsizenode;
+  int oldasize = t->sizearray;
+  if (nasize > oldasize)
+    setarrayvector(L, t, nasize);
+  setnodevector(L, t, nhsize);
+  if (nasize < oldasize) {
+    t->sizearray = nasize;
+    for (i = nasize; i < oldasize; i++) {
+      if (!ttisnil(&t->array[i]))
+        setobj2t(L, fn_01521(L, t, i + 1), &t->array[i]);
+    }
+    luaM_reallocvector(L, t->array, oldasize, nasize, TValue);
+  }
+  for (i = twoto(oldhsize) - 1; i >= 0; i--) {
+    Node *old = nold + i;
+    if (!ttisnil(gval(old)))
+      setobj2t(L, fn_01520(L, t, key2tval(old)), gval(old));
+  }
+  if (nold != dummynode)
+    luaM_freearray(L, nold, twoto(oldhsize), Node);
 }
