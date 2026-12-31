@@ -96,6 +96,7 @@
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionHandler.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionObject.cpp": 0,
   "Source/RagnarokLobbyServer/common/NUtil.cpp": 0,
+  "Source/RagnarokLobbyServer/common/PacketLengthMap.cpp": 0,
   "Source/ThirdParty/jsoncpp/json_reader.cpp": 0,
   "ThirdParty/lua-5.1.4/src/lapi.c": 0,
   "ThirdParty/lua-5.1.4/src/lauxlib.c": 0,
