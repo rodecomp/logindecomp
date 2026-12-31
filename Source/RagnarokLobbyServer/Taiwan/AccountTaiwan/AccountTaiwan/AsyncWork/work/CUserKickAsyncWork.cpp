@@ -37,7 +37,7 @@ static unsigned int GetAID(const std::string in_ID) {
       CCriticalErrorLog::GetObj()->WriteFmt(
           "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\"
           "asyncwork\\work\\cuserkickasyncwork.cpp",
-          55, "%s", session.fn_01325().c_str());
+          55, "%s", session.GetErrorString().c_str());
       session.Disconnect();
     }
     return 0;
@@ -52,7 +52,7 @@ static unsigned int GetAID(const std::string in_ID) {
       CCriticalErrorLog::GetObj()->WriteFmt(
           "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\"
           "asyncwork\\work\\cuserkickasyncwork.cpp",
-          69, "%s", session.fn_01325().c_str());
+          69, "%s", session.GetErrorString().c_str());
       session.Disconnect();
     }
     return 0;
