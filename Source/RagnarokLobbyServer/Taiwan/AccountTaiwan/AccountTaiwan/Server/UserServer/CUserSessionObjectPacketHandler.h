@@ -1,0 +1,25 @@
+#pragma once
+
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NPacketHandler.h"
+
+class CUserSessionObject;
+
+class CUserSessionObjectPacketHandler : public NPacketHandler {
+public:
+  static void SendPacket_AC_REFUSE_LOGIN(CUserSessionObject* in_cpSession, const unsigned char in_ErrorCode, const char* in_pBlockDate,
+                                         const char* in_pSourceFileName, const int in_SourceLineNum, const unsigned long in_Delay);
+
+  /* 0008 */ CUserSessionObject* m_session;
+
+  CUserSessionObjectPacketHandler();
+  virtual ~CUserSessionObjectPacketHandler();
+  unsigned int GetObjectID() override;
+  int Process() override;
+
+  void DispatchPacket(short header, int packetSize, const char* packet);
+  void fn_00912(const char* packet);
+  bool fn_00913(const char* packet);
+  void SetSessionObject(CUserSessionObject* in_cpSession);
+};
+
+static_assert(sizeof(CUserSessionObjectPacketHandler) == 0xC, "");

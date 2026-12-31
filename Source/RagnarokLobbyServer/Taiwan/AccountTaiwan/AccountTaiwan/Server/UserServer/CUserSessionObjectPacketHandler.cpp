@@ -1,21 +1,9 @@
-#include <string>
-#include <tuple>
+#include "CUserSessionObjectPacketHandler.h"
+
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CEnterTraceLog.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NLinearPacketQueue.h"
-
-class NFileLog {
-public:
-  void WriteFmt(const char* in_pSourceFileName, const int in_SourceLineNum, const char* in_pFmt, ...);
-};
-
-class CEnterTraceLog : public NFileLog {
-public:
-  static CEnterTraceLog* m_cpSelf;
-
-  // INLINED
-  static CEnterTraceLog* GetObj() {
-    return m_cpSelf;
-  }
-};
+#include <cstdio>
+#include <tuple>
 
 class CUserServerPacketLengthMgr {
 public:
@@ -31,7 +19,8 @@ public:
 
 class CUserSessionObject {
 public:
-  /* 0004 */ char unknown_0004[0x24];
+  /* 0004 */ char unknown_0004[0x20];
+  /* 0024 */ unsigned int m_MyID;
   /* 0028 */ int m_State;
   /* 002C */ char unknown_002C[0x74];
   /* 00A0 */ unsigned int m_SessionID;
@@ -43,27 +32,36 @@ public:
   virtual ~CUserSessionObject() = 0;
   virtual void Close(const char* file, int line, unsigned long delay) = 0;
 
+  bool Send(const char* in_pBuf, const int in_Len);
 };
 
-
-class NPacketHandler {
-public:
-  /* 0004 */ NLinearPacketQueue* m_recvQueue;
-
-  virtual unsigned int GetObjectId() = 0;
-  virtual int OnProcess() = 0;
+#pragma pack(push, 1)
+struct PACKET_AC_REFUSE_LOGIN {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned char ErrorCode;
+  /* 0003 */ char blockDate[20];
 };
+#pragma pack(pop)
 
-class CUserSessionObjectPacketHandler : public NPacketHandler {
-public:
-  /* 0008 */ CUserSessionObject* m_session;
+static_assert(sizeof(PACKET_AC_REFUSE_LOGIN) == 0x17, "");
 
-  virtual int OnProcess();
+// OFFSET: 0x00417BAC
+// FUNCTION: fn_00908
+CUserSessionObjectPacketHandler::CUserSessionObjectPacketHandler() : m_session(nullptr) {
+}
 
-  void DispatchPacket(short header, int packetSize, const char* packet);
-  void fn_00912(const char* packet);
-  bool fn_00913(const char* packet);
-};
+// OFFSET: 0x00417BDC
+// FUNCTION: fn_00909
+CUserSessionObjectPacketHandler::~CUserSessionObjectPacketHandler() {
+}
+
+// FOLDED: fn_00717
+unsigned int CUserSessionObjectPacketHandler::GetObjectID() {
+  if (this->m_session != nullptr) {
+    return this->m_session->m_MyID;
+  }
+  return 0;
+}
 
 // OFFSET: 0x00417C40
 // FUNCTION: fn_00911
@@ -87,7 +85,7 @@ void CUserSessionObjectPacketHandler::DispatchPacket(short header, int packetSiz
 
 // OFFSET: 0x00417FBC
 // FUNCTION: fn_00914
-int CUserSessionObjectPacketHandler::OnProcess() {
+int CUserSessionObjectPacketHandler::Process() {
   int size = this->m_recvQueue->GetDataSize();
   if (size < 2) {
     return 0;
@@ -104,18 +102,24 @@ int CUserSessionObjectPacketHandler::OnProcess() {
     }
     packetSize = *reinterpret_cast<const unsigned short*>(pPacket + 2);
     if (packetSize < std::get<1>(info) || packetSize > std::get<2>(info)) {
-      CEnterTraceLog::GetObj()->WriteFmt(
-          "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobjectpackethandler.cpp",
+      CEnterTraceLog::m_cpSelf->WriteFmt(
+          "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
+          "taiwan\\accounttaiwan\\accounttaiwan\\server\\userserver\\"
+          "cusersessionobjectpackethandler.cpp",
           0x58, "variable packet size minimum guarantee. header(%d) packetSize(%d) min(%d) max(%d)", header, packetSize, std::get<1>(info),
           std::get<2>(info));
       this->m_session->Close(
-          "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobjectpackethandler.cpp",
+          "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
+          "taiwan\\accounttaiwan\\accounttaiwan\\server\\userserver\\"
+          "cusersessionobjectpackethandler.cpp",
           0x5D, 0);
       return -1;
     }
   } else {
     this->m_session->Close(
-        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobjectpackethandler.cpp",
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
+        "taiwan\\accounttaiwan\\accounttaiwan\\server\\userserver\\"
+        "cusersessionobjectpackethandler.cpp",
         0x64, 0);
     return -1;
   }
@@ -125,4 +129,25 @@ int CUserSessionObjectPacketHandler::OnProcess() {
   this->DispatchPacket(static_cast<short>(header), packetSize, pPacket);
   this->m_recvQueue->Remove(packetSize);
   return 1;
+}
+
+// OFFSET: 0x00418162
+// FUNCTION: fn_00916
+void CUserSessionObjectPacketHandler::SendPacket_AC_REFUSE_LOGIN(CUserSessionObject* in_cpSession, const unsigned char in_ErrorCode,
+                                                                 const char* in_pBlockDate, const char* in_pSourceFileName,
+                                                                 const int in_SourceLineNum, const unsigned long in_Delay) {
+  PACKET_AC_REFUSE_LOGIN packet = {};
+  packet.PacketType = 0x6A;
+  packet.ErrorCode = in_ErrorCode;
+  if (in_pBlockDate != nullptr) {
+    _snprintf_s(packet.blockDate, sizeof(packet.blockDate), _TRUNCATE, "%s", in_pBlockDate);
+  }
+  in_cpSession->Send(reinterpret_cast<const char*>(&packet), sizeof(packet));
+  in_cpSession->Close(in_pSourceFileName, in_SourceLineNum, in_Delay);
+}
+
+// OFFSET: 0x004181DE
+// FUNCTION: fn_00917
+void CUserSessionObjectPacketHandler::SetSessionObject(CUserSessionObject* in_cpSession) {
+  this->m_session = in_cpSession;
 }
