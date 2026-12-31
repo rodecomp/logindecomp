@@ -156,10 +156,8 @@ void StringVector::Tidy() {
 // FUNCTION: fn_00079
 void StringVector::ChangeArray(std::string* newvec, unsigned int newsize, unsigned int newcapacity) {
   if (this->first != nullptr) {
-    for (std::string* p = this->first; p != this->last; ++p) {
-      p->_Tidy_deallocate();
-    }
     std::allocator<std::string> al;
+    std::_Destroy_range(this->first, this->last, al);
     al.deallocate(this->first, static_cast<unsigned int>(this->end_cap - this->first));
   }
   this->first = newvec;
