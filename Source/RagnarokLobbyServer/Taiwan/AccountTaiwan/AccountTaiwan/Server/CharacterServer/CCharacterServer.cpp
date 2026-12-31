@@ -105,7 +105,7 @@ public:
     return m_SID;
   }
   NIPAddr GetIPAddr();
-  void fn_00788(NStreamObject* in_cpStream, const unsigned long in_IP, const int in_SID, const std::string in_ServerName);
+  void Init(NStreamObject* in_cpStream, const unsigned long in_IP, const int in_SID, const std::string in_ServerName);
   bool Process();
   bool fn_00794(const void* in_pData, const unsigned int in_Len);
 };
@@ -268,7 +268,7 @@ void CCharacterServer::fn_00736(const SOCKET in_Socket, const unsigned long in_I
   }
 
   cpStream->Init(&cpSession->m_PacketHandler, &s_characterServerStreamOperationPacketLength);
-  cpSession->fn_00788(cpStream, in_IP, sid, CServerInfoList::m_cpSelf->fn_01299(sid));
+  cpSession->Init(cpStream, in_IP, sid, CServerInfoList::m_cpSelf->fn_01299(sid));
 
   auto result = m_SessionObjectContainer.insert(std::map<__int64, CCharacterSessionObject*>::value_type(cpSession->m_SessionID, cpSession));
   if (!result.second) {
@@ -287,7 +287,7 @@ void CCharacterServer::fn_00736(const SOCKET in_Socket, const unsigned long in_I
   }
 
   NOutputTextMgr::InsertFmt(
-      NOutputTextMgr::m_cpSelf, "[%s] accept session object( %s )", cpSession->GetName().c_str(), fn_01133(cpSession->GetIPAddr()));
+      NOutputTextMgr::m_cpSelf, "[%s] accept session object( %s )", cpSession->GetName().c_str(), NIPAddrcnv(cpSession->GetIPAddr()));
 }
 
 // OFFSET: 0x00413D14
@@ -309,7 +309,7 @@ void CCharacterServer::Process() {
     std::map<__int64, CCharacterSessionObject*>::const_iterator mapIter = m_SessionObjectContainer.find(cpSession->m_SessionID);
     if (mapIter != m_SessionObjectContainer.end()) {
       NOutputTextMgr::InsertFmt(
-          NOutputTextMgr::m_cpSelf, "[%s] disconnect session object( %s )", cpSession->GetName().c_str(), fn_01133(cpSession->GetIPAddr()));
+          NOutputTextMgr::m_cpSelf, "[%s] disconnect session object( %s )", cpSession->GetName().c_str(), NIPAddrcnv(cpSession->GetIPAddr()));
       m_SessionObjectContainer.erase(mapIter);
       NStreamObjectMgr::m_cpSelf->Free(cpSession->m_cpStream);
       m_cpSessionObjectMgr->Put(cpSession);
