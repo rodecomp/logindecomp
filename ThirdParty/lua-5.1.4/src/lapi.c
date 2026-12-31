@@ -9,6 +9,12 @@
 #include "lvm.h"
 #include "lzio.h"
 
+// GLOBAL: gl_00240
+static char concat_empty_string;
+
+// GLOBAL: gl_00237
+static char upvalue_empty_string;
+
 #define LUA_GCSTOP 0
 #define LUA_GCRESTART 1
 #define LUA_GCCOLLECT 2
@@ -295,7 +301,7 @@ static const char* aux_upvalue(StkId fi, int n, TValue** val) {
       return NULL;
     }
     *val = &f->c.upvalue[n - 1];
-    return "";
+    return &upvalue_empty_string;
   } else {
     Proto* p = f->l.p;
     if (!(1 <= n && n <= p->sizeupvalues)) {
@@ -643,7 +649,7 @@ LUA_API void lua_call(lua_State* L, int nargs, int nresults) {
   lua_lock(L);
   api_checknelems(L, nargs + 1);
   luaD_call(L, L->top - (nargs + 1), nresults);
-  if (nresults == LUA_MULTRET && L->top > L->ci->top) {
+  if (nresults == LUA_MULTRET && L->top >= L->ci->top) {
     L->ci->top = L->top;
   }
   lua_unlock(L);
@@ -676,7 +682,7 @@ LUA_API void lua_concat(lua_State* L, int n) {
     luaV_concat(L, n, cast_int(L->top - L->base) - 1);
     L->top -= n - 1;
   } else if (n == 0) {
-    setsvalue2s(L, L->top, luaS_newlstr(L, "", 0));
+    setsvalue2s(L, L->top, luaS_newlstr(L, &concat_empty_string, 0));
     api_incr_top(L);
   }
   lua_unlock(L);
@@ -912,7 +918,7 @@ LUA_API int lua_pcall(lua_State* L, int nargs, int nresults, int errfunc) {
   c.func = L->top - (nargs + 1);
   c.nresults = nresults;
   status = luaD_pcall(L, f_call, &c, savestack(L, c.func), func);
-  if (nresults == LUA_MULTRET && L->top > L->ci->top) {
+  if (nresults == LUA_MULTRET && L->top >= L->ci->top) {
     L->ci->top = L->top;
   }
   lua_unlock(L);
