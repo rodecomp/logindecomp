@@ -134,6 +134,25 @@ LUALIB_API void luaL_addvalue(luaL_Buffer* B) {
   }
 }
 
+// OFFSET: 0x004227DB
+// FUNCTION: fn_01223
+LUALIB_API int luaL_argerror(lua_State* L, int narg, const char* extramsg) {
+  lua_Debug ar;
+  if (!lua_getstack(L, 0, &ar)) {
+    return fn_01234(L, "bad argument #%d (%s)", narg, extramsg);
+  }
+  fn_01438(L, "n", &ar);
+  if (strcmp(ar.namewhat, "method") == 0) {
+    narg--;
+    if (narg == 0) {
+      return fn_01234(L, "calling '%s' on bad self (%s)", ar.name, extramsg);
+    }
+  }
+  if (ar.name == NULL) {
+    ar.name = "?";
+  }
+  return fn_01234(L, "bad argument #%d to '%s' (%s)", narg, ar.name, extramsg);
+}
 
 // OFFSET: 0x0042287F
 // FUNCTION: fn_01224
