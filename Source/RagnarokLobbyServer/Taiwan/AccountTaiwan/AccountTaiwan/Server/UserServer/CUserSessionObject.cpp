@@ -1,14 +1,26 @@
+#include <winsock2.h>
 #include "CUserSessionObjectPacketHandler.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AsyncDBLog/CAsyncDBLogMgr.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AsyncWork/work/CLoginAsyncWork.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/BSS/CBSSAuthTokenMgr.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CConnectionIPRestriction.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CEnterTraceLog.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CUserList.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CUserVerify.h"
 #include "RagnarokLobbyServer/common/NIPAddr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NInter.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObject.h"
 
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <memory>
 #include <set>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <windows.h>
 
 class NStreamObject {
@@ -92,6 +104,37 @@ public:
   }
 };
 
+class CCharacterServer {
+public:
+  static CCharacterServer* m_cpSelf;
+
+  bool Send(const int in_SID, const void* in_pData, const unsigned int in_Len);
+};
+
+struct SUserInfo {
+  /* 0000 */ int m_Sex;
+  /* 0004 */ char m_PersonalNumber[25];
+  /* 001D */ char m_Email[43];
+  /* 0048 */ int m_Grade;
+};
+
+#pragma pack(push, 1)
+struct PACKET_AC_GOOGLE_OTP {
+  /* 0000 */ short PacketType;
+};
+
+struct PACKET_AC_DUPLICATE_LOGIN {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned char Reason;
+};
+
+struct PACKET_HA_DISCONNECT {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned int AID;
+  /* 0006 */ unsigned char Reason;
+};
+#pragma pack(pop)
+
 class CUserSessionObject : public NInter, public NRecycleObject, public NObject {
 public:
   class lcProcessStep {
@@ -142,6 +185,10 @@ public:
   void ProcessMessage();
   bool Process();
   void fn_00893();
+  void OnGoogleOTPResponse(const bool in_bSuccess, const std::string in_ResultMsg);
+  void OnLoginResponse(const int in_Result, const std::string in_ID, const CLoginAsyncWork::lCAuthData& in_AuthData, const void* in_pUserInfo);
+  void fn_00898();
+  NIPAddr GetIPAddr();
   bool Send(const char* in_pBuf, const int in_Len);
   void SetEmail(const std::string in_Email);
   void SetID(const std::string in_ID);
@@ -172,6 +219,26 @@ void CUserSessionObject::Close(const char* in_pSourceFileName, const int in_Sour
   ++m_DisconnectReqCnt;
   m_DisconnectTime = timeGetTime() + in_Delay;
 }
+
+// OFFSET: 0x00417001
+// FUNCTION: fn_00887
+void CUserSessionObject::OnGoogleOTPResponse(const bool in_bSuccess, const std::string in_ResultMsg) {
+  CEnterTraceLog::m_cpSelf->WriteTraceFmt(
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+      "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp",
+      383, m_SessionID, m_AID, "google otp auth result:%d msg:%s", in_bSuccess, in_ResultMsg.c_str());
+  if (m_State != 3) {
+    CUserSessionObjectPacketHandler::SendPacket_AC_REFUSE_LOGIN(this, 0x77, nullptr, "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+        "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 388, 5000);
+  } else if (!in_bSuccess) {
+    CUserSessionObjectPacketHandler::SendPacket_AC_REFUSE_LOGIN(this, 0x14, nullptr, "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+        "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 394, 5000);
+  } else {
+    m_State = 4;
+    fn_00898();
+  }
+}
+
 
 // OFFSET: 0x00417135
 // FUNCTION: fn_00889
@@ -226,6 +293,7 @@ bool CUserSessionObject::Send(const char* in_pBuf, const int in_Len) {
   }
   return false;
 }
+
 
 // OFFSET: 0x00416F82
 // FUNCTION: fn_00884
