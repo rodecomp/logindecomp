@@ -30,6 +30,10 @@ public:
   static NODBCSessionMgr* m_cpSelf;
 
   static void DestroyInstance();
+  // INLINED
+  static NODBCSessionMgr* GetObj() {
+    return m_cpSelf;
+  }
 
   /* 000C */ stdext::hash_map<std::string, lcSession> m_SessionMap;
   /* 0030 */ bool m_bOK;
@@ -40,6 +44,7 @@ public:
 
   ~NODBCSessionMgr() override;
   void Destroy();
+  std::tuple<bool, std::string, std::string, int> fn_01040(const std::string in_Name, const std::string in_ConnectionStr, const unsigned int in_Count);
   void ProcessMessage();
   NODBCSessionObject* GetSession(const std::string in_Name);
   void PutSession(NODBCSessionObject* in_Object);

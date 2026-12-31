@@ -1,8 +1,23 @@
 #include "CAccountServerMgr.h"
 #include "CAccountConfig.h"
+#include "CUserList.h"
+#include "CUserVerify.h"
+#include "AsyncDBLog/CAsyncDBLogMgr.h"
+#include "AsyncWork/CAsyncWorkMgr.h"
+#include "BSS/CBSSAuthTokenMgr.h"
+#include "GoogleOTP/CGoogleOTPMgr.h"
+#include "Server/CServerMgr.h"
+#include "RagnarokLobbyServer/common/CServerInfoList.h"
+#include "RagnarokLobbyServer/common/NUtil.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NNetworkMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionMgr.h"
 
 #include <new>
+
+enum {
+  ASYNCWORKTHREADNUM = 128,
+};
 
 // GLOBAL: gl_00151
 const char* g_LoginDSN = "nlogin";
@@ -114,4 +129,109 @@ bool CAccountServerMgr::Start() {
     return false;
   }
   return true;
+}
+
+// OFFSET: 0x0040AD00
+// FUNCTION: fn_00423
+std::pair<bool, std::string> CAccountServerMgr::Startup3rd() {
+  if (!CUserList::CreateInstance()) {
+    return std::make_pair(false, "CUserList::CreateInstance()");
+  }
+
+  if (!CUserVerify::CreateInstance()) {
+    return std::make_pair(false, "CUserVerify::CreateInstance()");
+  }
+
+  if (!NNetworkMgr::CreateInstance()) {
+    return std::make_pair(false, "NNetworkMgr::CreateInstance()");
+  }
+
+  if (!CServerMgr::CreateInstance()) {
+    return std::make_pair(false, "CServerMgr::CreateInstance()");
+  }
+
+  if (!CAsyncWorkMgr::CreateInstance(ASYNCWORKTHREADNUM)) {
+    return std::make_pair(false, "CAsyncWorkMgr::CreateInstance( ASYNCWORKTHREADNUM )");
+  }
+
+  std::string loginConnectionStr = std::string("FILEDSN=.\\", sizeof("FILEDSN=.\\") - 1) + std::string("nlogin.dsn", sizeof("nlogin.dsn") - 1)
+    + std::string(";PWD=", sizeof(";PWD=") - 1) + CAccountConfig::m_cpSelf->GetLoginDBPasswd() + std::string(";", sizeof(";") - 1);
+  std::tuple<bool, std::string, std::string, int> loginResult = NODBCSessionMgr::GetObj()->fn_01040(
+    g_LoginDSN, loginConnectionStr, CAsyncWorkMgr::m_cpSelf->m_ThreadNum + 2);
+  if (!std::get<0>(loginResult)) {
+    return std::make_pair(false, std::get<1>(loginResult));
+  }
+
+  if (!CAsyncDBLogMgr::CreateInstance(20)) {
+    return std::make_pair(false, "CAsyncDBLogMgr::CreateInstance()");
+  }
+
+  std::string userCountLogConnectionStr = std::string("FILEDSN=.\\", sizeof("FILEDSN=.\\") - 1) + std::string("usercountlog.dsn", sizeof("usercountlog.dsn") - 1)
+    + std::string(";PWD=", sizeof(";PWD=") - 1) + CAccountConfig::m_cpSelf->GetWUCSDBPasswd() + std::string(";", sizeof(";") - 1);
+  std::tuple<bool, std::string, std::string, int> userCountLogResult = NODBCSessionMgr::GetObj()->fn_01040(
+    g_UserCountLogDSN, userCountLogConnectionStr, CAsyncDBLogMgr::m_cpSelf->m_ThreadNum + 2);
+  if (!std::get<0>(userCountLogResult)) {
+    return std::make_pair(false, std::get<1>(userCountLogResult));
+  }
+
+  std::string connectLogConnectionStr = std::string("FILEDSN=.\\", sizeof("FILEDSN=.\\") - 1) + std::string("log.dsn", sizeof("log.dsn") - 1)
+    + std::string(";PWD=", sizeof(";PWD=") - 1) + CAccountConfig::m_cpSelf->GetLogDBPasswd() + std::string(";", sizeof(";") - 1);
+  std::tuple<bool, std::string, std::string, int> connectLogResult = NODBCSessionMgr::GetObj()->fn_01040(
+    g_ConnectLogDSN, connectLogConnectionStr, CAsyncDBLogMgr::m_cpSelf->m_ThreadNum + 2);
+  if (!std::get<0>(connectLogResult)) {
+    return std::make_pair(false, std::get<1>(connectLogResult));
+  }
+
+  if (!CGoogleOTPMgr::CreateInstance()) {
+    return std::make_pair(false, "CGoogleOTPMgr::CreateInstance()");
+  }
+
+  std::string bssConnectionStr = std::string("FILEDSN=.\\", sizeof("FILEDSN=.\\") - 1) + std::string("bss.dsn", sizeof("bss.dsn") - 1)
+    + std::string(";PWD=", sizeof(";PWD=") - 1) + CAccountConfig::m_cpSelf->GetBSSAgencyDBPasswd() + std::string(";", sizeof(";") - 1);
+  std::tuple<bool, std::string, std::string, int> bssResult = NODBCSessionMgr::GetObj()->fn_01040(
+    g_BSSAgencyDSN, bssConnectionStr, 3);
+  if (!std::get<0>(bssResult)) {
+    return std::make_pair(false, GetResultString(bssResult));
+  }
+
+  if (!CBSSAuthTokenMgr::CreateInstance()) {
+    return std::make_pair(false, "CBSSAuthTokenMgr::CreateInstance()");
+  }
+
+  if (!CServerMgr::m_cpSelf->Start()) {
+    return std::make_pair(false, "InstanceCServerMgr()->Start()");
+  }
+
+  if (!NNetworkMgr::m_cpSelf->Start()) {
+    return std::make_pair(false, "InstanceNNetworkMgr()->Start()");
+  }
+
+  if (!CAsyncDBLogMgr::m_cpSelf->Start()) {
+    return std::make_pair(false, "InstanceCAsyncWorkMgr()->Start()");
+  }
+
+  if (!CAsyncWorkMgr::m_cpSelf->Start()) {
+    return std::make_pair(false, "InstanceCAsyncWorkMgr()->Start()");
+  }
+
+  return std::make_pair(true, "good");
+}
+
+// OFFSET: 0x0040BAD5
+// FUNCTION: fn_00424
+std::tuple<bool, std::string, std::string, int> CAccountServerMgr::Startup1st() {
+  std::string connectionStr = std::string("FILEDSN=.\\", sizeof("FILEDSN=.\\") - 1) + std::string("globalinfo.dsn", sizeof("globalinfo.dsn") - 1)
+    + std::string(";PWD=", sizeof(";PWD=") - 1) + CAccountConfig::m_cpSelf->GetGlobalInfoDBPasswd() + std::string(";", sizeof(";") - 1);
+  std::tuple<bool, std::string, std::string, int> result = NODBCSessionMgr::GetObj()->fn_01040(g_GlobalDSN, connectionStr, 4);
+  if (!std::get<0>(result)) {
+    return result;
+  }
+
+  if (!CServerInfoList::CreateInstance()) {
+    return std::tuple<bool, std::string, std::string, int>(false, "CServerInfoList::CreateInstance()",
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\caccountservermgr.cpp", 990);
+  }
+
+  return std::tuple<bool, std::string, std::string, int>(true, "good",
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\caccountservermgr.cpp", 994);
 }

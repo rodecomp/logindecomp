@@ -5,6 +5,10 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NThread.h"
 
+#include <string>
+#include <tuple>
+#include <utility>
+
 extern const char* g_LoginDSN;
 extern const char* g_UserCountLogDSN;
 extern const char* g_ConnectLogDSN;
@@ -21,6 +25,8 @@ public:
 
   static bool CreateInstance();
   static void DestroyInstance();
+  static std::tuple<bool, std::string, std::string, int> Startup1st();
+  static std::pair<bool, std::string> Startup3rd();
 
   /* 0038 */ NMessageQueue m_MessageQueue;
   /* 0070 */ bool m_bOK;
