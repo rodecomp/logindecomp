@@ -20,7 +20,38 @@ typedef struct CallInfo {
 #define f_isLua(ci) (!ci_func(ci)->c.isC)
 #define isLua(ci) (ttisfunction((ci)->func) && f_isLua(ci))
 
-typedef struct global_State global_State;
+typedef struct stringtable {
+  /* 0000 */ GCObject** hash;
+  /* 0004 */ lu_int32 nuse;
+  /* 0008 */ int size;
+} stringtable;
+
+typedef struct global_State {
+  /* 0000 */ stringtable strt;
+  /* 000C */ lua_Alloc frealloc;
+  /* 0010 */ void* ud;
+  /* 0014 */ lu_byte currentwhite;
+  /* 0015 */ lu_byte gcstate;
+  /* 0018 */ int sweepstrgc;
+  /* 001C */ GCObject* rootgc;
+  /* 0020 */ GCObject** sweepgc;
+  /* 0024 */ GCObject* gray;
+  /* 0028 */ GCObject* grayagain;
+  /* 002C */ GCObject* weak;
+  /* 0030 */ GCObject* tmudata;
+  /* 0034 */ Mbuffer buff;
+  /* 0040 */ lu_mem GCthreshold;
+  /* 0044 */ lu_mem totalbytes;
+  /* 0048 */ lu_mem estimate;
+  /* 004C */ lu_mem gcdept;
+  /* 0050 */ int gcpause;
+  /* 0054 */ int gcstepmul;
+  /* 0058 */ lua_CFunction panic;
+  /* 0060 */ TValue l_registry;
+  /* 0070 */ struct lua_State* mainthread;
+} global_State;
+
+#define G(L) (L->l_G)
 
 struct lua_State {
   CommonHeader;

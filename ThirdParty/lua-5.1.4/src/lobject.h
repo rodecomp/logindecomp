@@ -56,6 +56,46 @@ typedef struct lua_TValue {
 
 #define iscollectable(o) (ttype(o) >= LUA_TSTRING)
 
+#define setnilvalue(obj) ((obj)->tt = LUA_TNIL)
+
+#define setnvalue(obj, x) \
+  { \
+    TValue* i_o = (obj); \
+    i_o->value.n = (x); \
+    i_o->tt = LUA_TNUMBER; \
+  }
+
+#define setpvalue(obj, x) \
+  { \
+    TValue* i_o = (obj); \
+    i_o->value.p = (x); \
+    i_o->tt = LUA_TLIGHTUSERDATA; \
+  }
+
+#define setbvalue(obj, x) \
+  { \
+    TValue* i_o = (obj); \
+    i_o->value.b = (x); \
+    i_o->tt = LUA_TBOOLEAN; \
+  }
+
+#define setthvalue(L, obj, x) \
+  { \
+    TValue* i_o = (obj); \
+    i_o->value.gc = cast(GCObject*, (x)); \
+    i_o->tt = LUA_TTHREAD; \
+  }
+
+#define setobj(L, obj1, obj2) \
+  { \
+    const TValue* o2 = (obj2); \
+    TValue* o1 = (obj1); \
+    o1->value = o2->value; \
+    o1->tt = o2->tt; \
+  }
+
+#define setobj2s setobj
+
 typedef TValue* StkId;
 
 typedef union TString {
