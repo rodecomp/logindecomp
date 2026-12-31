@@ -333,3 +333,11 @@ void NMyMiniDumpUnhandledExceptionHandler::PureCallHandler() {
   CreateMiniDump(pExceptionPtrs);
 }
 
+// OFFSET: 0x0041C4AA
+// FUNCTION: fn_00991
+int NMyMiniDumpUnhandledExceptionHandler::NewHandler(size_t in_Size) {
+  EXCEPTION_POINTERS* pExceptionPtrs = nullptr;
+  GetExceptionPointers(0, &pExceptionPtrs);
+  CreateMiniDump(pExceptionPtrs);
+  return 0;
+}
