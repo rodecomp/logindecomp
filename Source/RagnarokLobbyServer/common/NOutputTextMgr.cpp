@@ -70,4 +70,22 @@ std::string NOutputTextMgr::GetNote(unsigned int in_Line) {
   return std::string(it->second.begin(), it->second.end());
 }
 
+// OFFSET: 0x0041F838
+// FUNCTION: fn_01077
+void NOutputTextMgr::Insert(std::string in_Text) {
+  if (this != nullptr) {
+    NSyncObject sync(m_CS);
+    SYSTEMTIME time;
+    GetLocalTime(&time);
+    char buf[0x800];
+    memset(buf, 0, sizeof(buf));
+    sprintf_s(buf, sizeof(buf), "[%02d:%02d:%02d:%04d] %s", time.wHour, time.wMinute, time.wSecond, time.wMilliseconds, in_Text.c_str());
+    ++m_LineCnt;
+    std::vector<char> note(buf, buf + strlen(buf));
+    m_Note.insert(std::make_pair(m_LineCnt, note));
+    if (m_Note.size() > 0x32) {
+      m_Note.erase(m_Note.begin());
+    }
+  }
+}
 
