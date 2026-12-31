@@ -110,6 +110,17 @@ static __inline const char* txtToken(LexState* ls, int token) {
   }
 }
 
+// OFFSET: 0x0043D549
+// FUNCTION: fn_01864
+void fn_01864(LexState* ls, const char* msg, int token) {
+  char buff[MAXSRC];
+  luaO_chunkid(buff, getstr(ls->source), MAXSRC);
+  msg = fn_01395(ls->L, "%s:%d: %s", buff, ls->linenumber, msg);
+  if (token) {
+    fn_01395(ls->L, "%s near '%s'", msg, txtToken(ls, token));
+  }
+  luaD_throw(ls->L, LUA_ERRSYNTAX);
+}
 
 
 // OFFSET: 0x0043D5FE
@@ -276,6 +287,136 @@ endloop:
 }
 
 
+// OFFSET: 0x0043D037
+// FUNCTION: fn_01862
+int llex(LexState* ls, SemInfo* seminfo) {
+  luaZ_resetbuffer(ls->buff);
+  for (;;) {
+    switch (ls->current) {
+      case '\n':
+      case '\r': {
+        inclinenumber(ls);
+        continue;
+      }
+      case '-': {
+        next(ls);
+        if (ls->current != '-') {
+          return '-';
+        }
+        next(ls);
+        if (ls->current == '[') {
+          int sep = skip_sep(ls);
+          luaZ_resetbuffer(ls->buff);
+          if (sep >= 0) {
+            read_long_string(ls, NULL, sep);
+            luaZ_resetbuffer(ls->buff);
+            continue;
+          }
+        }
+        while (!currIsNewline(ls) && ls->current != EOZ) {
+          next(ls);
+        }
+        continue;
+      }
+      case '[': {
+        int sep = skip_sep(ls);
+        if (sep >= 0) {
+          read_long_string(ls, seminfo, sep);
+          return TK_STRING;
+        } else if (sep == -1) {
+          return '[';
+        } else {
+          fn_01864(ls, "invalid long string delimiter", TK_STRING);
+        }
+      }
+      case '=': {
+        next(ls);
+        if (ls->current != '=') {
+          return '=';
+        } else {
+          next(ls);
+          return TK_EQ;
+        }
+      }
+      case '<': {
+        next(ls);
+        if (ls->current != '=') {
+          return '<';
+        } else {
+          next(ls);
+          return TK_LE;
+        }
+      }
+      case '>': {
+        next(ls);
+        if (ls->current != '=') {
+          return '>';
+        } else {
+          next(ls);
+          return TK_GE;
+        }
+      }
+      case '~': {
+        next(ls);
+        if (ls->current != '=') {
+          return '~';
+        } else {
+          next(ls);
+          return TK_NE;
+        }
+      }
+      case '"':
+      case '\'': {
+        read_string(ls, ls->current, seminfo);
+        return TK_STRING;
+      }
+      case '.': {
+        save_and_next(ls);
+        if (check_next(ls, ".")) {
+          if (check_next(ls, ".")) {
+            return TK_DOTS;
+          } else {
+            return TK_CONCAT;
+          }
+        } else if (!isdigit(ls->current)) {
+          return '.';
+        } else {
+          read_numeral(ls, seminfo);
+          return TK_NUMBER;
+        }
+      }
+      case EOZ: {
+        return TK_EOS;
+      }
+      default: {
+        if (isspace(ls->current)) {
+          lua_assert(!currIsNewline(ls));
+          next(ls);
+          continue;
+        } else if (isdigit(ls->current)) {
+          read_numeral(ls, seminfo);
+          return TK_NUMBER;
+        } else if (isalpha(ls->current) || ls->current == '_') {
+          TString* ts;
+          do {
+            save_and_next(ls);
+          } while (isalnum(ls->current) || ls->current == '_');
+          ts = fn_01866(ls, luaZ_buffer(ls->buff), luaZ_bufflen(ls->buff));
+          if (ts->tsv.reserved > 0) {
+            return ts->tsv.reserved - 1 + FIRST_RESERVED;
+          } else {
+            seminfo->ts = ts;
+            return TK_NAME;
+          }
+        } else {
+          int c = ls->current;
+          next(ls);
+          return c;
+        }
+      }
+    }
+  }
+}
 
 // OFFSET: 0x0043D64F
 // FUNCTION: fn_01867
