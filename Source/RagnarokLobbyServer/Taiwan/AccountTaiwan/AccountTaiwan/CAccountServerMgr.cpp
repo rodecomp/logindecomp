@@ -238,6 +238,30 @@ std::pair<bool, std::string> CAccountServerMgr::Startup2nd() {
 }
 
 
+// OFFSET: 0x0040AB8A
+// FUNCTION: fn_00422
+std::tuple<bool, std::string, std::string, int> CAccountServerMgr::Startup() {
+  std::tuple<bool, std::string, std::string, int> result1st = Startup1st();
+  if (!std::get<0>(result1st)) {
+    return result1st;
+  }
+
+  std::pair<bool, std::string> result2nd = Startup2nd();
+  if (!result2nd.first) {
+    return std::tuple<bool, std::string, std::string, int>(result2nd.first, result2nd.second,
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\caccountservermgr.cpp", 1006);
+  }
+
+  std::pair<bool, std::string> result3rd = Startup3rd();
+  if (!result3rd.first) {
+    return std::tuple<bool, std::string, std::string, int>(result3rd.first, result3rd.second,
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\caccountservermgr.cpp", 1009);
+  }
+
+  return std::tuple<bool, std::string, std::string, int>(true, "good",
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\caccountservermgr.cpp", 1011);
+}
+
 // OFFSET: 0x0040AD00
 // FUNCTION: fn_00423
 std::pair<bool, std::string> CAccountServerMgr::Startup3rd() {
