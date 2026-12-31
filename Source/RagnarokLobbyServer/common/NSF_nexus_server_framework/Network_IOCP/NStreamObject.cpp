@@ -1,4 +1,5 @@
 #include "NStreamObject.h"
+#include "NNetworkMgr.h"
 #include "NPacketHandler.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NDataTransferMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
@@ -46,6 +47,14 @@ static const char invalidOperationFile[] =
 inline NMessageMgr* GetMessageMgr() {
   return NMessageMgr::m_cpSelf;
 }
+
+// INLINED
+inline NNetworkMgr* GetNetworkMgr() {
+  return NNetworkMgr::m_cpSelf;
+}
+
+// GLOBAL: gl_00160
+ULONG_PTR g_lastStreamCompletionKey = 0;
 
 // GLOBAL: gl_00159
 NStreamOperationPacketLength g_defaultStreamPacketLength;
@@ -212,6 +221,34 @@ bool NStreamObject::OnRecv(const unsigned int in_bytes) {
 // FUNCTION: fn_01337
 bool NStreamObject::OnSend(unsigned int in_bytes) {
   return m_sendQueue.Remove(in_bytes) && SendData();
+}
+
+// OFFSET: 0x0042545A
+// FUNCTION: fn_01338
+bool NStreamObject::fn_01338(const SOCKET in_socket) {
+  NSyncObject sync(m_CS);
+  DWORD received;
+  DWORD flags;
+  bool result = false;
+  const ULONG_PTR key = ++g_lastStreamCompletionKey;
+  m_completionKey = key;
+  m_socket = in_socket;
+  if (CreateIoCompletionPort(reinterpret_cast<HANDLE>(in_socket), GetNetworkMgr()->GetCompletionPort(), key, 0) != nullptr && m_pendingRecv == 0) {
+    Operation& recv = m_recv;
+    received = 0;
+    flags = 0;
+    int error;
+    if (WSARecv(m_socket, &recv.buffer, 1, &received, &flags, &recv.overlapped, nullptr) == SOCKET_ERROR && (error = WSAGetLastError()) != WSA_IO_PENDING) {
+      m_error = error;
+    } else {
+      ++m_pendingRecv;
+      result = true;
+    }
+  }
+  if (!result) {
+    m_socket = INVALID_SOCKET;
+  }
+  return result;
 }
 
 // OFFSET: 0x00425513
