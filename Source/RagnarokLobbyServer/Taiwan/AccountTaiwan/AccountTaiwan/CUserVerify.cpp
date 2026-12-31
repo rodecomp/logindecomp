@@ -1,5 +1,8 @@
 #include "CUserVerify.h"
+#include "CUserList.h"
 
+#include <windows.h>
+#include <timeapi.h>
 #include <new>
 
 // GLOBAL: gl_00034
@@ -14,11 +17,6 @@ CUserVerify::CUserVerify() {
 // OFFSET: 0x00409B8F
 // FUNCTION: fn_00368
 CUserVerify::~CUserVerify() {
-}
-
-// OFFSET: 0x00409BD4
-// FUNCTION: fn_00369
-CUserVerify::lcData::~lcData() {
 }
 
 // OFFSET: 0x00409C20
@@ -49,4 +47,12 @@ void CUserVerify::DestroyInstance() {
     delete m_cpSelf;
     m_cpSelf = nullptr;
   }
+}
+
+// OFFSET: 0x00409DD6
+// FUNCTION: fn_00375
+void CUserVerify::UpdateUserVerify(const unsigned int in_AID, const int in_VerifyTime) {
+  DWORD expireTime = timeGetTime() + in_VerifyTime;
+  CUserList::m_cpSelf->UpdateVerifyTime(in_AID, expireTime);
+  m_queue.push_back(lcData(in_AID, expireTime));
 }
