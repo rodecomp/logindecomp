@@ -62,6 +62,9 @@ class Value {
 
 public:
   static const Value null;
+  static const int minInt = int(~(unsigned(-1) / 2));
+  static const int maxInt = int(unsigned(-1) / 2);
+  static const unsigned int maxUInt = unsigned(-1);
 
 private:
   /* 0000 */ ValueHolder value_;
@@ -73,6 +76,22 @@ private:
 
 public:
   Value(ValueType type = nullValue);
+
+  // INLINED
+  __forceinline Value(int value) : type_(intValue), allocated_(false), comments_(nullptr) {
+    value_.int_ = value;
+  }
+
+  // INLINED
+  __forceinline Value(unsigned int value) : type_(uintValue), allocated_(false), comments_(nullptr) {
+    value_.uint_ = value;
+  }
+
+  // INLINED
+  __forceinline Value(double value) : type_(realValue), allocated_(false), comments_(nullptr) {
+    value_.real_ = value;
+  }
+
   Value(const Value& other);
   ~Value();
   Value& operator=(const Value& other);

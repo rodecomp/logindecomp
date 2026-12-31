@@ -14,6 +14,8 @@ public:
   typedef char Char;
   typedef const Char* Location;
 
+  Reader();
+
   bool parse(const std::string& document, Value& root, bool collectComments = true);
   bool fn_00114(const char* beginDoc, const char* endDoc, Value& root, bool collectComments = true);
 
@@ -72,6 +74,8 @@ private:
   bool readCppStyleComment();
   bool readString();
   void readNumber();
+  bool decodeNumber(Token& token);
+  bool decodeDouble(Token& token);
   bool decodeUnicodeCodePoint(Token& token, Location& current, Location end, unsigned int& unicode);
   bool decodeUnicodeEscapeSequence(Token& token, Location& current, Location end, unsigned int& unicode);
   bool addError(const std::string& message, Token& token, Location extra = nullptr);

@@ -1,6 +1,14 @@
 #include "json/reader.h"
 
+#include <cstdio>
+#include <cstring>
+
 namespace Json {
+
+// INLINED
+static __forceinline bool in(Reader::Char c, Reader::Char c1, Reader::Char c2, Reader::Char c3, Reader::Char c4) {
+  return c == c1 || c == c2 || c == c3 || c == c4;
+}
 
 // INLINED
 static __forceinline bool in(Reader::Char c, Reader::Char c1, Reader::Char c2, Reader::Char c3, Reader::Char c4, Reader::Char c5) {
@@ -15,6 +23,11 @@ static __forceinline bool containsNewLine(Reader::Location begin, Reader::Locati
     }
   }
   return false;
+}
+
+// OFFSET: 0x00402E66
+// FUNCTION: fn_00112
+Reader::Reader() : features_(Features::all()) {
 }
 
 // OFFSET: 0x00402EB1
@@ -285,6 +298,8 @@ bool Reader::addError(const std::string& message, Token& token, Location extra) 
   errors_.push_back(info);
   return false;
 }
+
+
 
 // OFFSET: 0x00403FBD
 // FUNCTION: fn_00132
