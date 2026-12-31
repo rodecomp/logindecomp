@@ -1,6 +1,9 @@
 #include "CCharacterServer.h"
 #include "CCharacterServerAcceptThread.h"
 #include "CCharacterServerPacketLengthMgr.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountConfig.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CEnterTraceLog.h"
+#include "RagnarokLobbyServer/common/CServerInfoList.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObjectPoolInter.h"
 
@@ -146,6 +149,35 @@ bool CCharacterServer::Create(const NIPAddr in_IPAddr, const int in_Port, const 
     return false;
   }
 
+  return true;
+}
+
+// OFFSET: 0x004139BD
+// FUNCTION: fn_00732
+bool CCharacterServer::CreateInstance() {
+  SSERVERINFO info;
+  SecureZeroMemory(&info, sizeof(info));
+  CServerInfoList::m_cpSelf->GetServerInfo(&info, CAccountConfig::m_cpSelf->m_nSID);
+  NIPAddr ip(info.m_dwPrivateIP);
+  const int port = info.m_nPrivatePort;
+  CEnterTraceLog::m_cpSelf->WriteFmt(
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
+      "taiwan\\accounttaiwan\\accounttaiwan\\server\\characterserver\\ccharacterserver.cpp",
+      114, "CHARACTER SERVER SERVER PORT[%d] OPEN...", port);
+
+  if (m_cpSelf != nullptr) {
+    return false;
+  }
+
+  m_cpSelf = new (std::nothrow) CCharacterServer(std::string("CharacterServer", 15), ip, port, 100);
+  if (m_cpSelf == nullptr) {
+    return false;
+  }
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = nullptr;
+    return false;
+  }
   return true;
 }
 

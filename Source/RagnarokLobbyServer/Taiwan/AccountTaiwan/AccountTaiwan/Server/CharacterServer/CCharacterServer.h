@@ -16,6 +16,7 @@ class CCharacterServer : public CServer {
 public:
   static CCharacterServer* m_cpSelf;
 
+  static bool CreateInstance();
   static void DestroyInstance();
 
   /* 0024 */ bool m_bOK;
