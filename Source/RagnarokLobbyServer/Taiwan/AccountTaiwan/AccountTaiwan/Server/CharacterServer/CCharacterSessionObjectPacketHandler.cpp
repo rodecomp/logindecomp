@@ -203,6 +203,8 @@ public:
   unsigned int GetObjectID() override;
   int Process() override;
 
+  void ResetField8();
+  void Init(CCharacterSessionObject* in_cpSessionObject);
   void DispatchPacket(const unsigned short in_Header, const int in_PacketSize, const char* in_pPacket);
   void OnHA_CHAR_EXIT(const PACKET_HA_CHAR_EXIT* in_pPacket);
   void OnHA_LOGON(const PACKET_HA_LOGON* in_pPacket);
@@ -223,6 +225,17 @@ CCharacterSessionObjectPacketHandler::~CCharacterSessionObjectPacketHandler() {
 // FOLDED: fn_00717
 unsigned int CCharacterSessionObjectPacketHandler::GetObjectID() {
   return m_cpCharacterSessionObject ? m_cpCharacterSessionObject->m_MyID : 0;
+}
+
+// FOLDED: fn_00718
+void CCharacterSessionObjectPacketHandler::ResetField8() {
+  this->m_cpCharacterSessionObject = nullptr;
+}
+
+// FOLDED: fn_00723
+void CCharacterSessionObjectPacketHandler::Init(CCharacterSessionObject* in_cpSessionObject) {
+  this->m_cpCharacterSessionObject = in_cpSessionObject;
+  this->m_LastPacketTime = timeGetTime();
 }
 
 // OFFSET: 0x00415333

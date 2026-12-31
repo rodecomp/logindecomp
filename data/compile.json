@@ -66,6 +66,7 @@
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/CharacterServer/CCharacterServer.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/CharacterServer/CCharacterServerAcceptThread.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/CharacterServer/CCharacterServerPacketLengthMgr.cpp": 0,
+  "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/CharacterServer/CCharacterSessionObject.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/CharacterServer/CCharacterSessionObjectMgr.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/CharacterServer/CCharacterSessionObjectPacketHandler.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/UserServer/CUserServer.cpp": 0,
