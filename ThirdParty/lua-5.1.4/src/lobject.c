@@ -175,7 +175,9 @@ static void pushstr(lua_State* L, const char* str) {
 // FUNCTION: fn_01396
 const char* luaO_pushvfstring(lua_State* L, const char* fmt, va_list argp) {
   int n = 1;
-  pushstr(L, "");
+  // GLOBAL: gl_00217
+  static char empty_format_prefix[1];
+  pushstr(L, empty_format_prefix);
   for (;;) {
     const char* e = strchr(fmt, '%');
     if (e == NULL) {
