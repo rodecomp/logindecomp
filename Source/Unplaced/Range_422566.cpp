@@ -4,21 +4,21 @@
 #include "Range_422566.h"
 
 extern "C" {
-void fn_01151(lua_State* L, int nargs, int nresults);
-void fn_01153(lua_State* L, int n);
-size_t fn_01173(lua_State* L, int idx);
-void fn_01176(lua_State* L, lua_CFunction fn, int n);
-const char* fn_01177(lua_State* L, const char* fmt, ...);
-void fn_01180(lua_State* L, const char* s, size_t len);
-void fn_01183(lua_State* L, const char* s);
+void lua_call(lua_State* L, int nargs, int nresults);
+void lua_concat(lua_State* L, int n);
+size_t lua_objlen(lua_State* L, int idx);
+void lua_pushcclosure(lua_State* L, lua_CFunction fn, int n);
+const char* lua_pushfstring(lua_State* L, const char* fmt, ...);
+void lua_pushlstring(lua_State* L, const char* s, size_t len);
+void lua_pushstring(lua_State* L, const char* s);
 lua_Integer fn_01204(lua_State* L, int idx);
-const char* fn_01205(lua_State* L, int idx, size_t* len);
-int fn_01223(lua_State* L, int narg, const char* extramsg);
+const char* lua_tolstring(lua_State* L, int idx, size_t* len);
+int luaL_argerror(lua_State* L, int narg, const char* extramsg);
 int luaL_getmetafield(lua_State* L, int obj, const char* event);
 void fn_01252(lua_State* L, int narg, int tag);
-int fn_01601(lua_State* L);
-int fn_01772(lua_State* L);
-int fn_01613(lua_State* L);
+int luaopen_base(lua_State* L);
+int luaopen_package(lua_State* L);
+int luaopen_table(lua_State* L);
 int luaopen_io(lua_State* L);
 int luaopen_os(lua_State* L);
 int luaopen_string(lua_State* L);
@@ -35,9 +35,9 @@ static char openlibs_empty_string;
 
 // GLOBAL: gl_00206
 static const luaL_Reg lualibs[] = {
-  {&openlibs_empty_string, fn_01601},
-  {"package", fn_01772},
-  {"table", fn_01613},
+  {&openlibs_empty_string, luaopen_base},
+  {"package", luaopen_package},
+  {"table", luaopen_table},
   {"io", luaopen_io},
   {"os", luaopen_os},
   {"string", luaopen_string},
@@ -51,9 +51,9 @@ static const luaL_Reg lualibs[] = {
 void fn_01213(lua_State* L) {
   const luaL_Reg* lib = lualibs;
   for (; lib->func; lib++) {
-    fn_01176(L, lib->func, 0);
-    fn_01183(L, lib->name);
-    fn_01151(L, 1, 0);
+    lua_pushcclosure(L, lib->func, 0);
+    lua_pushstring(L, lib->name);
+    lua_call(L, 1, 0);
   }
 }
 
@@ -63,9 +63,9 @@ void fn_01214(luaL_Buffer* B) {
   if (B->lvl > 1) {
     lua_State* L = B->L;
     int toget = 1;
-    size_t toplen = fn_01173(L, -1);
+    size_t toplen = lua_objlen(L, -1);
     do {
-      size_t l = fn_01173(L, -(toget + 1));
+      size_t l = lua_objlen(L, -(toget + 1));
       if (B->lvl - toget + 1 >= LIMIT || toplen > l) {
         toplen += l;
         toget++;
@@ -73,7 +73,7 @@ void fn_01214(luaL_Buffer* B) {
         break;
       }
     } while (toget < B->lvl);
-    fn_01153(L, toget);
+    lua_concat(L, toget);
     B->lvl = B->lvl - toget + 1;
   }
 }
@@ -85,7 +85,7 @@ int fn_01215(luaL_Buffer* B) {
   if (l == 0) {
     return 0;
   } else {
-    fn_01180(B->L, B->buffer, l);
+    lua_pushlstring(B->L, B->buffer, l);
     B->p = B->buffer;
     B->lvl++;
     return 1;
@@ -96,8 +96,8 @@ int fn_01215(luaL_Buffer* B) {
 // FUNCTION: fn_01216
 int fn_01216(lua_State* L, const char* what, int fnameindex) {
   const char* serr = strerror(errno);
-  const char* filename = fn_01205(L, fnameindex, NULL) + 1;
-  fn_01177(L, "cannot %s %s: %s", what, filename, serr);
+  const char* filename = lua_tolstring(L, fnameindex, NULL) + 1;
+  lua_pushfstring(L, "cannot %s %s: %s", what, filename, serr);
   lua_remove(L, fnameindex);
   return 6;
 }
@@ -110,7 +110,7 @@ int fn_01225(lua_State* L, int obj, const char* e) {
     return 0;
   }
   lua_pushvalue(L, obj);
-  fn_01151(L, 1, 1);
+  lua_call(L, 1, 1);
   return 1;
 }
 
@@ -118,7 +118,7 @@ int fn_01225(lua_State* L, int obj, const char* e) {
 // FUNCTION: fn_01226
 void fn_01226(lua_State* L, int narg) {
   if (lua_type(L, narg) == LUA_TNONE) {
-    fn_01223(L, narg, "value expected");
+    luaL_argerror(L, narg, "value expected");
   }
 }
 
@@ -135,7 +135,7 @@ lua_Integer fn_01227(lua_State* L, int narg) {
 // OFFSET: 0x0042294E
 // FUNCTION: fn_01228
 const char* fn_01228(lua_State* L, int narg, size_t* len) {
-  const char* s = fn_01205(L, narg, len);
+  const char* s = lua_tolstring(L, narg, len);
   if (!s) {
     fn_01252(L, narg, LUA_TSTRING);
   }
