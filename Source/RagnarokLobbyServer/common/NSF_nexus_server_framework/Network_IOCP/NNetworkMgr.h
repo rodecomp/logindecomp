@@ -24,6 +24,10 @@ public:
   bool isOK() const {
     return m_bOK;
   }
+  // INLINED
+  HANDLE GetCompletionPort() const {
+    return m_hCompletionPort;
+  }
   bool Create();
   void Destroy();
   bool Start();

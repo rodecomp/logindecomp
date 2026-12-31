@@ -103,11 +103,14 @@ void NStreamObject::Init() {
   NSyncObject sync(m_CS);
 }
 
+
+
 // OFFSET: 0x0042542F
 // FUNCTION: fn_01337
 bool NStreamObject::OnSend(unsigned int in_bytes) {
   return m_sendQueue.Remove(in_bytes) && SendData();
 }
+
 
 // OFFSET: 0x00425598
 // FUNCTION: fn_01340

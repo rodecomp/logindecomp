@@ -1,5 +1,8 @@
+#include <WinSock2.h>
 #include <new>
 #include "NNetworkWorkThread.h"
+#include "NNetworkMgr.h"
+#include "NStreamObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 
 // OFFSET: 0x0043B618
@@ -50,4 +53,27 @@ bool NNetworkWorkThread::Start() {
 // FUNCTION: fn_01784
 void NNetworkWorkThread::PostThreadQuitMessage() {
   m_messageQueue.Put(0x10000, 0, 0);
+}
+
+// OFFSET: 0x0043B784
+// FUNCTION: fn_01785
+unsigned int NNetworkWorkThread::ThreadFunction() {
+  bool quit = false;
+  while (!quit) {
+    if (WaitForSingleObject(m_messageQueue.GetSemaphoreHandle(), 0) == WAIT_OBJECT_0) {
+      std::tuple<bool, const unsigned int, const unsigned int, const unsigned int> message = m_messageQueue.Get();
+      if (std::get<0>(message) == true && std::get<1>(message) == 0x10000) {
+        quit = true;
+      }
+    } else {
+      DWORD bytes = 0;
+      ULONG_PTR key = 0;
+      NStreamObject::Operation* operation = nullptr;
+      BOOL result = GetQueuedCompletionStatus(NNetworkMgr::m_cpSelf->GetCompletionPort(), &bytes, &key, reinterpret_cast<LPOVERLAPPED*>(&operation), INFINITE);
+      if (operation != nullptr && operation->stream != nullptr && operation->stream->m_completionKey == key) {
+        operation->stream->OnComplete(result == TRUE, bytes, operation);
+      }
+    }
+  }
+  return 0;
 }
