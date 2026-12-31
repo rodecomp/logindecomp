@@ -7,6 +7,41 @@
 
 namespace {
 
+// STRING: st_00002
+static const char sendQueueErrorFile[] =
+    "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver"
+    "\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp";
+
+// STRING: st_00003
+static const char sendDataErrorFile[] =
+    "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver"
+    "\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp";
+
+// STRING: st_00004
+static const char onSendErrorFile[] =
+    "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver"
+    "\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp";
+
+// STRING: st_00005
+static const char sendCompletionErrorFile[] =
+    "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver"
+    "\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp";
+
+// STRING: st_00006
+static const char onRecvErrorFile[] =
+    "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver"
+    "\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp";
+
+// STRING: st_00007
+static const char recvCompletionErrorFile[] =
+    "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver"
+    "\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp";
+
+// STRING: st_00008
+static const char invalidOperationFile[] =
+    "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver"
+    "\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp";
+
 // INLINED
 inline NMessageMgr* GetMessageMgr() {
   return NMessageMgr::m_cpSelf;
@@ -111,22 +146,22 @@ void NStreamObject::OnComplete(const bool in_success, const unsigned int in_byte
     --m_pendingSend;
     if (in_success == true && in_bytes > 0) {
       if (!OnSend(in_bytes)) {
-        Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 321);
+        Close(onSendErrorFile, 321);
       }
     } else {
-      Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 327);
+      Close(sendCompletionErrorFile, 327);
     }
   } else if (in_operation->type == Operation::Recv) {
     --m_pendingRecv;
     if (in_success == true && in_bytes > 0) {
       if (!OnRecv(in_bytes)) {
-        Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 338);
+        Close(onRecvErrorFile, 338);
       }
     } else {
-      Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 344);
+      Close(recvCompletionErrorFile, 344);
     }
   } else {
-    Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 350);
+    Close(invalidOperationFile, 350);
   }
 }
 
@@ -156,14 +191,16 @@ bool NStreamObject::OnRecv(const unsigned int in_bytes) {
       return false;
     }
 
+    unsigned int available;
     if (recv.bytes <= static_cast<unsigned int>(length)) {
       m_recv.bytes = 0;
+      available = sizeof(m_recv.data);
     } else {
       memmove_s(m_recv.data, sizeof(m_recv.data), m_recv.data + length, m_recv.bytes - length);
       m_recv.bytes -= length;
+      available = sizeof(m_recv.data) - m_recv.bytes;
     }
-    m_recv.buffer.len = sizeof(m_recv.data) - m_recv.bytes;
-    m_recv.buffer.buf = m_recv.data + m_recv.bytes;
+    m_recv.buffer = {available, m_recv.data + m_recv.bytes};
     length = recv.packetLength->GetPacketLength(recv.data, recv.bytes);
   }
 
@@ -186,11 +223,11 @@ bool NStreamObject::Send(const char* in_data, const int in_size) {
   }
   if (!m_sendQueue.Put(in_data, in_size)) {
     m_error = 2;
-    Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 167);
+    Close(sendQueueErrorFile, 167);
     return false;
   }
   if (!SendData()) {
-    Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 173);
+    Close(sendDataErrorFile, 173);
     return false;
   }
   return true;
