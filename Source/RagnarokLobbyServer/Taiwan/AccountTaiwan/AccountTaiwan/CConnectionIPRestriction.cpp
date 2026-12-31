@@ -303,3 +303,12 @@ void IPRestrictionTreeOps::EraseNode(IPRestrictionIterator* out, IPRestrictionIt
   *out = successor;
 }
 
+// OFFSET: 0x00408569
+// FUNCTION: fn_00299
+void IPRestrictionTreeOps::Find(IPRestrictionIterator* out, const std::string& key) {
+  IPRestrictionNode* node = fn_00267(key);
+  if (node == head || key.compare(node->value.first) < 0) {
+    node = head;
+  }
+  *out = IPRestrictionIterator{node};
+}
