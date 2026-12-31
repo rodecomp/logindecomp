@@ -222,6 +222,17 @@ void CUserServer::OnLoginResponse(
   }
 }
 
+// OFFSET: 0x0041650D
+// FUNCTION: fn_00856
+void CUserServer::ProcessMessage() {
+  if (WaitForSingleObject(m_MessageQueue.m_hSemaphore, 0) == WAIT_OBJECT_0) {
+    auto ret = m_MessageQueue.Get();
+    if (std::get<0>(ret) == true && std::get<1>(ret) == MSG_ACCEPT) {
+      fn_00857(static_cast<SOCKET>(std::get<2>(ret)), std::get<3>(ret));
+    }
+  }
+}
+
 // OFFSET: 0x0041664A
 // FUNCTION: fn_00858
 void CUserServer::Process() {
