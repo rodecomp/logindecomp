@@ -58,9 +58,12 @@ LUAI_FUNC void fn_01472(lua_State *L, UpVal *uv);
 LUAI_FUNC void fn_01409(lua_State *L, lua_State *L1);
 LUAI_FUNC void fn_01457(lua_State *L, int newsize);
 LUAI_FUNC void fn_01458(lua_State *L, int newsize);
-LUAI_FUNC void fn_01478(lua_State *L);
-LUAI_FUNC void fn_01479(lua_State *L);
-LUAI_FUNC void fn_01480(lua_State *L);
+LUAI_FUNC void luaD_call(lua_State *L, StkId func, int nResults);
+LUAI_FUNC void fn_01506(lua_State *L, int newsize);
+LUAI_FUNC void *luaM_toobig(lua_State *L);
+
+#define MINSTRTABSIZE 32
+#define LUA_MINBUFFER 32
 
 // OFFSET: 0x0043245D
 // FUNCTION: fn_01497
@@ -462,6 +465,90 @@ static GCObject **sweeplist(lua_State *L, GCObject **p, lu_mem count) {
     }
   }
   return p;
+}
+
+// OFFSET: 0x00431C6C
+// FUNCTION: fn_01478
+static void fn_01478(lua_State *L) {
+  global_State *g = G(L);
+  GCObject *o = g->tmudata->gch.next;
+  const TValue *tm;
+  if (o == g->tmudata)
+    g->tmudata = NULL;
+  else
+    g->tmudata->gch.next = o->gch.next;
+  o->gch.next = g->mainthread->next;
+  g->mainthread->next = o;
+  makewhite(g, o);
+  tm = fasttm(L, gco2u(o)->metatable, TM_GC);
+  if (tm != NULL) {
+    lu_byte oldah = L->allowhook;
+    lu_mem oldt = g->GCthreshold;
+    StkId arg;
+    L->allowhook = 0;
+    g->GCthreshold = 2 * g->totalbytes;
+    setobj(L, L->top, tm);
+    arg = L->top + 1;
+    arg->value.gc = o;
+    arg->tt = LUA_TUSERDATA;
+    L->top += 2;
+    luaD_call(L, L->top - 2, 0);
+    L->allowhook = oldah;
+    g->GCthreshold = oldt;
+  }
+}
+
+// OFFSET: 0x00431D3F
+// FUNCTION: fn_01479
+static void fn_01479(lua_State *L) {
+  global_State *g = G(L);
+  UpVal *uv;
+  size_t udsize;
+  for (uv = g->uvhead.u.l.next; uv != &g->uvhead; uv = uv->u.l.next) {
+    if (isgray(obj2gco(uv)))
+      markvalue(g, uv->v);
+  }
+  propagateall(g);
+
+  g->gray = g->weak;
+  g->weak = NULL;
+  markobject(g, L);
+  markmt(g);
+  propagateall(g);
+  g->gray = g->grayagain;
+  g->grayagain = NULL;
+  propagateall(g);
+
+  udsize = luaC_separateudata(L, 0);
+  if (g->tmudata) {
+    GCObject *o = g->tmudata;
+    do {
+      o = o->gch.next;
+      makewhite(g, o);
+      reallymarkobject(g, o);
+    } while (o != g->tmudata);
+  }
+  udsize += propagateall(g);
+  cleartable(g->weak);
+
+  g->currentwhite = cast_byte(otherwhite(g));
+  g->sweepstrgc = 0;
+  g->sweepgc = &g->rootgc;
+  g->gcstate = GCSsweepstring;
+  g->estimate = g->totalbytes - udsize;
+}
+
+// OFFSET: 0x00431E1C
+// FUNCTION: fn_01480
+static void fn_01480(lua_State *L) {
+  global_State *g = G(L);
+  if (g->strt.nuse < cast(lu_int32, g->strt.size / 4) && g->strt.size > 2 * MINSTRTABSIZE)
+    fn_01506(L, g->strt.size / 2);
+  if (g->buff.buffsize > 2 * LUA_MINBUFFER) {
+    size_t newsize = g->buff.buffsize / 2;
+    g->buff.buffer = cast(char *, newsize + 1 <= MAX_SIZET ? fn_01857(L, g->buff.buffer, g->buff.buffsize, newsize) : luaM_toobig(L));
+    g->buff.buffsize = newsize;
+  }
 }
 
 // OFFSET: 0x00432516
