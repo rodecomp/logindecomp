@@ -1,0 +1,227 @@
+#include "json/reader.h"
+
+namespace Json {
+
+// INLINED
+static __forceinline bool in(Reader::Char c, Reader::Char c1, Reader::Char c2, Reader::Char c3, Reader::Char c4, Reader::Char c5) {
+  return c == c1 || c == c2 || c == c3 || c == c4 || c == c5;
+}
+
+// INLINED
+static __forceinline bool containsNewLine(Reader::Location begin, Reader::Location end) {
+  for (; begin < end; ++begin) {
+    if (*begin == '\n' || *begin == '\r') {
+      return true;
+    }
+  }
+  return false;
+}
+
+// OFFSET: 0x00402EB1
+// FUNCTION: fn_00113
+bool Reader::parse(const std::string& document, Value& root, bool collectComments) {
+  document_ = document;
+  const char* begin = document_.c_str();
+  const char* end = begin + document_.length();
+  return fn_00114(begin, end, root, collectComments);
+}
+
+// OFFSET: 0x00403167
+// FUNCTION: fn_00116
+void Reader::skipCommentTokens(Token& token) {
+  if (features_.allowComments_) {
+    do {
+      readToken(token);
+    } while (token.type_ == tokenComment);
+  } else {
+    readToken(token);
+  }
+}
+
+// INLINED
+__forceinline bool Reader::readString() {
+  Char c = 0;
+  while (current_ != end_) {
+    c = getNextChar();
+    if (c == '\\') {
+      getNextChar();
+    } else if (c == '"') {
+      break;
+    }
+  }
+  return c == '"';
+}
+
+// INLINED
+__forceinline void Reader::readNumber() {
+  while (current_ != end_) {
+    if (!(*current_ >= '0' && *current_ <= '9') && !in(*current_, '.', 'e', 'E', '+', '-')) {
+      break;
+    }
+    ++current_;
+  }
+}
+
+// OFFSET: 0x00403194
+// FUNCTION: fn_00117
+bool Reader::readToken(Token& token) {
+  skipSpaces();
+  token.start_ = current_;
+  Char c = getNextChar();
+  bool ok = true;
+  switch (c) {
+  case '{':
+    token.type_ = tokenObjectBegin;
+    break;
+  case '}':
+    token.type_ = tokenObjectEnd;
+    break;
+  case '[':
+    token.type_ = tokenArrayBegin;
+    break;
+  case ']':
+    token.type_ = tokenArrayEnd;
+    break;
+  case '"':
+    token.type_ = tokenString;
+    ok = readString();
+    break;
+  case '/':
+    token.type_ = tokenComment;
+    ok = readComment();
+    break;
+  case '0':
+  case '1':
+  case '2':
+  case '3':
+  case '4':
+  case '5':
+  case '6':
+  case '7':
+  case '8':
+  case '9':
+  case '-':
+    token.type_ = tokenNumber;
+    readNumber();
+    break;
+  case 't':
+    token.type_ = tokenTrue;
+    ok = match("rue", 3);
+    break;
+  case 'f':
+    token.type_ = tokenFalse;
+    ok = match("alse", 4);
+    break;
+  case 'n':
+    token.type_ = tokenNull;
+    ok = match("ull", 3);
+    break;
+  case ',':
+    token.type_ = tokenArraySeparator;
+    break;
+  case ':':
+    token.type_ = tokenMemberSeparator;
+    break;
+  case 0:
+    token.type_ = tokenEndOfStream;
+    break;
+  default:
+    ok = false;
+    break;
+  }
+  if (!ok) {
+    token.type_ = tokenError;
+  }
+  token.end_ = current_;
+  return true;
+}
+
+// OFFSET: 0x00403323
+// FUNCTION: fn_00118
+void Reader::skipSpaces() {
+  while (current_ != end_) {
+    Char c = *current_;
+    if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+      ++current_;
+    } else {
+      break;
+    }
+  }
+}
+
+// OFFSET: 0x0040334A
+// FUNCTION: fn_00119
+bool Reader::match(Location pattern, int patternLength) {
+  if (end_ - current_ < patternLength) {
+    return false;
+  }
+  int index = patternLength;
+  while (index--) {
+    if (current_[index] != pattern[index]) {
+      return false;
+    }
+  }
+  current_ += patternLength;
+  return true;
+}
+
+// INLINED
+__forceinline bool Reader::readCStyleComment() {
+  while (current_ != end_) {
+    Char c = getNextChar();
+    if (c == '*' && *current_ == '/') {
+      break;
+    }
+  }
+  return getNextChar() == '/';
+}
+
+// INLINED
+__forceinline bool Reader::readCppStyleComment() {
+  while (current_ != end_) {
+    Char c = getNextChar();
+    if (c == '\r' || c == '\n') {
+      break;
+    }
+  }
+  return true;
+}
+
+// OFFSET: 0x00403396
+// FUNCTION: fn_00120
+bool Reader::readComment() {
+  Location commentBegin = current_ - 1;
+  Char c = getNextChar();
+  bool successful = false;
+  if (c == '*') {
+    successful = readCStyleComment();
+  } else if (c == '/') {
+    successful = readCppStyleComment();
+  }
+  if (!successful) {
+    return false;
+  }
+
+  if (collectComments_) {
+    CommentPlacement placement = commentBefore;
+    if (lastValueEnd_ && !containsNewLine(lastValueEnd_, commentBegin)) {
+      if (c != '*' || !containsNewLine(commentBegin, current_)) {
+        placement = commentAfterOnSameLine;
+      }
+    }
+
+    fn_00121(commentBegin, current_, placement);
+  }
+  return true;
+}
+
+// OFFSET: 0x00404065
+// FUNCTION: fn_00134
+Reader::Char Reader::getNextChar() {
+  if (current_ == end_) {
+    return 0;
+  }
+  return *current_++;
+}
+
+}

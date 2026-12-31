@@ -1,0 +1,82 @@
+#pragma once
+
+#include "features.h"
+#include "value.h"
+
+#include <deque>
+#include <stack>
+#include <string>
+
+namespace Json {
+
+class Reader {
+public:
+  typedef char Char;
+  typedef const Char* Location;
+
+  bool parse(const std::string& document, Value& root, bool collectComments = true);
+  bool fn_00114(const char* beginDoc, const char* endDoc, Value& root, bool collectComments = true);
+
+private:
+  enum TokenType {
+    tokenEndOfStream = 0,
+    tokenObjectBegin,
+    tokenObjectEnd,
+    tokenArrayBegin,
+    tokenArrayEnd,
+    tokenString,
+    tokenNumber,
+    tokenTrue,
+    tokenFalse,
+    tokenNull,
+    tokenArraySeparator,
+    tokenMemberSeparator,
+    tokenComment,
+    tokenError
+  };
+
+  class Token {
+  public:
+    /* 0000 */ TokenType type_;
+    /* 0004 */ Location start_;
+    /* 0008 */ Location end_;
+  };
+
+  class ErrorInfo {
+  public:
+    /* 0000 */ Token token_;
+    /* 000C */ std::string message_;
+    /* 0024 */ Location extra_;
+  };
+
+  typedef std::deque<ErrorInfo> Errors;
+  typedef std::stack<Value*> Nodes;
+
+  /* 0000 */ Nodes nodes_;
+  /* 0014 */ Errors errors_;
+  /* 0028 */ std::string document_;
+  /* 0040 */ Location begin_;
+  /* 0044 */ Location end_;
+  /* 0048 */ Location current_;
+  /* 004C */ Location lastValueEnd_;
+  /* 0050 */ Value* lastValue_;
+  /* 0054 */ std::string commentsBefore_;
+  /* 006C */ Features features_;
+  /* 006E */ bool collectComments_;
+
+  bool readToken(Token& token);
+  void skipSpaces();
+  bool match(Location pattern, int patternLength);
+  bool readComment();
+  bool readCStyleComment();
+  bool readCppStyleComment();
+  bool readString();
+  void readNumber();
+  Char getNextChar();
+  void fn_00121(Location begin, Location end, CommentPlacement placement);
+  void skipCommentTokens(Token& token);
+};
+
+static_assert(sizeof(Reader) == 0x70, "");
+
+}
