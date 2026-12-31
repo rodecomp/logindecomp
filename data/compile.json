@@ -51,6 +51,7 @@
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CStringCrypt.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CUserList.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CUserVerify.cpp": 0,
+  "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/GoogleOTP/CGoogleOTPHandler.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/GoogleOTP/CGoogleOTPMgr.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Rijndael.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/AdminServer/CAdminServer.cpp": 0,
