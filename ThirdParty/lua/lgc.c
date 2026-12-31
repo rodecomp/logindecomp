@@ -38,6 +38,30 @@
 
 #define setthreshold(g) (g->GCthreshold = (g->estimate / 100) * g->gcpause)
 
+#define GCSTEPSIZE 1024u
+#define GCSWEEPMAX 40
+#define GCSWEEPCOST 10
+#define GCFINALIZECOST 100
+
+#define sizeCclosure(n) (cast(int, sizeof(CClosure)) + cast(int, sizeof(TValue) * ((n) - 1)))
+#define sizeLclosure(n) (cast(int, sizeof(LClosure)) + cast(int, sizeof(UpVal *) * ((n) - 1)))
+#define sizestring(s) (sizeof(TString) + ((s)->len + 1) * sizeof(char))
+#define sizeudata(u) (sizeof(Udata) + (u)->len)
+#define sweepwholelist(L, p) sweeplist(L, p, MAX_LUMEM)
+#define luaM_freemem(L, b, s) fn_01857(L, (b), (s), 0)
+
+LUAI_FUNC void *fn_01857(lua_State *L, void *block, size_t osize, size_t nsize);
+LUAI_FUNC void fn_01512(lua_State *L, Table *t);
+LUAI_FUNC void fn_01470(lua_State *L, Closure *c);
+LUAI_FUNC void fn_01471(lua_State *L, Proto *f);
+LUAI_FUNC void fn_01472(lua_State *L, UpVal *uv);
+LUAI_FUNC void fn_01409(lua_State *L, lua_State *L1);
+LUAI_FUNC void fn_01457(lua_State *L, int newsize);
+LUAI_FUNC void fn_01458(lua_State *L, int newsize);
+LUAI_FUNC void fn_01478(lua_State *L);
+LUAI_FUNC void fn_01479(lua_State *L);
+LUAI_FUNC void fn_01480(lua_State *L);
+
 // OFFSET: 0x0043245D
 // FUNCTION: fn_01497
 static void reallymarkobject(global_State *g, GCObject *o) {
@@ -311,4 +335,252 @@ int traversetable(global_State *g, Table *h) {
     }
   }
   return weakkey || weakvalue;
+}
+
+// OFFSET: 0x004327D1
+// FUNCTION: fn_01502
+void traversestack(global_State *g, lua_State *l) {
+  StkId o, lim;
+  CallInfo *ci;
+  markvalue(g, gt(l));
+  lim = l->top;
+  for (ci = l->base_ci; ci <= l->ci; ci++) {
+    lua_assert(ci->top <= l->stack_last);
+    if (lim < ci->top)
+      lim = ci->top;
+  }
+  for (o = l->stack; o < l->top; o++)
+    markvalue(g, o);
+  for (; o <= lim; o++)
+    setnilvalue(o);
+  {
+    int usedstk = lim - l->stack;
+    if (l->size_ci <= LUAI_MAXCALLS) {
+      int used = l->ci - l->base_ci;
+      if (4 * used < l->size_ci && 16 < l->size_ci)
+        fn_01457(l, l->size_ci / 2);
+      if (4 * usedstk < l->stacksize && 90 < l->stacksize)
+        fn_01458(l, l->stacksize / 2);
+    }
+  }
+}
+
+// OFFSET: 0x00432373
+// FUNCTION: fn_01496
+static l_mem propagatemark(global_State *g) {
+  GCObject *o = g->gray;
+  lua_assert(isgray(o));
+  gray2black(o);
+  switch (o->gch.tt) {
+    case LUA_TTABLE: {
+      Table *h = gco2h(o);
+      g->gray = h->gclist;
+      if (traversetable(g, h))
+        black2gray(o);
+      return sizeof(Table) + sizeof(TValue) * h->sizearray + sizeof(Node) * sizenode(h);
+    }
+    case LUA_TFUNCTION: {
+      Closure *cl = gco2cl(o);
+      g->gray = cl->c.gclist;
+      traverseclosure(g, cl);
+      return (cl->c.isC) ? sizeCclosure(cl->c.nupvalues) : sizeLclosure(cl->l.nupvalues);
+    }
+    case LUA_TTHREAD: {
+      lua_State *th = gco2th(o);
+      g->gray = th->gclist;
+      th->gclist = g->grayagain;
+      g->grayagain = o;
+      black2gray(o);
+      traversestack(g, th);
+      return sizeof(lua_State) + sizeof(TValue) * th->stacksize + sizeof(CallInfo) * th->size_ci;
+    }
+    case LUA_TPROTO: {
+      Proto *p = gco2p(o);
+      g->gray = p->gclist;
+      traverseproto(g, p);
+      return sizeof(Proto) + sizeof(Instruction) * p->sizecode + sizeof(Proto *) * p->sizep + sizeof(TValue) * p->sizek +
+             sizeof(int) * p->sizelineinfo + sizeof(LocVar) * p->sizelocvars + sizeof(TString *) * p->sizeupvalues;
+    }
+    default: lua_assert(0); return 0;
+  }
+}
+
+// OFFSET: 0x0043234F
+// FUNCTION: fn_01495
+l_mem propagateall(global_State *g) {
+  l_mem total = 0;
+  while (g->gray)
+    total += propagatemark(g);
+  return total;
+}
+
+// OFFSET: 0x00431F3D
+// FUNCTION: fn_01482
+static void freeobj(lua_State *L, GCObject *o) {
+  switch (o->gch.tt) {
+    case LUA_TPROTO: fn_01471(L, gco2p(o)); break;
+    case LUA_TFUNCTION: fn_01470(L, gco2cl(o)); break;
+    case LUA_TUPVAL: fn_01472(L, gco2uv(o)); break;
+    case LUA_TTABLE: fn_01512(L, gco2h(o)); break;
+    case LUA_TTHREAD: {
+      lua_assert(gco2th(o) != L && gco2th(o) != G(L)->mainthread);
+      fn_01409(L, gco2th(o));
+      break;
+    }
+    case LUA_TSTRING: {
+      G(L)->strt.nuse--;
+      luaM_freemem(L, o, sizestring(gco2ts(o)));
+      break;
+    }
+    case LUA_TUSERDATA: {
+      luaM_freemem(L, o, sizeudata(gco2u(o)));
+      break;
+    }
+    default: lua_assert(0);
+  }
+}
+
+// OFFSET: 0x00432609
+// FUNCTION: fn_01499
+static GCObject **sweeplist(lua_State *L, GCObject **p, lu_mem count) {
+  GCObject *curr;
+  global_State *g = G(L);
+  int deadmask = otherwhite(g);
+  while ((curr = *p) != NULL && count-- > 0) {
+    if (curr->gch.tt == LUA_TTHREAD)
+      sweepwholelist(L, &gco2th(curr)->openupval);
+    if ((curr->gch.marked ^ WHITEBITS) & deadmask) {
+      lua_assert(!isdead(g, curr) || testbit(curr->gch.marked, FIXEDBIT));
+      makewhite(g, curr);
+      p = &curr->gch.next;
+    } else {
+      lua_assert(isdead(g, curr) || deadmask == bitmask(SFIXEDBIT));
+      *p = curr->gch.next;
+      if (curr == g->rootgc)
+        g->rootgc = curr->gch.next;
+      freeobj(L, curr);
+    }
+  }
+  return p;
+}
+
+// OFFSET: 0x00432516
+// FUNCTION: fn_01498
+static l_mem singlestep(lua_State *L) {
+  global_State *g = G(L);
+  switch (g->gcstate) {
+    case GCSpause: {
+      markroot(L);
+      return 0;
+    }
+    case GCSpropagate: {
+      if (g->gray)
+        return propagatemark(g);
+      else {
+        fn_01479(L);
+        return 0;
+      }
+    }
+    case GCSsweepstring: {
+      lu_mem old = g->totalbytes;
+      sweepwholelist(L, &g->strt.hash[g->sweepstrgc++]);
+      if (g->sweepstrgc >= g->strt.size)
+        g->gcstate = GCSsweep;
+      lua_assert(old >= g->totalbytes);
+      g->estimate -= old - g->totalbytes;
+      return GCSWEEPCOST;
+    }
+    case GCSsweep: {
+      lu_mem old = g->totalbytes;
+      g->sweepgc = sweeplist(L, g->sweepgc, GCSWEEPMAX);
+      if (*g->sweepgc == NULL) {
+        fn_01480(L);
+        g->gcstate = GCSfinalize;
+      }
+      lua_assert(old >= g->totalbytes);
+      g->estimate -= old - g->totalbytes;
+      return GCSWEEPMAX * GCSWEEPCOST;
+    }
+    case GCSfinalize: {
+      if (g->tmudata) {
+        fn_01478(L);
+        if (g->estimate > GCFINALIZECOST)
+          g->estimate -= GCFINALIZECOST;
+        return GCFINALIZECOST;
+      } else {
+        g->gcstate = GCSpause;
+        g->gcdept = 0;
+        return 0;
+      }
+    }
+    default: lua_assert(0); return 0;
+  }
+}
+
+// OFFSET: 0x00432240
+// FUNCTION: fn_01492
+void luaC_step(lua_State *L) {
+  global_State *g = G(L);
+  l_mem lim = (GCSTEPSIZE / 100) * g->gcstepmul;
+  if (lim == 0)
+    lim = (MAX_LUMEM - 1) / 2;
+  g->gcdept += g->totalbytes - g->GCthreshold;
+  do {
+    lim -= singlestep(L);
+    if (g->gcstate == GCSpause)
+      break;
+  } while (lim > 0);
+  if (g->gcstate != GCSpause) {
+    if (g->gcdept < GCSTEPSIZE)
+      g->GCthreshold = g->totalbytes + GCSTEPSIZE;
+    else {
+      g->gcdept -= GCSTEPSIZE;
+      g->GCthreshold = g->totalbytes;
+    }
+  } else {
+    lua_assert(g->totalbytes >= g->estimate);
+    setthreshold(g);
+  }
+}
+
+// OFFSET: 0x004320B1
+// FUNCTION: fn_01488
+void luaC_fullgc(lua_State *L) {
+  global_State *g = G(L);
+  if (g->gcstate <= GCSpropagate) {
+    g->sweepstrgc = 0;
+    g->sweepgc = &g->rootgc;
+    g->gray = NULL;
+    g->grayagain = NULL;
+    g->weak = NULL;
+    g->gcstate = GCSsweepstring;
+  }
+  lua_assert(g->gcstate != GCSpause && g->gcstate != GCSpropagate);
+  while (g->gcstate != GCSfinalize) {
+    lua_assert(g->gcstate == GCSsweepstring || g->gcstate == GCSsweep);
+    singlestep(L);
+  }
+  markroot(L);
+  while (g->gcstate != GCSpause) {
+    singlestep(L);
+  }
+  setthreshold(g);
+}
+
+// OFFSET: 0x00432053
+// FUNCTION: fn_01486
+void luaC_callGCTM(lua_State *L) {
+  while (G(L)->tmudata)
+    fn_01478(L);
+}
+
+// OFFSET: 0x0043206F
+// FUNCTION: fn_01487
+void luaC_freeall(lua_State *L) {
+  global_State *g = G(L);
+  int i;
+  g->currentwhite = WHITEBITS | bitmask(SFIXEDBIT);
+  sweepwholelist(L, &g->rootgc);
+  for (i = 0; i < g->strt.size; i++)
+    sweepwholelist(L, &g->strt.hash[i]);
 }
