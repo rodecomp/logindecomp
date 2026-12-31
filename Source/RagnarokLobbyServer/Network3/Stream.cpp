@@ -10,9 +10,13 @@ public:
   /* 0014 */ bool m_bActive;
   /* 0018 */ DWORD m_dwCloseDelay;
   /* 001C */ DWORD m_dwLastTime;
-  /* 0020 */ char unknown_0020[0x2084];
+  /* 0020 */ char unknown_0020[0x105C];
+  /* 107C */ bool m_bSending;
+  /* 107D */ char unknown_107D[0x1027];
   /* 20A4 */ CRITICAL_SECTION m_cs;
 
+  void Close(const char* file, int line, DWORD delay);
+  void InternalClose(const char* file, int line);
   void UpdateLastTime();
 };
 
@@ -90,4 +94,19 @@ void CStreamSession::Close(const char* file, int line) {
     LeaveCriticalSection(&m_cs);
   }
   unknown_002C = 0;
+}
+
+// OFFSET: 0x00441C20
+// FUNCTION: fn_02007
+void CStream::Close(const char* file, int line, DWORD delay) {
+  EnterCriticalSection(&m_cs);
+  if (!delay) {
+    InternalClose(file, line);
+  } else {
+    m_dwLastTime = timeGetTime();
+    m_dwCloseDelay = delay;
+    m_bActive = false;
+    m_bSending = false;
+  }
+  LeaveCriticalSection(&m_cs);
 }
