@@ -1,27 +1,15 @@
+#include "CUserSessionObjectPacketHandler.h"
+#include "RagnarokLobbyServer/common/NIPAddr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NInter.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObject.h"
+
+#include <memory>
+#include <set>
 #include <string>
 #include <tuple>
 #include <windows.h>
-
-class NInter {
-public:
-  virtual void PostInterMessage(unsigned int in_Msg, unsigned int in_wParam, unsigned int in_lParam) = 0;
-  virtual ~NInter();
-};
-
-class NRecycleObject {
-public:
-  /* 0004 */ std::string m_Name;
-
-  virtual void Init() = 0;
-  virtual ~NRecycleObject();
-};
-
-class NObject {
-public:
-  /* 0004 */ unsigned int m_MyID;
-
-  virtual ~NObject();
-};
 
 class NStreamObject {
 public:
@@ -35,28 +23,73 @@ public:
   /* 0030 */ HANDLE m_hSemaphore;
   /* 0034 */ bool m_bOK;
 
+  NMessageQueue();
   virtual ~NMessageQueue();
 
+  void Put(const unsigned int in_Message, const unsigned int in_wParam, const unsigned int in_lParam);
   std::tuple<bool, unsigned int, unsigned int, unsigned int> Get();
 };
 
-class CUserSessionObject;
-
-class lcUnknown0038 {
+template <typename T>
+class NSchedulerTask {
 public:
-  /* 0004 */ char unknown_0004[0x8];
+  /* 0004 */ unsigned int m_Identity;
+  /* 0008 */ unsigned long m_Time;
 
-  virtual ~lcUnknown0038();
+  virtual bool operator()(T* in_cpObject) = 0;
+
   // INLINED
-  virtual void Process() {
+  unsigned long GetTime() const {
+    return m_Time;
   }
 };
 
-class lcUnknown0048 {
+template <typename T>
+class NScheduler {
 public:
-  /* 0000 */ char unknown_0000[0xC];
+  struct lcTaskCompare {
+    // INLINED
+    __forceinline bool operator()(const std::shared_ptr<NSchedulerTask<T>>& in_lhs, const std::shared_ptr<NSchedulerTask<T>>& in_rhs) const {
+      return in_lhs->GetTime() < in_rhs->GetTime();
+    }
+  };
 
-  void fn_00689(CUserSessionObject* in_pSession);
+  /* 0004 */ std::multiset<std::shared_ptr<NSchedulerTask<T>>, lcTaskCompare> m_Tasks;
+
+  // OFFSET: 0x00416C16
+  // FUNCTION: fn_00872
+  NScheduler() {
+  }
+  // OFFSET: 0x00416D84
+  // FUNCTION: fn_00875
+  virtual ~NScheduler() {
+    m_Tasks.clear();
+  }
+
+  // FOLDED: fn_00687
+  void AddTask(const std::shared_ptr<NSchedulerTask<T>>& in_Task) {
+    if (in_Task) {
+      m_Tasks.insert(in_Task);
+    }
+  }
+  // FOLDED: fn_00689
+  bool fn_00689(T* in_cpObject) {
+    auto iter = m_Tasks.begin();
+    if (iter == m_Tasks.end()) {
+      return false;
+    }
+
+    bool processed = false;
+    std::shared_ptr<NSchedulerTask<T>> task = *iter;
+    if (task->GetTime() <= timeGetTime()) {
+      m_Tasks.erase(iter);
+      if (!(*task)(in_cpObject)) {
+        AddTask(task);
+      }
+      processed = true;
+    }
+    return processed;
+  }
 };
 
 class CUserSessionObject : public NInter, public NRecycleObject, public NObject {
@@ -66,16 +99,25 @@ public:
     /* 0004 */ int m_Step;
     /* 0008 */ DWORD m_StepTime;
 
-    virtual ~lcProcessStep();
+    // OFFSET: 0x00416D6A
+    // FUNCTION: fn_00874
+    lcProcessStep() : m_Step(0), m_StepTime(timeGetTime()) {
+    }
+    // OFFSET: 0x00416EE1
+    // FUNCTION: fn_00877
+    virtual ~lcProcessStep() {
+    }
   };
 
   /* 0028 */ int m_State;
   /* 002C */ lcProcessStep m_ProcessStep;
-  /* 0038 */ lcUnknown0038 m_unknown_0038;
+  /* 0038 */ CUserSessionObjectPacketHandler m_unknown_0038;
   /* 0044 */ NStreamObject* m_cpStream;
-  /* 0048 */ lcUnknown0048 m_unknown_0048;
+  /* 0048 */ NScheduler<CUserSessionObject> m_unknown_0048;
   /* 0054 */ NMessageQueue m_MessageQueue;
-  /* 008C */ char unknown_008C[0x10];
+  /* 008C */ NIPAddr m_IPAddr;
+  /* 0094 */ int m_DisconnectReqCnt;
+  /* 0098 */ DWORD m_DisconnectTime;
   /* 009C */ DWORD m_ExpireTime;
   /* 00A0 */ unsigned int m_SessionID;
   /* 00A4 */ unsigned int m_AID;
@@ -87,8 +129,13 @@ public:
   /* 00E4 */ std::string m_PersonalNumber;
   /* 00FC */ unsigned int m_Grade;
 
+  CUserSessionObject();
+  // FOLDED: fn_00692
+  void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) override {
+    m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
+  }
   virtual ~CUserSessionObject();
-  virtual void Close(const char* in_pSourceFileName, const int in_SourceLineNum, const unsigned int in_Delay) = 0;
+  virtual void Close(const char* in_pSourceFileName, const int in_SourceLineNum, const unsigned int in_Delay);
   virtual int IsConnected() = 0;
 
   void Init() override;
@@ -103,6 +150,28 @@ public:
   std::string GetEmail();
   std::string GetID();
 };
+
+static_assert(sizeof(CUserSessionObject) == 0x100, "");
+
+// OFFSET: 0x00416C41
+// FUNCTION: fn_00873
+CUserSessionObject::CUserSessionObject()
+  : NRecycleObject(std::string("UserSessionObject", 17)), m_DisconnectReqCnt(0), m_DisconnectTime(0), m_ExpireTime(0), m_SessionID(0) {
+  NMessageMgr::m_cpSelf->Insert(GetMyID(), this);
+}
+
+// OFFSET: 0x00416DDF
+// FUNCTION: fn_00876
+CUserSessionObject::~CUserSessionObject() {
+  NMessageMgr::m_cpSelf->Remove(GetMyID(), this);
+}
+
+// OFFSET: 0x00416F62
+// FUNCTION: fn_00883
+void CUserSessionObject::Close(const char* in_pSourceFileName, const int in_SourceLineNum, const unsigned int in_Delay) {
+  ++m_DisconnectReqCnt;
+  m_DisconnectTime = timeGetTime() + in_Delay;
+}
 
 // OFFSET: 0x00417135
 // FUNCTION: fn_00889
