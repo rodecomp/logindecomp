@@ -115,6 +115,21 @@ static __forceinline int getboolfield(lua_State* L, const char* key) {
   return res;
 }
 
+// OFFSET: 0x00438017
+// FUNCTION: fn_01667
+static int getfield(lua_State* L, const char* key, int def) {
+  int res;
+  fn_01159(L, -1, key);
+  if (lua_isnumber(L, -1)) {
+    res = (int)fn_01204(L, -1);
+  } else if (def < 0) {
+    return fn_01234(L, "field '%s' missing in date table", key);
+  } else {
+    res = def;
+  }
+  lua_settop(L, -2);
+  return res;
+}
 
 // OFFSET: 0x00437C3C
 // FUNCTION: fn_01662
