@@ -111,10 +111,15 @@ void CAccountServerMgr::CleanupAll() {
   CServerInfoList::DestroyInstance();
 }
 
+// INLINED
+static inline NOutputTextMgr* GetOutputTextMgr() {
+  return NOutputTextMgr::m_cpSelf;
+}
+
 // OFFSET: 0x0040A743
 // FUNCTION: fn_00410
 void CAccountServerMgr::Cleanup() {
-  NOutputTextMgr::m_cpSelf->Insert(std::string("CAccountServerMgr::Cleanup", sizeof("CAccountServerMgr::Cleanup") - 1));
+  GetOutputTextMgr()->Insert("CAccountServerMgr::Cleanup");
   MMRESULT result = timeEndPeriod(1);
   if (result != 0) {
     CEnterTraceLog::m_cpSelf->WriteFmt(
