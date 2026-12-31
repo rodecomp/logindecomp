@@ -82,6 +82,21 @@ int numusearray(const Table *t, int *nums) {
   return ause;
 }
 
+// OFFSET: 0x00432CB4
+// FUNCTION: fn_01508
+int arrayindex(const TValue *key) {
+  if (ttisnumber(key)) {
+    lua_Number n = nvalue(key);
+    int k;
+    lua_number2int(k, n);
+    if (luai_numeq(cast_num(k), n))
+      return k;
+  }
+  return -1;
+}
+
+
+
 // OFFSET: 0x00432F39
 // FUNCTION: fn_01515
 const TValue *luaH_getnum(Table *t, int key) {
