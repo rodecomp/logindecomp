@@ -6,6 +6,22 @@
 #include "lobject.h"
 #include "lopcodes.h"
 #include "lstate.h"
+#include "lapi.h"
+
+LUAI_FUNC Table* fn_01517(lua_State* L, int narray, int nhash);
+LUAI_FUNC TValue* fn_01521(lua_State* L, Table* t, int key);
+LUAI_FUNC const char* luaF_getlocalname(const Proto* func, int local_number, int pc);
+LUAI_FUNC void luaD_growstack(lua_State* L, int n);
+
+#define luaD_checkstack(L, n) \
+  { \
+    if ((char*)L->stack_last - (char*)L->top <= (n) * (int)sizeof(TValue)) { \
+      luaD_growstack(L, n); \
+    } \
+  }
+
+int currentpc(lua_State* L, CallInfo* ci);
+Proto* getluaproto(CallInfo* ci);
 
 // OFFSET: 0x004307E1
 // FUNCTION: fn_01441
@@ -83,3 +99,78 @@ int luaG_checkopenop(Instruction i) {
 }
 
 #undef check
+
+// OFFSET: 0x00430013
+// FUNCTION: fn_01417
+void collectvalidlines(lua_State* L, Closure* f) {
+  if (f == NULL || f->c.isC) {
+    setnilvalue(L->top);
+  } else {
+    Table* t = fn_01517(L, 0, 0);
+    int i;
+    int* lineinfo = f->l.p->lineinfo;
+    for (i = 0; i < f->l.p->sizelineinfo; i++) {
+      setbvalue(fn_01521(L, t, lineinfo[i]), 1);
+    }
+    sethvalue(L, L->top, t);
+  }
+  luaD_checkstack(L, 1);
+  L->top++;
+}
+
+// OFFSET: 0x004300AB
+// FUNCTION: fn_01418
+int currentline(lua_State* L, CallInfo* ci) {
+  int pc = currentpc(L, ci);
+  if (pc < 0) {
+    return -1;
+  } else {
+    return getline(ci_func(ci)->l.p, pc);
+  }
+}
+
+// OFFSET: 0x004300E1
+// FUNCTION: fn_01419
+int currentpc(lua_State* L, CallInfo* ci) {
+  if (!isLua(ci)) {
+    return -1;
+  } else {
+    if (ci == L->ci) {
+      ci->savedpc = L->savedpc;
+    }
+    return pcRel(ci->savedpc, ci_func(ci)->l.p);
+  }
+}
+
+
+
+// OFFSET: 0x00430268
+// FUNCTION: fn_01423
+Proto* getluaproto(CallInfo* ci) {
+  return (isLua(ci) ? ci_func(ci)->l.p : NULL);
+}
+
+
+// OFFSET: 0x004303C2
+// FUNCTION: fn_01426
+const char* kname(Proto* p, int c) {
+  if (ISK(c) && ttisstring(&p->k[INDEXK(c)])) {
+    return svalue(&p->k[INDEXK(c)]);
+  } else {
+    return "?";
+  }
+}
+
+// OFFSET: 0x0043073E
+// FUNCTION: fn_01439
+LUA_API const char* fn_01439(lua_State* L, const lua_Debug* ar, int n) {
+  CallInfo* ci = L->base_ci + ar->i_ci;
+  const char* name = findlocal(L, ci, n);
+  lua_lock(L);
+  if (name) {
+    luaA_pushobject(L, ci->base + (n - 1));
+  }
+  lua_unlock(L);
+  return name;
+}
+
