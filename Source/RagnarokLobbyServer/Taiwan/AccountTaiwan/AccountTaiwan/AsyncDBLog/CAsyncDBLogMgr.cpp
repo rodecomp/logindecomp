@@ -5,6 +5,7 @@
 
 #include <cstring>
 #include <new>
+#include <utility>
 
 // GLOBAL: gl_00105
 CAsyncDBLogMgr* CAsyncDBLogMgr::m_cpSelf = nullptr;
@@ -261,6 +262,9 @@ static_assert(sizeof(TreeNode) == 0x28, "");
 
 struct TreeIterator {
   TreeNode* ptr;
+
+  // INLINED
+  explicit TreeIterator(TreeNode* node) : ptr(node) {}
   TreeIterator& Next();
 };
 
@@ -290,7 +294,7 @@ struct Tree {
   void Tidy();
   void EraseSubtree(TreeNode* rootnode);
   TreeIterator EraseRange(TreeIterator first, TreeIterator last);
-  void EraseNode(TreeIterator* out, TreeIterator where);
+  TreeIterator EraseNode(TreeIterator where);
   TreeNode* Extract(TreeIterator where);
   static TreeNode* BuyHeadNode();
   void Rrotate(TreeNode* wherenode);
@@ -398,8 +402,7 @@ TreeIterator Tree::EraseRange(TreeIterator first, TreeIterator last) {
     while (first.ptr != last.ptr) {
       TreeIterator old = first;
       first.Next();
-      TreeIterator erased;
-      this->EraseNode(&erased, old);
+      this->EraseNode(old);
     }
     return first;
   }
@@ -407,7 +410,7 @@ TreeIterator Tree::EraseRange(TreeIterator first, TreeIterator last) {
 
 // OFFSET: 0x00402092
 // FUNCTION: fn_00078
-void Tree::EraseNode(TreeIterator* out, TreeIterator where) {
+TreeIterator Tree::EraseNode(TreeIterator where) {
   TreeIterator successor = where;
   successor.Next();
   TreeNode* erased = this->Extract(where);
@@ -415,7 +418,7 @@ void Tree::EraseNode(TreeIterator* out, TreeIterator where) {
   erased->key.~TreeKey();
   unsigned int node_size = 0x28;
   std::_Deallocate<8>(erased, node_size);
-  *out = successor;
+  return TreeIterator{successor.ptr};
 }
 
 // OFFSET: 0x0040215C
@@ -474,9 +477,7 @@ TreeNode* Tree::Extract(TreeIterator where) {
       erased->parent->right = pnode;
     }
     pnode->parent = erased->parent;
-    unsigned char color = pnode->color;
-    pnode->color = erased->color;
-    erased->color = color;
+    std::swap(erased->color, pnode->color);
   }
   if (erased->color == 1) {
     while (fixnode != this->head->parent && fixnode->color == 1) {
