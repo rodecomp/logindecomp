@@ -22,5 +22,7 @@
 
 #define lua_str2number(s, p) strtod((s), (p))
 #define luai_numeq(a, b) ((a) == (b))
+#define lua_number2int(i, d) __asm { __asm fld d __asm fistp i }
+#define lua_number2integer(i, n) lua_number2int(i, n)
 #define lua_lock(L) ((void)0)
 #define lua_unlock(L) ((void)0)

@@ -1060,6 +1060,21 @@ LUA_API void lua_settable(lua_State* L, int idx) {
 }
 
 
+// OFFSET: 0x00422377
+// FUNCTION: fn_01204
+LUA_API lua_Integer fn_01204(lua_State* L, int idx) {
+  TValue n;
+  const TValue* o = index2adr(L, idx);
+  if (tonumber(o, &n)) {
+    lua_Integer res;
+    lua_Number num = nvalue(o);
+    lua_number2integer(res, num);
+    return res;
+  } else {
+    return 0;
+  }
+}
+
 // OFFSET: 0x004223B6
 // FUNCTION: fn_01205
 LUA_API const char* lua_tolstring(lua_State* L, int idx, size_t* len) {
