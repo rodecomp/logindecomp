@@ -64,6 +64,7 @@
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountConfig.cpp": 1,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountDB.cpp": 1,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountServerMgr.cpp": 1,
+  "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountServerMgrThread.cpp": 1,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CButton.cpp": 1,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CCharacterServerInfo.cpp": 1,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CConnectionIPRestriction.cpp": 1,
