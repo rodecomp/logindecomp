@@ -7,6 +7,39 @@
 // GLOBAL: gl_00040
 CCharacterServerInfo* CCharacterServerInfo::m_cpSelf = nullptr;
 
+typedef std::_Tree_node<std::pair<const int, CCharacterServerInfo::lcData>, void*> TreeNode;
+typedef std::_Tree_val<std::_Tree_simple_types<std::pair<const int, CCharacterServerInfo::lcData>>> TreeVal;
+
+struct TreeBase {
+  /* 0000 */ TreeNode* head;
+  /* 0004 */ unsigned int size;
+
+  ~TreeBase();
+};
+
+struct Tree : TreeBase {
+  ~Tree();
+};
+
+struct Map : Tree {
+  ~Map();
+};
+
+struct TreeIterator {
+  /* 0000 */ TreeNode* ptr;
+
+  TreeIterator& operator++();
+  TreeIterator& operator--();
+};
+
+struct VectorLayout {
+  /* 0000 */ SERVER_ADDR* first;
+  /* 0004 */ SERVER_ADDR* last;
+  /* 0008 */ SERVER_ADDR* end;
+
+  ~VectorLayout();
+};
+
 // OFFSET: 0x00407142
 // FUNCTION: fn_00232
 CCharacterServerInfo::CCharacterServerInfo() {
@@ -87,4 +120,64 @@ void CCharacterServerInfo::SetUserCount(const int in_nSID, const int in_nUserCou
   if (iter != m_Container.end()) {
     iter->second.m_nUserCount = in_nUserCount;
   }
+}
+
+// OFFSET: 0x004071CE
+// FUNCTION: fn_00234
+inline TreeBase::~TreeBase() {
+  std::allocator<TreeNode> alloc;
+  alloc.deallocate(head, 1);
+}
+
+// OFFSET: 0x00407175
+// FUNCTION: fn_00233
+Tree::~Tree() {
+  std::map<int, CCharacterServerInfo::lcData>* container = reinterpret_cast<std::map<int, CCharacterServerInfo::lcData>*>(this);
+  container->erase(container->begin(), container->end());
+}
+
+// OFFSET: 0x00407208
+// FUNCTION: fn_00235
+Map::~Map() {
+}
+
+// OFFSET: 0x00407244
+// FUNCTION: fn_00236
+VectorLayout::~VectorLayout() {
+  typedef std::vector<SERVER_ADDR> ServerVector;
+  reinterpret_cast<ServerVector*>(this)->~ServerVector();
+}
+
+// OFFSET: 0x004072C4
+// FUNCTION: fn_00238
+TreeIterator& TreeIterator::operator++() {
+  if (ptr->_Right->_Isnil) {
+    TreeNode* node;
+    while (!(node = ptr->_Parent)->_Isnil && ptr == node->_Right) {
+      ptr = node;
+    }
+    ptr = node;
+  } else {
+    ptr = TreeVal::_Min(ptr->_Right);
+  }
+  return *this;
+}
+
+// OFFSET: 0x004072F8
+// FUNCTION: fn_00239
+TreeIterator& TreeIterator::operator--() {
+  if (ptr->_Isnil) {
+    ptr = ptr->_Right;
+  } else if (ptr->_Left->_Isnil) {
+    TreeNode* node;
+    while (!(node = ptr->_Parent)->_Isnil && ptr == node->_Left) {
+      ptr = node;
+    }
+    if (!ptr->_Isnil) {
+      ptr = node;
+    }
+  } else {
+    ptr = TreeVal::_Max(ptr->_Left);
+  }
+  return *this;
 }
