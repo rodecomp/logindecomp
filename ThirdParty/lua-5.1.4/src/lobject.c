@@ -140,7 +140,9 @@ void luaO_chunkid(char* out, const char* source, size_t bufflen) {
       source++;
       bufflen -= 8;
       l = strlen(source);
-      strcpy(out, "");
+      // GLOBAL: gl_00223
+      static char empty_chunk_prefix[1];
+      strcpy(out, empty_chunk_prefix);
       if (l > bufflen) {
         source += (l - bufflen);
         strcat(out, "...");
