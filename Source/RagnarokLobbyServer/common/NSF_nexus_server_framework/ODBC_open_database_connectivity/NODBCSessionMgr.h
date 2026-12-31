@@ -27,6 +27,8 @@ public:
   /* 0084 */ NODBCSessionThread* m_cpThread;
   /* 0088 */ LogFunction m_Log;
 
+  bool Start();
+  void Stop();
   void Receive(unsigned int in_Msg, unsigned int in_wParam, unsigned int in_lParam) override;
 };
 
