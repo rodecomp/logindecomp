@@ -10,7 +10,18 @@ public:
   /* 0004 */ unsigned int m_Identity;
   /* 0008 */ unsigned long m_Time;
 
-  virtual bool operator()(T* in_cpObject) = 0;
+  // OFFSET: 0x004149E7
+  // FUNCTION: fn_00773
+  virtual bool operator()(T* in_cpObject) {
+    return true;
+  }
+  // OFFSET: 0x004148F8
+  // FUNCTION: fn_00770
+  virtual ~NSchedulerTask() {
+  }
+
+  NSchedulerTask(const unsigned int in_Identity, const unsigned long in_Time) : m_Identity(in_Identity), m_Time(in_Time) {
+  }
 
   // INLINED
   unsigned long GetTime() const {
@@ -32,12 +43,16 @@ public:
 
   // OFFSET: 0x00412694
   // FUNCTION: fn_00668
+  // OFFSET: 0x00414745
+  // FUNCTION: fn_00766
   // OFFSET: 0x00416C16
   // FUNCTION: fn_00872
   NScheduler() {
   }
   // OFFSET: 0x004127EE
   // FUNCTION: fn_00672
+  // OFFSET: 0x0041489D
+  // FUNCTION: fn_00769
   // OFFSET: 0x00416D84
   // FUNCTION: fn_00875
   virtual ~NScheduler() {

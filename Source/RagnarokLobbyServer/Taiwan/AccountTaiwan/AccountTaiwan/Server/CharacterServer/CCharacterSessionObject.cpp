@@ -7,12 +7,12 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageQueue.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObject.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NScheduler.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NPacketHandler.h"
 
 #include <windows.h>
 #include <memory>
 #include <new>
-#include <set>
 #include <string>
 #include <tuple>
 
@@ -33,77 +33,6 @@ public:
   void fn_00515();
   // INLINED
   DWORD GetLastRecvTime() { return this->m_dwLastRecvTime; }
-};
-
-template <typename T>
-class NSchedulerTask {
-public:
-  /* 0004 */ unsigned int m_Identity;
-  /* 0008 */ DWORD m_Time;
-
-  // OFFSET: 0x004149E7
-  // FUNCTION: fn_00773
-  virtual bool operator()(T* in_cpObject) {
-    return true;
-  }
-  // OFFSET: 0x004148F8
-  // FUNCTION: fn_00770
-  virtual ~NSchedulerTask() {
-  }
-
-  NSchedulerTask(const unsigned int in_Identity, const DWORD in_Time) : m_Identity(in_Identity), m_Time(in_Time) {}
-  // INLINED
-  DWORD GetTime() const { return m_Time; }
-};
-
-template <typename T>
-class NScheduler {
-public:
-  struct TaskCompare {
-    // INLINED
-    __forceinline bool operator()(const std::shared_ptr<NSchedulerTask<T>>& lhs, const std::shared_ptr<NSchedulerTask<T>>& rhs) const {
-      return lhs->GetTime() < rhs->GetTime();
-    }
-  };
-
-  /* 0004 */ std::multiset<std::shared_ptr<NSchedulerTask<T>>, TaskCompare> m_TaskList;
-
-  // OFFSET: 0x00414745
-  // FUNCTION: fn_00766
-  NScheduler() {
-  }
-  // OFFSET: 0x0041489D
-  // FUNCTION: fn_00769
-  virtual ~NScheduler() {
-    m_TaskList.clear();
-  }
-
-  // INLINED
-  void Init() { this->m_TaskList.clear(); }
-  // FOLDED: fn_00687
-  void AddTask(const std::shared_ptr<NSchedulerTask<T>>& in_Task) {
-    if (in_Task) {
-      m_TaskList.insert(in_Task);
-    }
-  }
-  // FOLDED: fn_00689
-  bool Process(T* in_cpObject) {
-    auto iter = m_TaskList.begin();
-    if (iter == m_TaskList.end()) {
-      return false;
-    }
-
-    bool processed = false;
-    std::shared_ptr<NSchedulerTask<T>> task = *iter;
-    if (task->GetTime() <= timeGetTime()) {
-      m_TaskList.erase(iter);
-      if (!(*task)(in_cpObject)) {
-        AddTask(task);
-      }
-      processed = true;
-    }
-    return processed;
-  }
 };
 
 class CSessionIdentityKeyGenerator {
@@ -291,7 +220,7 @@ void CCharacterSessionObject::Init(NStreamObject* in_cpStream, const unsigned lo
   this->m_strServerName = in_strServerName;
   this->m_PacketHandler.ResetField8();
   this->m_PacketHandler.Init(this);
-  this->m_Scheduler.Init();
+  this->m_Scheduler.Clear();
   this->m_MessageQueue.Init();
   this->m_ProcessStep.Set(lcProcessStep::STEP_WORK);
   this->m_DisconnectReqCnt = 0;
@@ -360,7 +289,7 @@ bool CCharacterSessionObject::Process() {
 void CCharacterSessionObject::fn_00792() {
   switch (this->m_ProcessStep.m_Step) {
   case lcProcessStep::STEP_CLOSE_START:
-    this->m_Scheduler.Init();
+    this->m_Scheduler.Clear();
     this->m_cpStream->CloseSync(
         "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
         "taiwan\\accounttaiwan\\accounttaiwan\\server\\characterserver\\ccharactersessionobject.cpp",
