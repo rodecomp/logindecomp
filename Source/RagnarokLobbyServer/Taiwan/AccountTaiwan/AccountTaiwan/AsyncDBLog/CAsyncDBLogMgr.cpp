@@ -90,6 +90,14 @@ struct MyString : std::string {
   MyString* InitFromRange(const char* first, const char* last, const std::allocator<char>& al);
 };
 
+// OFFSET: 0x00401FA1
+// FUNCTION: fn_00074
+std::string* MyString::AssignCstr(const char* s) {
+  const char* p = s;
+  while (*p++) {
+  }
+  return &this->assign(s, static_cast<unsigned int>(p - (s + 1)));
+}
 
 // OFFSET: 0x00401DDD
 // FUNCTION: fn_00066
