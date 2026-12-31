@@ -3,6 +3,7 @@
 #include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AsyncDBLog/work/CPeakConcurrentUserDBLogWork.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NAsyncWorkPtr.h"
 
+#include <cstring>
 #include <new>
 
 // GLOBAL: gl_00105
@@ -93,10 +94,7 @@ struct MyString : std::string {
 // OFFSET: 0x00401FA1
 // FUNCTION: fn_00074
 std::string* MyString::AssignCstr(const char* s) {
-  const char* p = s;
-  while (*p++) {
-  }
-  return &this->assign(s, static_cast<unsigned int>(p - (s + 1)));
+  return &this->assign(s, std::strlen(s));
 }
 
 // OFFSET: 0x00401DDD
