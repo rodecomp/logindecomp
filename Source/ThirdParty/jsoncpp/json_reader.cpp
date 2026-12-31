@@ -228,8 +228,63 @@ void Reader::addComment(Location begin, Location end, CommentPlacement placement
   }
 }
 
+// OFFSET: 0x00403D3F
+// FUNCTION: fn_00128
+bool Reader::decodeUnicodeCodePoint(Token& token, Location& current, Location end, unsigned int& unicode) {
+  if (!decodeUnicodeEscapeSequence(token, current, end, unicode)) {
+    return false;
+  }
+  if (unicode >= 0xD800 && unicode <= 0xDBFF) {
+    if (end - current < 6) {
+      return addError("additional six characters expected to parse unicode surrogate pair.", token, current);
+    }
+    unsigned int surrogatePair;
+    if (*(current++) == '\\' && *(current++) == 'u') {
+      if (decodeUnicodeEscapeSequence(token, current, end, surrogatePair)) {
+        unicode = 0x10000 + ((unicode & 0x3FF) << 10) + (surrogatePair & 0x3FF);
+      } else {
+        return false;
+      }
+    } else {
+      return addError("expecting another \\u token to begin the second half of a unicode surrogate pair", token, current);
+    }
+  }
+  return true;
+}
 
+// OFFSET: 0x00403E5D
+// FUNCTION: fn_00129
+bool Reader::decodeUnicodeEscapeSequence(Token& token, Location& current, Location end, unsigned int& unicode) {
+  if (end - current < 4) {
+    return addError("Bad unicode escape sequence in string: four digits expected.", token, current);
+  }
+  unicode = 0;
+  for (int index = 0; index < 4; ++index) {
+    Char c = *current++;
+    unicode *= 16;
+    if (c >= '0' && c <= '9') {
+      unicode += c - '0';
+    } else if (c >= 'a' && c <= 'f') {
+      unicode += c - 'a' + 10;
+    } else if (c >= 'A' && c <= 'F') {
+      unicode += c - 'A' + 10;
+    } else {
+      return addError("Bad unicode escape sequence in string: hexadecimal digit expected.", token, current);
+    }
+  }
+  return true;
+}
 
+// OFFSET: 0x00403F58
+// FUNCTION: fn_00130
+bool Reader::addError(const std::string& message, Token& token, Location extra) {
+  ErrorInfo info;
+  info.token_ = token;
+  info.message_ = message;
+  info.extra_ = extra;
+  errors_.push_back(info);
+  return false;
+}
 
 // OFFSET: 0x00403FBD
 // FUNCTION: fn_00132
