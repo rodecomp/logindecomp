@@ -306,7 +306,7 @@ void CAdminServer::OnAccept(const SOCKET in_Socket, const unsigned long in_IP) {
     return;
   }
 
-  NOutputTextMgr::InsertFmt(NOutputTextMgr::m_cpSelf, "[%s] accept session object( %s )", session->GetName().c_str(), fn_01133(session->GetIPAddr()));
+  NOutputTextMgr::InsertFmt(NOutputTextMgr::m_cpSelf, "[%s] accept session object( %s )", session->GetName().c_str(), NIPAddrcnv(session->GetIPAddr()));
 }
 
 // OFFSET: 0x00411952
@@ -327,7 +327,7 @@ void CAdminServer::Process() {
     CAdminSessionObject* session = *entry;
     std::map<__int64, CAdminSessionObject*>::const_iterator iter = m_SessionContainer.find(session->m_IdentityKey);
     if (iter != m_SessionContainer.end()) {
-      NOutputTextMgr::InsertFmt(NOutputTextMgr::m_cpSelf, "[%s] disconnect session object( %s )", session->GetName().c_str(), fn_01133(session->GetIPAddr()));
+      NOutputTextMgr::InsertFmt(NOutputTextMgr::m_cpSelf, "[%s] disconnect session object( %s )", session->GetName().c_str(), NIPAddrcnv(session->GetIPAddr()));
       m_SessionContainer.erase(iter);
       NStreamObjectMgr::m_cpSelf->Free(session->m_cpStreamObject);
       m_cpSessionPool->Put(session);
