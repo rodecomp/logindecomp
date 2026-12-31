@@ -153,6 +153,11 @@ Value::Value(ValueType type) : type_(type), allocated_(false), comments_(nullptr
   }
 }
 
+// INLINED
+Value::Value(const std::string& value) : type_(stringValue), allocated_(true), comments_(nullptr) {
+  value_.string_ = valueAllocator()->duplicateStringValue(value.c_str(), static_cast<unsigned int>(value.length()));
+}
+
 // OFFSET: 0x00401725
 // FUNCTION: fn_00050
 Value::Value(const Value& other) : type_(other.type_), comments_(nullptr) {

@@ -19,7 +19,7 @@ public:
   Reader();
 
   bool parse(const std::string& document, Value& root, bool collectComments = true);
-  bool fn_00114(const char* beginDoc, const char* endDoc, Value& root, bool collectComments = true);
+  bool parse(const char* beginDoc, const char* endDoc, Value& root, bool collectComments = true);
 
 private:
   enum TokenType {
@@ -76,13 +76,18 @@ private:
   bool readCppStyleComment();
   bool readString();
   void readNumber();
+  bool readValue();
+  bool readObject(Token& token);
+  bool readArray(Token& token);
   bool decodeNumber(Token& token);
   bool decodeDouble(Token& token);
+  bool decodeString(Token& token);
   bool decodeString(Token& token, std::string& decoded);
   bool decodeUnicodeCodePoint(Token& token, Location& current, Location end, unsigned int& unicode);
   bool decodeUnicodeEscapeSequence(Token& token, Location& current, Location end, unsigned int& unicode);
   bool addError(const std::string& message, Token& token, Location extra = nullptr);
   bool recoverFromError(TokenType skipUntilToken);
+  bool addErrorAndRecover(const std::string& message, Token& token, TokenType skipUntilToken);
   Value& currentValue();
   Char getNextChar();
   void addComment(Location begin, Location end, CommentPlacement placement);

@@ -92,6 +92,12 @@ public:
     value_.real_ = value;
   }
 
+  // INLINED
+  __forceinline Value(bool value) : type_(booleanValue), allocated_(false), comments_(nullptr) {
+    value_.bool_ = value;
+  }
+
+  Value(const std::string& value);
   Value(const Value& other);
   ~Value();
   Value& operator=(const Value& other);
@@ -100,6 +106,12 @@ public:
   bool asBool() const;
   Value& operator[](unsigned int index);
   Value& operator[](const char* key);
+
+  // INLINED
+  __forceinline Value& operator[](const std::string& key) {
+    return resolveReference(key.c_str(), false);
+  }
+
   bool isArray() const;
   bool isObject() const;
   void swap(Value& other);

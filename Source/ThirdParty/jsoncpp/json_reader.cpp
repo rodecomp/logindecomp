@@ -36,7 +36,91 @@ bool Reader::parse(const std::string& document, Value& root, bool collectComment
   document_ = document;
   const char* begin = document_.c_str();
   const char* end = begin + document_.length();
-  return fn_00114(begin, end, root, collectComments);
+  return parse(begin, end, root, collectComments);
+}
+
+// OFFSET: 0x00402EE7
+// FUNCTION: fn_00114
+bool Reader::parse(const char* beginDoc, const char* endDoc, Value& root, bool collectComments) {
+  if (!features_.allowComments_) {
+    collectComments = false;
+  }
+
+  begin_ = beginDoc;
+  end_ = endDoc;
+  collectComments_ = collectComments;
+  current_ = begin_;
+  lastValueEnd_ = nullptr;
+  lastValue_ = nullptr;
+  commentsBefore_ = "";
+  errors_.clear();
+  while (!nodes_.empty()) {
+    nodes_.pop();
+  }
+  nodes_.push(&root);
+
+  bool successful = readValue();
+  Token token;
+  skipCommentTokens(token);
+  if (collectComments_ && !commentsBefore_.empty()) {
+    root.setComment(commentsBefore_, commentAfter);
+  }
+  if (features_.strictRoot_) {
+    if (!root.isArray() && !root.isObject()) {
+      token.type_ = tokenError;
+      token.start_ = beginDoc;
+      token.end_ = endDoc;
+      addError("A valid JSON document must be either an array or an object value.", token);
+      return false;
+    }
+  }
+  return successful;
+}
+
+// OFFSET: 0x00402FFC
+// FUNCTION: fn_00115
+bool Reader::readValue() {
+  Token token;
+  skipCommentTokens(token);
+  bool successful = true;
+
+  if (collectComments_ && !commentsBefore_.empty()) {
+    currentValue().setComment(commentsBefore_, commentBefore);
+    commentsBefore_ = "";
+  }
+
+  switch (token.type_) {
+  case tokenObjectBegin:
+    successful = readObject(token);
+    break;
+  case tokenArrayBegin:
+    successful = readArray(token);
+    break;
+  case tokenNumber:
+    successful = decodeNumber(token);
+    break;
+  case tokenString:
+    successful = decodeString(token);
+    break;
+  case tokenTrue:
+    currentValue() = true;
+    break;
+  case tokenFalse:
+    currentValue() = false;
+    break;
+  case tokenNull:
+    currentValue() = Value();
+    break;
+  default:
+    return addError("Syntax error: value, object or array expected.", token);
+  }
+
+  if (collectComments_) {
+    lastValueEnd_ = current_;
+    lastValue_ = &currentValue();
+  }
+
+  return successful;
 }
 
 // OFFSET: 0x00403167
@@ -241,6 +325,17 @@ void Reader::addComment(Location begin, Location end, CommentPlacement placement
   }
 }
 
+// OFFSET: 0x00403B17
+// FUNCTION: fn_00126
+bool Reader::decodeString(Token& token) {
+  std::string decoded;
+  if (!decodeString(token, decoded)) {
+    return false;
+  }
+  currentValue() = decoded;
+  return true;
+}
+
 // OFFSET: 0x00403BAD
 // FUNCTION: fn_00127
 bool Reader::decodeString(Token& token, std::string& decoded) {
@@ -354,6 +449,101 @@ bool Reader::addError(const std::string& message, Token& token, Location extra) 
   info.extra_ = extra;
   errors_.push_back(info);
   return false;
+}
+
+// INLINED
+__forceinline bool Reader::addErrorAndRecover(const std::string& message, Token& token, TokenType skipUntilToken) {
+  addError(message, token);
+  return recoverFromError(skipUntilToken);
+}
+
+// OFFSET: 0x004034CE
+// FUNCTION: fn_00122
+bool Reader::readObject(Token&) {
+  Token tokenName;
+  std::string name;
+  currentValue() = Value(objectValue);
+  while (readToken(tokenName)) {
+    bool initialTokenOk = true;
+    while (tokenName.type_ == tokenComment && initialTokenOk) {
+      initialTokenOk = readToken(tokenName);
+    }
+    if (!initialTokenOk) {
+      break;
+    }
+    if (tokenName.type_ == tokenObjectEnd && name.empty()) {
+      return true;
+    }
+    if (tokenName.type_ != tokenString) {
+      break;
+    }
+
+    name = "";
+    if (!decodeString(tokenName, name)) {
+      return recoverFromError(tokenObjectEnd);
+    }
+
+    Token colon;
+    if (!readToken(colon) || colon.type_ != tokenMemberSeparator) {
+      return addErrorAndRecover("Missing ':' after object member name", colon, tokenObjectEnd);
+    }
+    Value& value = currentValue()[name];
+    nodes_.push(&value);
+    bool ok = readValue();
+    nodes_.pop();
+    if (!ok) {
+      return recoverFromError(tokenObjectEnd);
+    }
+
+    Token comma;
+    if (!readToken(comma) || (comma.type_ != tokenObjectEnd && comma.type_ != tokenArraySeparator && comma.type_ != tokenComment)) {
+      return addErrorAndRecover("Missing ',' or '}' in object declaration", comma, tokenObjectEnd);
+    }
+    bool finalizeTokenOk = true;
+    while (comma.type_ == tokenComment && finalizeTokenOk) {
+      finalizeTokenOk = readToken(comma);
+    }
+    if (comma.type_ == tokenObjectEnd) {
+      return true;
+    }
+  }
+  return addErrorAndRecover("Missing '}' or object member name", tokenName, tokenObjectEnd);
+}
+
+// OFFSET: 0x00403716
+// FUNCTION: fn_00123
+bool Reader::readArray(Token&) {
+  currentValue() = Value(arrayValue);
+  skipSpaces();
+  if (*current_ == ']') {
+    Token endArray;
+    readToken(endArray);
+    return true;
+  }
+  int index = 0;
+  while (true) {
+    Value& value = currentValue()[index++];
+    nodes_.push(&value);
+    bool ok = readValue();
+    nodes_.pop();
+    if (!ok) {
+      return recoverFromError(tokenArrayEnd);
+    }
+
+    Token token;
+    ok = readToken(token);
+    while (token.type_ == tokenComment && ok) {
+      ok = readToken(token);
+    }
+    bool badTokenType = (token.type_ == tokenArraySeparator && token.type_ == tokenArrayEnd);
+    if (!ok || badTokenType) {
+      return addErrorAndRecover("Missing ',' or ']' in array declaration", token, tokenArrayEnd);
+    }
+    if (token.type_ == tokenArrayEnd) {
+      break;
+    }
+  }
+  return true;
 }
 
 // OFFSET: 0x0040381B
