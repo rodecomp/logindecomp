@@ -556,3 +556,13 @@ SessionVectorLayout::~SessionVectorLayout() {
   reinterpret_cast<SessionVector*>(this)->~SessionVector();
 }
 
+// OFFSET: 0x004114DE
+// FUNCTION: fn_00617
+void* AdminServerNObjectDeleter::Delete(unsigned char in_Flags) noexcept {
+  CAdminServer* session = reinterpret_cast<CAdminServer*>(reinterpret_cast<char*>(this) - 4);
+  session->CAdminServer::~CAdminServer();
+  if (in_Flags & 1) {
+    ::operator delete(session, sizeof(CAdminServer));
+  }
+  return session;
+}
