@@ -3,6 +3,7 @@
 #include <tuple>
 #include <utility>
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NLinearPacketQueue.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NPacketHandler.h"
 #include <timeapi.h>
 
 class NFileLog {
@@ -131,7 +132,8 @@ public:
 
 class CCharacterSessionObject {
 public:
-  /* 0004 */ char unknown_0004[0x24];
+  /* 0004 */ char unknown_0004[0x20];
+  /* 0024 */ unsigned int m_MyID;
   /* 0028 */ int m_UserCount;
   /* 002C */ char unknown_002C[0x24];
   /* 0050 */ int m_SID;
@@ -190,26 +192,38 @@ struct PACKET_AH_DISCONNECT {
 };
 #pragma pack(pop)
 
-class NPacketHandler {
-public:
-  /* 0004 */ NLinearPacketQueue* m_recvQueue;
-
-  virtual unsigned int GetObjectId() = 0;
-  virtual int OnProcess() = 0;
-};
-
+// VTABLE: vt_00091
 class CCharacterSessionObjectPacketHandler : public NPacketHandler {
 public:
   /* 0008 */ CCharacterSessionObject* m_cpCharacterSessionObject;
   /* 000C */ unsigned long m_LastPacketTime;
 
-  virtual int OnProcess();
+  CCharacterSessionObjectPacketHandler();
+  ~CCharacterSessionObjectPacketHandler() override;
+  unsigned int GetObjectID() override;
+  int Process() override;
 
   void DispatchPacket(const unsigned short in_Header, const int in_PacketSize, const char* in_pPacket);
   void OnHA_CHAR_EXIT(const PACKET_HA_CHAR_EXIT* in_pPacket);
   void OnHA_LOGON(const PACKET_HA_LOGON* in_pPacket);
   void OnHA_PCINFOUPDATE(const PACKET_HA_PCINFOUPDATE* in_pPacket);
 };
+
+// OFFSET: 0x00415296
+// FUNCTION: fn_00807
+CCharacterSessionObjectPacketHandler::CCharacterSessionObjectPacketHandler()
+    : m_cpCharacterSessionObject(nullptr), m_LastPacketTime(timeGetTime()) {
+}
+
+// OFFSET: 0x004152CF
+// FUNCTION: fn_00808
+CCharacterSessionObjectPacketHandler::~CCharacterSessionObjectPacketHandler() {
+}
+
+// FOLDED: fn_00717
+unsigned int CCharacterSessionObjectPacketHandler::GetObjectID() {
+  return m_cpCharacterSessionObject ? m_cpCharacterSessionObject->m_MyID : 0;
+}
 
 // OFFSET: 0x00415333
 // FUNCTION: fn_00810
@@ -255,7 +269,7 @@ void CCharacterSessionObjectPacketHandler::OnHA_PCINFOUPDATE(const PACKET_HA_PCI
 
 // OFFSET: 0x00415640
 // FUNCTION: fn_00814
-int CCharacterSessionObjectPacketHandler::OnProcess() {
+int CCharacterSessionObjectPacketHandler::Process() {
   for (int cnt = 1; cnt <= 100; ++cnt) {
     int size = this->m_recvQueue->GetDataSize();
     if (size < 2) {
