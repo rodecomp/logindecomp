@@ -100,7 +100,7 @@ unsigned int CAccountServerMgr::ThreadFunction() {
     return 0;
   }
 
-  NOutputTextMgr::m_cpSelf->Insert("server start...");
+  GetOutputTextMgr()->Insert("server start...");
   bool bQuit = false;
   do {
     if (WaitForSingleObject(this->m_MessageQueue.GetSemaphoreHandle(), 0) == WAIT_OBJECT_0) {
@@ -111,9 +111,9 @@ unsigned int CAccountServerMgr::ThreadFunction() {
     } else {
       DWORD dwStart = timeGetTime();
       InterlockedExchange(&g_dwTickCount, static_cast<LONG>(GetTickCount()));
-      CServerMgr::m_cpSelf->Process();
-      CAsyncWorkMgr::m_cpSelf->Process(1000);
-      CAsyncDBLogMgr::m_cpSelf->Process(1000);
+      CServerMgr::GetObj()->Process();
+      CAsyncWorkMgr::GetObj()->Process(1000);
+      CAsyncDBLogMgr::GetObj()->Process(1000);
       CUserVerify::m_cpSelf->fn_00374();
       timeGetTime();
       DWORD dwEnd = timeGetTime();

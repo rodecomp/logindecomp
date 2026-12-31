@@ -31,3 +31,8 @@ public:
 };
 
 static_assert(sizeof(NOutputTextMgr) == 0x2C, "");
+
+// INLINED
+static inline NOutputTextMgr* GetOutputTextMgr() {
+  return NOutputTextMgr::m_cpSelf;
+}
