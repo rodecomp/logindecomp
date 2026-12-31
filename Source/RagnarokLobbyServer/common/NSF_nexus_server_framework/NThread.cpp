@@ -90,3 +90,17 @@ unsigned int __stdcall NThread::ThreadFunctionCaller(void* in_pParam) {
 bool NThread::isRunning() {
   return WaitForSingleObject(m_hThread, 0) != WAIT_OBJECT_0;
 }
+
+// OFFSET: 0x004198BF
+// FUNCTION: fn_00960
+NThread::NThread(const std::string in_Name) : m_State(STATE_NONE), m_Name(in_Name) {
+  m_hThread = nullptr;
+  m_ThreadID = 0;
+  m_bOK = true;
+}
+
+// OFFSET: 0x00419917
+// FUNCTION: fn_00961
+NThread::~NThread() {
+  this->End();
+}
