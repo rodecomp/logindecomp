@@ -293,6 +293,15 @@ struct Tree {
 
   void Tidy();
   void EraseSubtree(TreeNode* rootnode);
+  // INLINED
+  __forceinline void Clear() noexcept {
+    TreeNode* const sentinel = this->head;
+    this->EraseSubtree(sentinel->parent);
+    this->head->parent = sentinel;
+    this->head->left = sentinel;
+    this->head->right = sentinel;
+    this->size = 0;
+  }
   TreeIterator EraseRange(TreeIterator first, TreeIterator last);
   TreeIterator EraseNode(TreeIterator where);
   TreeNode* Extract(TreeIterator where);
@@ -392,11 +401,7 @@ void Tree::EraseSubtree(TreeNode* rootnode) {
 // FUNCTION: fn_00070
 TreeIterator Tree::EraseRange(TreeIterator first, TreeIterator last) {
   if (first.ptr == this->head->left && last.ptr == this->head) {
-    this->EraseSubtree(this->head->parent);
-    this->head->parent = this->head;
-    this->head->left = this->head;
-    this->head->right = this->head;
-    this->size = 0;
+    Clear();
     return TreeIterator{this->head->left};
   } else {
     while (first.ptr != last.ptr) {
