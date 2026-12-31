@@ -37,6 +37,8 @@ public:
   }
   bool Create(const NIPAddr in_IPAddr, const int in_Port, const int in_MaxSessionCnt);
   void Destroy();
+  void ProcessMessage();
+  void OnAccept(const unsigned int in_Socket, const unsigned long in_IP);
   CAdminSessionObject* GetSessionObject(const unsigned int in_IdentityKey);
 };
 
