@@ -889,6 +889,31 @@ static __inline UnOpr getunopr(int op) {
 
 #define UNARY_PRIORITY 8
 
+// OFFSET: 0x0043FBFF
+// FUNCTION: fn_01931
+BinOpr subexpr(LexState* ls, expdesc* v, unsigned int limit) {
+  BinOpr op;
+  UnOpr uop;
+  enterlevel(ls);
+  uop = getunopr(ls->t.token);
+  if (uop != OPR_NOUNOPR) {
+    fn_01867(ls);
+    subexpr(ls, v, UNARY_PRIORITY);
+    luaK_prefix(ls->fs, uop, v);
+  } else simpleexp(ls, v);
+  op = getbinopr(ls->t.token);
+  while (op != OPR_NOBINOPR && priority[op].left > limit) {
+    expdesc v2;
+    BinOpr nextop;
+    fn_01867(ls);
+    luaK_infix(ls->fs, op, v);
+    nextop = subexpr(ls, &v2, priority[op].right);
+    luaK_posfix(ls->fs, op, v, &v2);
+    op = nextop;
+  }
+  ls->L->nCcalls--;
+  return op;
+}
 
 // OFFSET: 0x0043DE59
 // FUNCTION: fn_01879
@@ -1153,3 +1178,34 @@ void forstat(LexState* ls, int line) {
   leaveblock(fs);
 }
 
+// OFFSET: 0x0043FAC8
+// FUNCTION: fn_01929
+int statement(LexState* ls) {
+  int line = ls->linenumber;
+  switch (ls->t.token) {
+    case TK_IF: ifstat(ls, line); break;
+    case TK_WHILE: whilestat(ls, line); break;
+    case TK_DO:
+      fn_01867(ls);
+      block(ls);
+      check_match(ls, TK_END, TK_DO, line);
+      break;
+    case TK_FOR: forstat(ls, line); break;
+    case TK_REPEAT: repeatstat(ls, line); break;
+    case TK_FUNCTION: funcstat(ls, line); break;
+    case TK_LOCAL:
+      fn_01867(ls);
+      if (testnext(ls, TK_FUNCTION)) localfunc(ls);
+      else localstat(ls);
+      break;
+    case TK_RETURN:
+      retstat(ls);
+      return 1;
+    case TK_BREAK:
+      fn_01867(ls);
+      breakstat(ls);
+      return 1;
+    default: exprstat(ls); break;
+  }
+  return 0;
+}
