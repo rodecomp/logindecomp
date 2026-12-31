@@ -1,6 +1,7 @@
 #include "CAsyncWorkMgr.h"
 #include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AsyncWork/work/CGoogleOTPAsyncWork.h"
 #include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AsyncWork/work/CLoginAsyncWork.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AsyncWork/work/CUserKickAsyncWork.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NAsyncWorkPtr.h"
 
 #include <new>
@@ -67,6 +68,17 @@ void CAsyncWorkMgr::RequestLogin(const unsigned int in_SessionID, const std::str
   CLoginAsyncWork* pWork = static_cast<CLoginAsyncWork*>(work.Get());
   if (pWork != nullptr) {
     pWork->Set(in_SessionID, in_ID, in_Passwd);
+    this->Push(work);
+  }
+}
+
+// OFFSET: 0x0040E904
+// FUNCTION: fn_00530
+void CAsyncWorkMgr::RequestUserKick(const unsigned int in_SessionID, const std::string in_ID) {
+  NAsyncWorkPtr work(&m_RecycleObjectPoolMgr, CUserKickAsyncWork::m_Name);
+  CUserKickAsyncWork* pWork = static_cast<CUserKickAsyncWork*>(work.Get());
+  if (pWork != nullptr) {
+    pWork->Set(in_SessionID, in_ID);
     this->Push(work);
   }
 }

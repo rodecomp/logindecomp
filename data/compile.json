@@ -33,6 +33,7 @@
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AsyncWork/CAsyncWorkRecycleObjectPoolMgr.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AsyncWork/work/CGoogleOTPAsyncWork.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AsyncWork/work/CLoginAsyncWork.cpp": 0,
+  "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AsyncWork/work/CUserKickAsyncWork.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/BSS/CBSSAuthTokenMgr.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountConfig.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountDB.cpp": 0,

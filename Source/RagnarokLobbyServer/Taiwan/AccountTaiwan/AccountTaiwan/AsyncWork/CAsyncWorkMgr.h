@@ -24,6 +24,7 @@ public:
   }
   void RequestGoogleOTP(const unsigned int in_SessionID, const std::string in_AccountID, const std::string in_OTPCode);
   void RequestLogin(const unsigned int in_SessionID, const std::string in_ID, const std::string in_Passwd);
+  void RequestUserKick(const unsigned int in_SessionID, const std::string in_ID);
 };
 
 static_assert(sizeof(CAsyncWorkMgr) == 0x54, "");

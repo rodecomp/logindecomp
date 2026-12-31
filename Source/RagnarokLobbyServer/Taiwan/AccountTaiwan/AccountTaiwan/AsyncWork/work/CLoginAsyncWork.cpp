@@ -40,3 +40,13 @@ CLoginAsyncWork::CLoginAsyncWork() : NAsyncWork(m_Name) {
 // FUNCTION: fn_00556
 CLoginAsyncWork::~CLoginAsyncWork() {
 }
+
+// OFFSET: 0x0040FD3B
+// FUNCTION: fn_00563
+void CLoginAsyncWork::Set(const unsigned int in_SessionID, const std::string in_ID, const std::string in_Passwd) {
+  m_Identity = in_SessionID;
+  m_SessionID = in_SessionID;
+  m_ID = in_ID;
+  m_Passwd = in_Passwd;
+  m_Result = 2;
+}
