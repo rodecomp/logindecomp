@@ -160,7 +160,11 @@ public:
   void SetEmail(const std::string in_Email);
   void SetID(const std::string in_ID);
   void SetPersonalNumber(const std::string in_PersonalNumber);
-  unsigned int GetAID();
+  // OFFSET: 0x00416F82
+  // FUNCTION: fn_00884
+  unsigned int GetAID() {
+    return this->m_AID;
+  }
   std::string GetEmail();
   std::string GetID();
 };
@@ -404,11 +408,11 @@ void CUserSessionObject::fn_00898() {
   SUserData data;
   memset(&data, 0, sizeof(data));
   data.m_nAuthCode = authCode;
-  data.m_nAID = m_AID;
+  data.m_nAID = GetAID();
   data.m_nSex = 1;
-  data.m_nTotalUsingTime = m_Sex;
-  data.m_dwIP = GetIPAddr();
   data.m_nSID = -1;
+  data.m_nTotalUsingTime = m_Sex;
+  data.m_dwIP = NIPAddr(m_IPAddr);
   data.m_bIsConnected = 0;
   _snprintf_s(data.m_szID, sizeof(data.m_szID), _TRUNCATE, "%s", GetID().c_str());
   _snprintf_s(data.m_szEmail, sizeof(data.m_szEmail), _TRUNCATE, "%s", GetEmail().c_str());
@@ -419,7 +423,7 @@ void CUserSessionObject::fn_00898() {
   CUserList::m_cpSelf->Insert(data.m_nAID, data);
   CUserSessionObjectPacketHandler::SendPacket_AC_ACCEPT_LOGIN3(this, data);
   CUserVerify::m_cpSelf->UpdateUserVerify(m_AID, 1200000);
-  CAsyncDBLogMgr::m_cpSelf->AddConnectDBLog(1, m_AID, GetID(), GetIPAddr());
+  CAsyncDBLogMgr::GetObj()->AddConnectDBLog(1, GetAID(), GetID(), GetIPAddr());
   Close(
       "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
       "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp",
@@ -430,11 +434,6 @@ void CUserSessionObject::fn_00898() {
       220, m_SessionID, m_AID, "success login");
 }
 
-// OFFSET: 0x00416F82
-// FUNCTION: fn_00884
-unsigned int CUserSessionObject::GetAID() {
-  return this->m_AID;
-}
 // OFFSET: 0x0041763A
 // FUNCTION: fn_00895
 void CUserSessionObject::SetEmail(const std::string in_Email) {
