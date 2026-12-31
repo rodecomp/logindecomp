@@ -8,6 +8,85 @@
 // GLOBAL: gl_00027
 NOutputTextMgr* NOutputTextMgr::m_cpSelf = nullptr;
 
+typedef std::_Tree_node<std::pair<const unsigned int, std::vector<char>>, void*> NoteTreeNode;
+
+struct NoteTreeBase {
+  /* 0000 */ NoteTreeNode* head;
+  /* 0004 */ unsigned int size;
+
+  // INLINED
+  inline ~NoteTreeBase() {
+    std::allocator<NoteTreeNode> alloc;
+    alloc.deallocate(head, 1);
+  }
+};
+
+struct NoteTree : NoteTreeBase {
+  ~NoteTree();
+};
+
+struct NoteMap : NoteTree {
+  ~NoteMap();
+};
+
+struct NotePair {
+  /* 0000 */ unsigned int first;
+  /* 0004 */ std::vector<char> second;
+
+  ~NotePair();
+};
+
+struct NoteVector {
+  /* 0000 */ char* first;
+  /* 0004 */ char* last;
+  /* 0008 */ char* end;
+
+  ~NoteVector();
+};
+
+struct NOutputTextMgrDeletingDestructor {
+  void* ScalarDeletingDestructor(unsigned char flags);
+};
+
+// OFFSET: 0x00411AEB
+// FUNCTION: fn_00632
+template class std::_Tree_comp_alloc<std::_Tmap_traits<unsigned int, std::vector<char>, std::less<unsigned int>, std::allocator<std::pair<const unsigned int, std::vector<char>>>, false>>;
+
+// OFFSET: 0x0041F525
+// FUNCTION: fn_01066
+NoteTree::~NoteTree() {
+  std::map<unsigned int, std::vector<char>>* container = reinterpret_cast<std::map<unsigned int, std::vector<char>>*>(this);
+  container->erase(container->begin(), container->end());
+}
+
+// OFFSET: 0x0041F57E
+// FUNCTION: fn_01067
+NoteMap::~NoteMap() {
+}
+
+// OFFSET: 0x0041F5BA
+// FUNCTION: fn_01068
+NotePair::~NotePair() {
+}
+
+// OFFSET: 0x0041F5F9
+// FUNCTION: fn_01069
+NoteVector::~NoteVector() {
+  typedef std::vector<char> CharVector;
+  reinterpret_cast<CharVector*>(this)->~CharVector();
+}
+
+// OFFSET: 0x0041F6DF
+// FUNCTION: fn_01072
+void* NOutputTextMgrDeletingDestructor::ScalarDeletingDestructor(unsigned char flags) {
+  NOutputTextMgr* obj = reinterpret_cast<NOutputTextMgr*>(this);
+  obj->NOutputTextMgr::~NOutputTextMgr();
+  if (flags & 1) {
+    ::operator delete(obj, sizeof(NOutputTextMgr));
+  }
+  return obj;
+}
+
 // OFFSET: 0x0041F4E0
 // FUNCTION: fn_01065
 NOutputTextMgr::NOutputTextMgr() : m_LineCnt(0) {
