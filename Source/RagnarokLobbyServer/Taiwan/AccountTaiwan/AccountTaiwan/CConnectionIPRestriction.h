@@ -1,0 +1,26 @@
+#pragma once
+
+#include "RagnarokLobbyServer/common/NIPAddr.h"
+
+#include <map>
+#include <string>
+#include <vector>
+
+class CConnectionIPRestriction {
+public:
+  static CConnectionIPRestriction* m_cpSelf;
+
+  static bool CreateInstance();
+  static void DestroyInstance();
+
+  /* 0004 */ bool m_bOK;
+  /* 0008 */ std::map<std::string, std::vector<NIPAddr>> m_Container;
+
+  CConnectionIPRestriction();
+  virtual ~CConnectionIPRestriction();
+
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+};

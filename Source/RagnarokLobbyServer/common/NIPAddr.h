@@ -6,4 +6,9 @@ public:
 
   NIPAddr();
   virtual ~NIPAddr();
+
+  // INLINED
+  operator unsigned long() const {
+    return m_IPAddr;
+  }
 };
