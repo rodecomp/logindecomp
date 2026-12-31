@@ -146,13 +146,12 @@ void CConnectionIPRestriction::DestroyInstance() {
 // FUNCTION: fn_00300
 bool CConnectionIPRestriction::IsPermitted(const std::string in_ID, const NIPAddr in_IP) {
   std::map<std::string, std::vector<NIPAddr>>::iterator iter = m_Container.find(in_ID);
-  if (iter == m_Container.end()) {
-    return true;
+  if (iter != m_Container.end()) {
+    std::vector<NIPAddr>& list = iter->second;
+    return std::find(list.begin(), list.end(), in_IP) != list.end();
   }
 
-  std::vector<NIPAddr>::iterator begin = iter->second.begin();
-  std::vector<NIPAddr>::iterator end = iter->second.end();
-  return std::find(begin, end, in_IP) != end;
+  return true;
 }
 
 struct IPRestrictionNode {
