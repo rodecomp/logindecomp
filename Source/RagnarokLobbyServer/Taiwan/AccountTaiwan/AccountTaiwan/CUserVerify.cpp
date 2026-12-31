@@ -83,7 +83,7 @@ void CUserVerify::fn_00374() {
         CCharacterServer::m_cpSelf->Send(user.m_nSID, &packet, sizeof(packet));
       }
 
-      CAsyncDBLogMgr::m_cpSelf->AddConnectDBLog(0, user.m_nAID, user.m_szID, NIPAddr(user.m_dwIP));
+      CAsyncDBLogMgr::GetObj()->AddConnectDBLog(0, user.m_nAID, user.m_szID, NIPAddr(user.m_dwIP));
       CBSSAuthTokenMgr::m_cpSelf->fn_00582(user.m_nAID, "");
       CUserList::m_cpSelf->fn_00349(entry.m_AID);
     }
