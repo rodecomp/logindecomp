@@ -19,6 +19,14 @@
 
 #define numints cast_int(sizeof(lua_Number) / sizeof(int))
 
+#define dummynode (&dummynode_)
+
+// GLOBAL: gl_00126
+static const Node dummynode_ = {
+  {{NULL}, LUA_TNIL},
+  {{{NULL}, LUA_TNIL, NULL}}
+};
+
 // OFFSET: 0x00432DA5
 // FUNCTION: fn_01511
 Node *hashnum(const Table *t, lua_Number n) {
@@ -72,4 +80,80 @@ int numusearray(const Table *t, int *nums) {
     ause += lc;
   }
   return ause;
+}
+
+// OFFSET: 0x00432F39
+// FUNCTION: fn_01515
+const TValue *luaH_getnum(Table *t, int key) {
+  if (cast(unsigned int, key - 1) < cast(unsigned int, t->sizearray))
+    return &t->array[key - 1];
+  else {
+    lua_Number nk = cast_num(key);
+    Node *n = hashnum(t, nk);
+    do {
+      if (ttisnumber(gkey(n)) && luai_numeq(nvalue(gkey(n)), nk))
+        return gval(n);
+      else
+        n = gnext(n);
+    } while (n);
+    return luaO_nilobject;
+  }
+}
+
+// OFFSET: 0x00432FA4
+// FUNCTION: fn_01516
+const TValue *luaH_getstr(Table *t, TString *key) {
+  Node *n = hashstr(t, key);
+  do {
+    if (ttisstring(gkey(n)) && rawtsvalue(gkey(n)) == key)
+      return gval(n);
+    else
+      n = gnext(n);
+  } while (n);
+  return luaO_nilobject;
+}
+
+// OFFSET: 0x0043375E
+// FUNCTION: fn_01530
+static int unbound_search(Table *t, unsigned int j) {
+  unsigned int i = j;
+  j++;
+  while (!ttisnil(luaH_getnum(t, j))) {
+    i = j;
+    j *= 2;
+    if (j > cast(unsigned int, MAX_INT)) {
+      i = 1;
+      while (!ttisnil(luaH_getnum(t, i)))
+        i++;
+      return i - 1;
+    }
+  }
+  while (j - i > 1) {
+    unsigned int m = (i + j) / 2;
+    if (ttisnil(luaH_getnum(t, m)))
+      j = m;
+    else
+      i = m;
+  }
+  return i;
+}
+
+// OFFSET: 0x00432ED8
+// FUNCTION: fn_01514
+int luaH_getn(Table *t) {
+  unsigned int j = t->sizearray;
+  if (j > 0 && ttisnil(&t->array[j - 1])) {
+    unsigned int i = 0;
+    while (j - i > 1) {
+      unsigned int m = (i + j) / 2;
+      if (ttisnil(&t->array[m - 1]))
+        j = m;
+      else
+        i = m;
+    }
+    return i;
+  } else if (t->node == dummynode)
+    return j;
+  else
+    return unbound_search(t, j);
 }

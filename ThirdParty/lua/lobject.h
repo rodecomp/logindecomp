@@ -205,4 +205,13 @@ typedef struct Table {
 #define twoto(x) (1 << (x))
 #define sizenode(t) (twoto((t)->lsizenode))
 
+#define luaO_nilobject (&luaO_nilobject_)
+
+extern const TValue luaO_nilobject_;
+
+#define ceillog2(x) (luaO_log2((x) - 1) + 1)
+
+LUAI_FUNC int luaO_rawequalObj(const TValue *t1, const TValue *t2);
+LUAI_FUNC int luaO_log2(unsigned int x);
+
 #endif

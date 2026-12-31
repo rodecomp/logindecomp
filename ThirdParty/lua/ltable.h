@@ -10,4 +10,8 @@
 
 #define key2tval(n) (&(n)->i_key.tvk)
 
+LUAI_FUNC const TValue *luaH_getnum(Table *t, int key);
+LUAI_FUNC const TValue *luaH_getstr(Table *t, TString *key);
+LUAI_FUNC int luaH_getn(Table *t);
+
 #endif
