@@ -10,6 +10,7 @@ public:
   /* 0004 */ NRecycleObjectPoolMgr* m_pPoolMgr;
   /* 0008 */ NAsyncWork* m_pAsyncWork;
 
+  NAsyncWorkPtr(const NAsyncWorkPtr& in_rhs);
   NAsyncWorkPtr(NRecycleObjectPoolMgr* in_pPoolMgr, const std::string in_Name);
   virtual ~NAsyncWorkPtr();
 

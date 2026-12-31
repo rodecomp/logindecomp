@@ -1,4 +1,8 @@
 #include "NAsyncWorkThread.h"
+#include "NAsyncWork.h"
+#include "NAsyncWorkPtr.h"
+#include "NAsyncWorkRequestQueue.h"
+#include "NAsyncWorkResponseQueue.h"
 #include "NMessageMgr.h"
 
 // OFFSET: 0x0043C374
@@ -38,4 +42,33 @@ bool NAsyncWorkThread::Start() {
 // FUNCTION: fn_01832
 void NAsyncWorkThread::Stop() {
   NThread::End();
+}
+
+// OFFSET: 0x0043C505
+// FUNCTION: fn_01833
+unsigned int NAsyncWorkThread::ThreadFunction() {
+  while (true) {
+    HANDLE handles[2];
+    handles[0] = m_MessageQueue.GetSemaphoreHandle();
+    handles[1] = m_cpRequestQueue->GetSemaphoreHandle();
+
+    const DWORD ret = WaitForMultipleObjects(2, handles, FALSE, INFINITE);
+    if (ret == WAIT_OBJECT_0) {
+      std::tuple<bool, const unsigned int, const unsigned int, const unsigned int> msg = m_MessageQueue.Get();
+      if (std::get<0>(msg) == true && std::get<1>(msg) == MSG_THREAD_QUIT) {
+        return 0;
+      }
+    } else if (ret == WAIT_OBJECT_0 + 1) {
+      NAsyncWorkPtr work = m_cpRequestQueue->Get();
+      if (work.Get() != nullptr) {
+        const unsigned __int64 identity = work.Get()->m_Identity;
+        if (work.Get()->Execute()) {
+          m_cpRequestQueue->RePut(work);
+        } else {
+          m_cpResponseQueue->Put(work);
+        }
+        m_cpRequestQueue->Complete(identity);
+      }
+    }
+  }
 }

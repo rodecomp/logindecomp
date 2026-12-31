@@ -3,6 +3,7 @@
 #include "NAsyncWorkPtr.h"
 #include <windows.h>
 #include <list>
+#include <utility>
 
 class NAsyncWorkResponseQueue {
 public:
@@ -17,6 +18,8 @@ public:
   bool isOK() const {
     return m_bOK;
   }
+  std::pair<bool, NAsyncWorkPtr> Get();
+  void Put(const NAsyncWorkPtr& in_Work);
 };
 
 static_assert(sizeof(NAsyncWorkResponseQueue) == 0x28, "");

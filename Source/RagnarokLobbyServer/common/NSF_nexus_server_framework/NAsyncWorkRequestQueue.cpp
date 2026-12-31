@@ -1,4 +1,5 @@
 #include "NAsyncWorkRequestQueue.h"
+#include "NAsyncWork.h"
 #include "NSyncObject.h"
 
 #include <algorithm>
@@ -37,4 +38,48 @@ void NAsyncWorkRequestQueue::Complete(const unsigned __int64 in_Key) {
     --m_WaitCount;
     ReleaseSemaphore(m_hSemaphore, 1, nullptr);
   }
+}
+
+// OFFSET: 0x0043BCDF
+// FUNCTION: fn_01803
+NAsyncWorkPtr NAsyncWorkRequestQueue::Get() {
+  NSyncObject sync(m_CS);
+
+  if (m_RequestQueue.empty()) {
+    return NAsyncWorkPtr(nullptr, "");
+  }
+
+  int cnt = 1;
+  for (std::list<NAsyncWorkPtr>::iterator iter = m_RequestQueue.begin(); iter != m_RequestQueue.end(); ++iter, ++cnt) {
+    if (cnt > 40) {
+      break;
+    }
+
+    const __int64 identity = iter->Get()->m_Identity;
+    if (std::find(m_RunningWorkList.begin(), m_RunningWorkList.end(), identity) == m_RunningWorkList.end()) {
+      m_RunningWorkList.push_back(identity);
+      NAsyncWorkPtr work = *iter;
+      m_RequestQueue.erase(iter);
+      return work;
+    }
+  }
+
+  ++m_WaitCount;
+  return NAsyncWorkPtr(nullptr, "");
+}
+
+// OFFSET: 0x0043BE2C
+// FUNCTION: fn_01804
+void NAsyncWorkRequestQueue::Put(const NAsyncWorkPtr& in_Work) {
+  NSyncObject sync(m_CS);
+  m_RequestQueue.push_back(in_Work);
+  ReleaseSemaphore(m_hSemaphore, 1, nullptr);
+}
+
+// OFFSET: 0x0043BE78
+// FUNCTION: fn_01805
+void NAsyncWorkRequestQueue::RePut(const NAsyncWorkPtr& in_Work) {
+  NSyncObject sync(m_CS);
+  m_RequestQueue.push_front(in_Work);
+  ReleaseSemaphore(m_hSemaphore, 1, nullptr);
 }

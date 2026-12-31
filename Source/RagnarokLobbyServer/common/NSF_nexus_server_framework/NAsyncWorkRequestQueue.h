@@ -25,6 +25,9 @@ public:
     return m_hSemaphore;
   }
   void Complete(const unsigned __int64 in_Key);
+  NAsyncWorkPtr Get();
+  void Put(const NAsyncWorkPtr& in_Work);
+  void RePut(const NAsyncWorkPtr& in_Work);
 };
 
 static_assert(sizeof(NAsyncWorkRequestQueue) == 0x38, "");
