@@ -269,7 +269,8 @@ void CCharacterSessionObjectPacketHandler::DispatchPacket(const unsigned short i
 void CCharacterSessionObjectPacketHandler::OnHA_CHAR_EXIT(const PACKET_HA_CHAR_EXIT* in_pPacket) {
   std::pair<bool, SUserData> ret = CUserList::GetObj()->fn_00352(in_pPacket->AID);
   if (ret.first == true) {
-    CAsyncDBLogMgr::GetObj()->fn_00442(0, ret.second.m_nAID, ret.second.m_szID, NIPAddr(ret.second.m_dwIP));
+    const SUserData& user = ret.second;
+    CAsyncDBLogMgr::GetObj()->fn_00442(0, user.m_nAID, user.m_szID, NIPAddr(user.m_dwIP));
     CBSSAuthTokenMgr::GetObj()->fn_00582(ret.second.m_nAID, "");
     CUserList::GetObj()->fn_00349(in_pPacket->AID);
   }
