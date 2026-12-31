@@ -15,4 +15,8 @@ public:
 
   CCriticalErrorLog();
   virtual ~CCriticalErrorLog();
+
+  // INLINED
+  void Log(const char* in_pSourceFileName, int in_SourceLineNum, const char* in_pFmt, ...) {
+  }
 };
