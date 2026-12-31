@@ -56,6 +56,10 @@ public:
   static CAccountConfig* GetObj() {
     return m_cpSelf;
   }
+  // INLINED
+  int GetSID() const {
+    return m_nSID;
+  }
   void SetGoogleOTPURL(const std::string in_URL);
 };
 

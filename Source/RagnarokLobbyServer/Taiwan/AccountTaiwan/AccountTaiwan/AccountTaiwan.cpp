@@ -51,7 +51,7 @@ PAINTSTRUCT g_PaintStruct;
 // GLOBAL: gl_00211
 int g_nLastOutputLineCnt = -1;
 
-std::string fn_00179(const char* filePath);
+std::string GetShortFileName(const char* filePath);
 BOOL fn_00180(HINSTANCE in_hInstance, int in_nCmdShow);
 
 // OFFSET: 0x00404ECF
@@ -300,8 +300,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
     char text[MAX_PATH];
     memset(text, 0, sizeof(text));
     if (CAccountConfig::m_cpSelf != nullptr) {
-      _snprintf_s(text, sizeof(text), _TRUNCATE, "%s  SID(%d)", fn_00179(CAccountConfig::m_cpSelf->m_szModuleFileName).c_str(),
-                  CAccountConfig::m_cpSelf->m_nSID);
+      _snprintf_s(text, sizeof(text), _TRUNCATE, "%s  SID(%d)", GetShortFileName(CAccountConfig::m_cpSelf->m_szModuleFileName).c_str(),
+                  CAccountConfig::m_cpSelf->GetSID());
       TextOutA(g_PaintStruct.hdc, 5, 5, text, strlen(text));
     }
 
@@ -356,12 +356,17 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
       InvalidateRect(hWnd, nullptr, FALSE);
       break;
     }
-    case BUTTON_PERMISSION_IP:
+    case BUTTON_PERMISSION_IP: {
+      bool bPermissionIP = false;
       if (CPermistionIP::m_cpSelf != nullptr) {
-        CPermistionIP::m_cpSelf->m_bEnable = !CPermistionIP::m_cpSelf->m_bEnable;
+        bPermissionIP = CPermistionIP::m_cpSelf->m_bEnable;
+      }
+      if (CPermistionIP* pPermissionIP = CPermistionIP::m_cpSelf) {
+        pPermissionIP->m_bEnable = !bPermissionIP;
       }
       InvalidateRect(hWnd, nullptr, FALSE);
       break;
+    }
     }
     break;
   case WM_TIMER:
