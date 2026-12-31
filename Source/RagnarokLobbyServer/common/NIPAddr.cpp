@@ -75,11 +75,11 @@ struct IpMap : IpTree {
 // OFFSET: 0x00420EE0
 // FUNCTION: fn_01131
 IpTree::~IpTree() {
-  IpNode* headNode = reinterpret_cast<IpNode*>(head);
-  Erase(headNode->parent);
-  headNode->parent = headNode;
-  headNode->left = headNode;
-  headNode->right = headNode;
+  IpTreeNode* headNode = head;
+  Erase(reinterpret_cast<IpNode*>(headNode->_Parent));
+  head->_Parent = headNode;
+  head->_Left = headNode;
+  head->_Right = headNode;
   size = 0;
 }
 
