@@ -272,6 +272,8 @@ int Value::asInt() const {
 // FUNCTION: fn_00055
 bool Value::asBool() const {
   switch (type_) {
+  case nullValue:
+    return false;
   case intValue:
     return value_.int_ != 0;
   case uintValue:
@@ -300,7 +302,7 @@ Value& Value::operator[](unsigned int index) {
   if (it != value_.map_->end() && it->first == key) {
     return it->second;
   }
-  return value_.map_->insert(it, ObjectValues::value_type(key, null))->second;
+  return value_.map_->insert(it, std::make_pair(key, null))->second;
 }
 
 // OFFSET: 0x00401BA9
