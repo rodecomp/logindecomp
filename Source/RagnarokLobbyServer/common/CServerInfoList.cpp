@@ -22,6 +22,13 @@ void CServerInfoList::DestroyInstance() {
 }
 
 
+// OFFSET: 0x00423F61
+// FUNCTION: fn_01295
+CServerInfoList::CServerInfoList()
+  : m_bOK(true),
+    m_Result(true, "good",
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\cserverinfolist.cpp", 15) {
+}
 
 // OFFSET: 0x00423FCA
 // FUNCTION: fn_01296
