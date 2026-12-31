@@ -1,3 +1,4 @@
+#include <string.h>
 #include "lua.h"
 #include "lobject.h"
 #include "ltm.h"
@@ -10,6 +11,28 @@ const char* const luaT_typenames[] = {
   "string", "table", "function", "userdata", "thread",
   "proto", "upval"
 };
+
+// GLOBAL: gl_00137
+static const char* const luaT_eventname[] = {
+  "__index", "__newindex", "__gc", "__mode", "__eq",
+  "__add", "__sub", "__mul", "__div", "__mod", "__pow",
+  "__unm", "__len", "__lt", "__le", "__concat", "__call"
+};
+
+#define FIXEDBIT 5
+#define luaS_fix(s) ((s)->tsv.marked |= (1 << FIXEDBIT))
+
+LUAI_FUNC TString* luaS_newlstr(lua_State* L, const char* str, size_t l);
+
+// OFFSET: 0x004355F5
+// FUNCTION: fn_01558
+void luaT_init(lua_State* L) {
+  int i;
+  for (i = 0; i < TM_N; i++) {
+    G(L)->tmname[i] = luaS_newlstr(L, luaT_eventname[i], strlen(luaT_eventname[i]));
+    luaS_fix(G(L)->tmname[i]);
+  }
+}
 
 // OFFSET: 0x0043557D
 // FUNCTION: fn_01556
