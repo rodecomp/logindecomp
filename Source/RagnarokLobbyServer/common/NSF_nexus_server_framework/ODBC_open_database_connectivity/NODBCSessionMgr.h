@@ -6,7 +6,7 @@
 #include "NODBCSessionObject.h"
 #include <hash_map>
 #include <vector>
-#include <queue>
+#include <deque>
 
 class NODBCSessionThread;
 
@@ -14,7 +14,18 @@ class NODBCSessionMgr : public NObject, public NInter {
 public:
   using LogFunction = void (*)(const char*, int, const char*);
 
-  class lcSession;
+  class lcSession {
+  public:
+    /* 0004 */ const std::string m_strName;
+    /* 001C */ const std::string m_strConnectionStr;
+    /* 0034 */ const unsigned int m_Count;
+    /* 0038 */ std::vector<NODBCSessionObject*> m_Objects;
+    /* 0044 */ std::vector<NODBCSessionObject*> m_Connecting;
+    /* 0050 */ std::deque<NODBCSessionObject*> m_Available;
+
+    lcSession(const std::string in_Name, const std::string in_ConnectionStr, unsigned int in_Count);
+    virtual ~lcSession();
+  };
 
   static NODBCSessionMgr* m_cpSelf;
 
@@ -27,9 +38,15 @@ public:
   /* 0084 */ NODBCSessionThread* m_cpThread;
   /* 0088 */ LogFunction m_Log;
 
+  ~NODBCSessionMgr() override;
+  void Destroy();
+  void ProcessMessage();
+  NODBCSessionObject* GetSession(const std::string in_Name);
+  void PutSession(NODBCSessionObject* in_Object);
   bool Start();
   void Stop();
   void Receive(unsigned int in_Msg, unsigned int in_wParam, unsigned int in_lParam) override;
 };
 
+static_assert(sizeof(NODBCSessionMgr::lcSession) == 0x64, "");
 static_assert(sizeof(NODBCSessionMgr) == 0x8C, "");

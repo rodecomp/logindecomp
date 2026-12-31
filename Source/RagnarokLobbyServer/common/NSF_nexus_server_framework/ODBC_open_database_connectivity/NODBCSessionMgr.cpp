@@ -1,5 +1,8 @@
 #include "NODBCSessionMgr.h"
 #include "NODBCSessionThread.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
+#include <algorithm>
+#include <new>
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NSyncObject.h"
 
 // GLOBAL: gl_00149
@@ -36,5 +39,135 @@ void NODBCSessionMgr::Stop() {
   if (this) {
     NSyncObject sync(m_CS);
     m_cpThread->Stop();
+  }
+}
+
+// OFFSET: 0x0041E15D
+// FUNCTION: fn_01020
+NODBCSessionMgr::lcSession::lcSession(const std::string in_Name, const std::string in_ConnectionStr, unsigned int in_Count)
+  : m_strName(in_Name), m_strConnectionStr(in_ConnectionStr), m_Count(in_Count) {
+}
+
+// OFFSET: 0x0041E447
+// FUNCTION: fn_01028
+NODBCSessionMgr::lcSession::~lcSession() {
+}
+
+// OFFSET: 0x0041E3A5
+// FUNCTION: fn_01027
+NODBCSessionMgr::~NODBCSessionMgr() {
+  Destroy();
+  NMessageMgr::m_cpSelf->Remove(GetMyID(), this);
+  DeleteCriticalSection(&m_CS);
+}
+
+// OFFSET: 0x0041E5ED
+// FUNCTION: fn_01034
+void NODBCSessionMgr::Destroy() {
+  if (m_cpThread) {
+    m_cpThread->Stop();
+  }
+
+  for (auto entry = m_SessionMap.begin(); entry != m_SessionMap.end(); ++entry) {
+    for (auto object = entry->second.m_Objects.begin(); object != entry->second.m_Objects.end(); ++object) {
+      (*object)->Disconnect();
+    }
+  }
+
+  for (auto entry = m_SessionMap.begin(); entry != m_SessionMap.end(); ++entry) {
+    for (auto object = entry->second.m_Objects.begin(); object != entry->second.m_Objects.end(); ++object) {
+      delete *object;
+    }
+  }
+
+  if (m_cpThread) {
+    delete m_cpThread;
+    m_cpThread = nullptr;
+  }
+}
+
+// OFFSET: 0x0041E680
+// FUNCTION: fn_01036
+void NODBCSessionMgr::ProcessMessage() {
+  auto message = m_MessageQueue.Get();
+  if (std::get<0>(message) != true || std::get<1>(message) != 0x30000) {
+    return;
+  }
+
+  auto object = reinterpret_cast<NODBCSessionObject*>(std::get<2>(message));
+  if (!object) {
+    return;
+  }
+  auto iter = m_SessionMap.find(object->GetName());
+  if (iter == m_SessionMap.end()) {
+    return;
+  }
+
+  auto& session = iter->second;
+  auto pending = std::find(session.m_Connecting.begin(), session.m_Connecting.end(), object);
+  if (pending != session.m_Connecting.end()) {
+    if (object->isConnect()) {
+      session.m_Available.push_back(object);
+      session.m_Connecting.erase(pending);
+    } else {
+      NMessageMgr::m_cpSelf->Post(m_cpThread->GetMyID(), 0x40001, reinterpret_cast<unsigned int>(object), 0);
+    }
+  }
+}
+
+// OFFSET: 0x0041E753
+// FUNCTION: fn_01037
+NODBCSessionObject* NODBCSessionMgr::GetSession(const std::string in_Name) {
+  NSyncObject sync(m_CS);
+  auto iter = m_SessionMap.find(in_Name);
+  if (iter == m_SessionMap.end()) {
+    return nullptr;
+  }
+
+  auto& session = iter->second;
+  if (!session.m_Available.empty()) {
+    auto object = session.m_Available.front();
+    session.m_Available.pop_front();
+    return object;
+  }
+
+  ProcessMessage();
+  if (session.m_Connecting.empty()) {
+    auto object = new (std::nothrow) NODBCSessionObject(session.m_strName, session.m_strConnectionStr);
+    if (!object) {
+      return nullptr;
+    }
+    if (!object->isOK()) {
+      delete object;
+      return nullptr;
+    }
+    session.m_Objects.push_back(object);
+    session.m_Connecting.push_back(object);
+    NMessageMgr::m_cpSelf->Post(m_cpThread->GetMyID(), 0x40001, reinterpret_cast<unsigned int>(object), 0);
+  }
+  return nullptr;
+}
+
+// OFFSET: 0x0041E8AF
+// FUNCTION: fn_01038
+void NODBCSessionMgr::PutSession(NODBCSessionObject* in_Object) {
+  NSyncObject sync(m_CS);
+  if (!in_Object) {
+    return;
+  }
+  auto iter = m_SessionMap.find(in_Object->GetName());
+  if (iter == m_SessionMap.end()) {
+    return;
+  }
+
+  auto& session = iter->second;
+  if (std::find(session.m_Objects.begin(), session.m_Objects.end(), in_Object) == session.m_Objects.end()) {
+    return;
+  }
+  if (in_Object->isConnect()) {
+    session.m_Available.push_back(in_Object);
+  } else {
+    session.m_Connecting.push_back(in_Object);
+    NMessageMgr::m_cpSelf->Post(m_cpThread->GetMyID(), 0x40001, reinterpret_cast<unsigned int>(in_Object), 0);
   }
 }
