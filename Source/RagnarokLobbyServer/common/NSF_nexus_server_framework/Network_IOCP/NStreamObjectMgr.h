@@ -18,6 +18,7 @@ public:
 
   NStreamObjectMgr();
   virtual ~NStreamObjectMgr();
+  void* ScalarDeletingDestructor(unsigned char flags);
 
   // INLINED
   bool isOK() const {

@@ -21,6 +21,16 @@ NStreamObjectMgr::~NStreamObjectMgr() {
   DeleteCriticalSection(&m_CS);
 }
 
+// OFFSET: 0x004256E4
+// FUNCTION: fn_01343
+void* NStreamObjectMgr::ScalarDeletingDestructor(unsigned char flags) {
+  this->NStreamObjectMgr::~NStreamObjectMgr();
+  if (flags & 1) {
+    ::operator delete(this, sizeof(NStreamObjectMgr));
+  }
+  return this;
+}
+
 // OFFSET: 0x00425706
 // FUNCTION: fn_01344
 NStreamObject* NStreamObjectMgr::Alloc(int in_recvSize, int in_sendSize) {
