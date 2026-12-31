@@ -181,13 +181,15 @@ struct IPRestrictionVectorOps {
   __declspec(noreturn) static void fn_00071();
 };
 
+typedef std::map<std::string, std::vector<NIPAddr>> IPRestrictionContainer;
+
 struct IPRestrictionTreeOps {
   /* 0000 */ IPRestrictionNode* head;
   /* 0004 */ unsigned int size;
 
   void EraseSubtree(IPRestrictionNode* rootnode);
   void EraseRange(IPRestrictionIterator* out, IPRestrictionIterator first, IPRestrictionIterator last);
-  void EraseNode(IPRestrictionIterator* out, IPRestrictionIterator where);
+  IPRestrictionContainer::iterator EraseNode(IPRestrictionContainer::const_iterator where);
   void Find(IPRestrictionIterator* out, const std::string& key);
   void FreeNode(IPRestrictionNode* node);
   void Deallocate(IPRestrictionNode* node);
@@ -284,8 +286,7 @@ void IPRestrictionTreeOps::EraseRange(IPRestrictionIterator* out, IPRestrictionI
     while (first.ptr != last.ptr) {
       IPRestrictionIterator old = first;
       first.fn_00238();
-      IPRestrictionIterator erased;
-      EraseNode(&erased, old);
+      EraseNode(IPRestrictionContainer::const_iterator(reinterpret_cast<TreeNode*>(old.ptr), nullptr));
     }
     *out = first;
   }
@@ -293,14 +294,14 @@ void IPRestrictionTreeOps::EraseRange(IPRestrictionIterator* out, IPRestrictionI
 
 // OFFSET: 0x00408529
 // FUNCTION: fn_00298
-void IPRestrictionTreeOps::EraseNode(IPRestrictionIterator* out, IPRestrictionIterator where) {
-  IPRestrictionIterator successor = where;
-  successor.fn_00238();
-  IPRestrictionNode* erased = fn_00252(where);
+IPRestrictionContainer::iterator IPRestrictionTreeOps::EraseNode(IPRestrictionContainer::const_iterator where) {
+  IPRestrictionContainer::const_iterator successor = where;
+  ++successor;
+  IPRestrictionNode* erased = fn_00252(IPRestrictionIterator{reinterpret_cast<IPRestrictionNode*>(where._Ptr)});
   erased->value.~IPRestrictionMapValue();
   std::allocator<IPRestrictionNode> alloc;
   alloc.deallocate(erased, 1);
-  *out = successor;
+  return IPRestrictionContainer::iterator(successor._Ptr, nullptr);
 }
 
 // OFFSET: 0x00408569
