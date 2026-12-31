@@ -102,3 +102,39 @@ int luaO_str2d(const char* s, lua_Number* result) {
   }
   return 1;
 }
+
+// OFFSET: 0x0042F5F0
+// FUNCTION: fn_01391
+void luaO_chunkid(char* out, const char* source, size_t bufflen) {
+  if (*source == '=') {
+    strncpy(out, source + 1, bufflen);
+    out[bufflen - 1] = '\0';
+  } else {
+    if (*source == '@') {
+      size_t l;
+      source++;
+      bufflen -= 8;
+      l = strlen(source);
+      strcpy(out, "");
+      if (l > bufflen) {
+        source += (l - bufflen);
+        strcat(out, "...");
+      }
+      strcat(out, source);
+    } else {
+      size_t len = strcspn(source, "\n\r");
+      bufflen -= 17;
+      if (len > bufflen) {
+        len = bufflen;
+      }
+      strcpy(out, "[string \"");
+      if (source[len] != '\0') {
+        strncat(out, source, len);
+        strcat(out, "...");
+      } else {
+        strcat(out, source);
+      }
+      strcat(out, "\"]");
+    }
+  }
+}

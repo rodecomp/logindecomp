@@ -231,3 +231,4 @@ LUAI_FUNC int luaO_fb2int(int x);
 LUAI_FUNC int luaO_rawequalObj(const TValue* t1, const TValue* t2);
 LUAI_FUNC int luaO_str2d(const char* s, lua_Number* result);
 LUAI_FUNC int luaO_log2(unsigned int x);
+LUAI_FUNC void luaO_chunkid(char* out, const char* source, size_t bufflen);
