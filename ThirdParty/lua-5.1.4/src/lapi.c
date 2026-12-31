@@ -2,11 +2,65 @@
 #include "lapi.h"
 #include "lobject.h"
 #include "lstate.h"
+#include "ltm.h"
+#include "lvm.h"
 
 #define api_incr_top(L) \
   { L->top++; }
 
+#define api_checknelems(L, n) api_check(L, (n) <= (L->top - L->base))
 #define api_checkvalidindex(L, i) api_check(L, (i) != luaO_nilobject)
+
+#ifndef l_isfalse
+#define l_isfalse(o) (ttisnil(o) || (ttisboolean(o) && bvalue(o) == 0))
+#endif
+
+#ifndef obj2gco
+#define obj2gco(v) (cast(GCObject*, (v)))
+#endif
+
+#ifndef tonumber
+#define tonumber(o, n) (ttype(o) == LUA_TNUMBER || (((o) = luaV_tonumber(o, n)) != NULL))
+#endif
+
+#define WHITE0BIT 0
+#define WHITE1BIT 1
+#define BLACKBIT 2
+#define bitmask(b) (1 << (b))
+#define bit2mask(b1, b2) (bitmask(b1) | bitmask(b2))
+#define testbits(x, m) ((x) & (m))
+#define testbit(x, b) testbits(x, bitmask(b))
+#define test2bits(x, b1, b2) testbits(x, (bit2mask(b1, b2)))
+#define iswhite(x) test2bits((x)->gch.marked, WHITE0BIT, WHITE1BIT)
+#define isblack(x) testbit((x)->gch.marked, BLACKBIT)
+
+LUAI_FUNC void luaC_barrierf(lua_State* L, GCObject* o, GCObject* v);
+LUAI_FUNC void luaC_barrierback(lua_State* L, Table* t);
+
+#define luaC_objbarrier(L, p, o) \
+  { \
+    if (iswhite(obj2gco(o)) && isblack(obj2gco(p))) { \
+      luaC_barrierf(L, obj2gco(p), obj2gco(o)); \
+    } \
+  }
+
+#define luaC_objbarriert(L, t, o) \
+  { \
+    if (iswhite(obj2gco(o)) && isblack(obj2gco(t))) { \
+      luaC_barrierback(L, t); \
+    } \
+  }
+
+// OFFSET: 0x004214BF
+// FUNCTION: fn_01147
+Table* getcurrenv(lua_State* L) {
+  if (L->ci == L->base_ci) {
+    return hvalue(gt(L));
+  } else {
+    Closure* func = curr_func(L);
+    return func->c.env;
+  }
+}
 
 // OFFSET: 0x004214DC
 // FUNCTION: fn_01148
@@ -86,6 +140,21 @@ LUA_API void lua_insert(lua_State* L, int idx) {
 LUA_API int lua_iscfunction(lua_State* L, int idx) {
   StkId o = index2adr(L, idx);
   return iscfunction(o);
+}
+
+// OFFSET: 0x004219EE
+// FUNCTION: fn_01166
+LUA_API int lua_isnumber(lua_State* L, int idx) {
+  TValue n;
+  const TValue* o = index2adr(L, idx);
+  return tonumber(o, &n);
+}
+
+// OFFSET: 0x00421A1E
+// FUNCTION: fn_01167
+LUA_API int lua_isstring(lua_State* L, int idx) {
+  int t = lua_type(L, idx);
+  return (t == LUA_TSTRING || t == LUA_TNUMBER);
 }
 
 // OFFSET: 0x00421803
@@ -198,10 +267,113 @@ LUA_API int lua_pushthread(lua_State* L) {
   return (G(L)->mainthread == L);
 }
 
+// OFFSET: 0x00421E01
+// FUNCTION: fn_01185
+LUA_API void lua_pushvalue(lua_State* L, int idx) {
+  lua_lock(L);
+  setobj2s(L, L->top, index2adr(L, idx));
+  api_incr_top(L);
+  lua_unlock(L);
+}
+
+// OFFSET: 0x00421E58
+// FUNCTION: fn_01187
+LUA_API int lua_rawequal(lua_State* L, int index1, int index2) {
+  StkId o1 = index2adr(L, index1);
+  StkId o2 = index2adr(L, index2);
+  return (o1 == luaO_nilobject || o2 == luaO_nilobject) ? 0 : luaO_rawequalObj(o1, o2);
+}
+
+// OFFSET: 0x00421FD6
+// FUNCTION: fn_01192
+LUA_API void lua_remove(lua_State* L, int idx) {
+  StkId p;
+  lua_lock(L);
+  p = index2adr(L, idx);
+  api_checkvalidindex(L, p);
+  while (++p < L->top) {
+    setobjs2s(L, p - 1, p);
+  }
+  L->top--;
+  lua_unlock(L);
+}
+
+// OFFSET: 0x004220D1
+// FUNCTION: fn_01194
+LUA_API int lua_setfenv(lua_State* L, int idx) {
+  StkId o;
+  int res = 1;
+  lua_lock(L);
+  api_checknelems(L, 1);
+  o = index2adr(L, idx);
+  api_checkvalidindex(L, o);
+  api_check(L, ttistable(L->top - 1));
+  switch (ttype(o)) {
+    case LUA_TFUNCTION:
+      clvalue(o)->c.env = hvalue(L->top - 1);
+      break;
+    case LUA_TUSERDATA:
+      uvalue(o)->env = hvalue(L->top - 1);
+      break;
+    case LUA_TTHREAD:
+      sethvalue(L, gt(thvalue(o)), hvalue(L->top - 1));
+      break;
+    default:
+      res = 0;
+      break;
+  }
+  if (res) {
+    luaC_objbarrier(L, gcvalue(o), hvalue(L->top - 1));
+  }
+  L->top--;
+  lua_unlock(L);
+  return res;
+}
+
 // OFFSET: 0x00422196
 // FUNCTION: fn_01196
 LUA_API void lua_setlevel(lua_State* from, lua_State* to) {
   to->nCcalls = from->nCcalls;
+}
+
+// OFFSET: 0x004221A9
+// FUNCTION: fn_01197
+LUA_API int lua_setmetatable(lua_State* L, int objindex) {
+  TValue* obj;
+  Table* mt;
+  lua_lock(L);
+  api_checknelems(L, 1);
+  obj = index2adr(L, objindex);
+  api_checkvalidindex(L, obj);
+  if (ttisnil(L->top - 1)) {
+    mt = NULL;
+  } else {
+    api_check(L, ttistable(L->top - 1));
+    mt = hvalue(L->top - 1);
+  }
+  switch (ttype(obj)) {
+    case LUA_TTABLE: {
+      hvalue(obj)->metatable = mt;
+      if (mt) {
+        luaC_objbarriert(L, hvalue(obj), mt);
+      }
+      break;
+    }
+    case LUA_TUSERDATA: {
+      uvalue(obj)->metatable = mt;
+      if (mt) {
+        luaC_objbarrier(L, rawuvalue(obj), mt);
+      }
+      break;
+    }
+    default: {
+      G(L)->mt[ttype(obj)] = mt;
+      break;
+    }
+  }
+  L->top--;
+  lua_unlock(L);
+  return 1;
 }
 
 // OFFSET: 0x00422262
@@ -223,6 +395,86 @@ LUA_API void lua_settop(lua_State* L, int idx) {
 // FUNCTION: fn_01201
 LUA_API int lua_status(lua_State* L) {
   return L->status;
+}
+
+// OFFSET: 0x00422327
+// FUNCTION: fn_01202
+LUA_API int lua_toboolean(lua_State* L, int idx) {
+  const TValue* o = index2adr(L, idx);
+  return !l_isfalse(o);
+}
+
+// OFFSET: 0x00422350
+// FUNCTION: fn_01203
+LUA_API lua_CFunction lua_tocfunction(lua_State* L, int idx) {
+  StkId o = index2adr(L, idx);
+  return (!iscfunction(o)) ? NULL : clvalue(o)->c.f;
+}
+
+// OFFSET: 0x00422420
+// FUNCTION: fn_01206
+LUA_API lua_Number lua_tonumber(lua_State* L, int idx) {
+  TValue n;
+  const TValue* o = index2adr(L, idx);
+  if (tonumber(o, &n)) {
+    return nvalue(o);
+  } else {
+    return 0;
+  }
+}
+
+// OFFSET: 0x00422451
+// FUNCTION: fn_01207
+LUA_API const void* lua_topointer(lua_State* L, int idx) {
+  StkId o = index2adr(L, idx);
+  switch (ttype(o)) {
+    case LUA_TTABLE:
+      return hvalue(o);
+    case LUA_TFUNCTION:
+      return clvalue(o);
+    case LUA_TTHREAD:
+      return thvalue(o);
+    case LUA_TUSERDATA:
+    case LUA_TLIGHTUSERDATA:
+      return lua_touserdata(L, idx);
+    default:
+      return NULL;
+  }
+}
+
+// OFFSET: 0x0042248C
+// FUNCTION: fn_01208
+LUA_API lua_State* lua_tothread(lua_State* L, int idx) {
+  StkId o = index2adr(L, idx);
+  return (!ttisthread(o)) ? NULL : thvalue(o);
+}
+
+// OFFSET: 0x004224AA
+// FUNCTION: fn_01209
+LUA_API void* lua_touserdata(lua_State* L, int idx) {
+  StkId o = index2adr(L, idx);
+  switch (ttype(o)) {
+    case LUA_TUSERDATA:
+      return (rawuvalue(o) + 1);
+    case LUA_TLIGHTUSERDATA:
+      return pvalue(o);
+    default:
+      return NULL;
+  }
+}
+
+// OFFSET: 0x004224D7
+// FUNCTION: fn_01210
+LUA_API int lua_type(lua_State* L, int idx) {
+  StkId o = index2adr(L, idx);
+  return (o == luaO_nilobject) ? LUA_TNONE : ttype(o);
+}
+
+// OFFSET: 0x004224F8
+// FUNCTION: fn_01211
+LUA_API const char* lua_typename(lua_State* L, int t) {
+  UNUSED(L);
+  return (t == LUA_TNONE) ? "no value" : luaT_typenames[t];
 }
 
 // OFFSET: 0x00422513
