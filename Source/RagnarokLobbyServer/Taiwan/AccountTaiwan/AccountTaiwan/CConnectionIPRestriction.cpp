@@ -258,9 +258,7 @@ void IPRestrictionTreeOps::Deallocate(IPRestrictionNode* node) {
 // FUNCTION: fn_00293
 void IPRestrictionVectorOps::Tidy() {
   if (first != nullptr) {
-    for (NIPAddr* p = first; p != last; ++p) {
-      p->~NIPAddr();
-    }
+    std::_Destroy_range(first, last, std::allocator<NIPAddr>());
     std::_Deallocate<8>(first, (reinterpret_cast<char*>(end) - reinterpret_cast<char*>(first)) & ~7u);
     first = nullptr;
     last = nullptr;
