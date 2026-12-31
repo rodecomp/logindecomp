@@ -196,4 +196,101 @@ void CStream::InternalClose(const char* file, int line) {
   }
 }
 
+// OFFSET: 0x00441D6C
+// FUNCTION: fn_02011
+bool CStream::OnRecv(OVERLAPPEDEX* overlapped, DWORD bytesTransferred) {
+  CSubRef subRef = { this };
+  if (bytesTransferred == 0) {
+    if (m_bLog) {
+      char szIP[100] = {0};
+      CNetwork::m_cpSelf->fn_03227(m_IP, szIP);
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 257,
+        "closed %s) func %s, reason %s", szIP, "CStream::OnRecv", "dwTransferredBytes==0");
+    }
+    Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 258, 0);
+    return false;
+  }
+  UpdateLastTime();
+  m_nRecvPos += bytesTransferred;
+  if (m_nRecvPos > m_nRecvBufSize) {
+    if (m_bLog) {
+      char szIP[100] = {0};
+      CNetwork::m_cpSelf->fn_03227(m_IP, szIP);
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 267,
+        "closed %s) func %s, reason %s", szIP, "CStream::OnRecv", "m_nRecvPos>RECV_BUF_SIZE");
+    }
+    Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 268, 0);
+    return false;
+  }
+  int processed_len = m_nRecvPos;
+  if (!m_pSession->OnRecv(m_pRecvBuf, &processed_len)) {
+    if (m_bLog) {
+      char szIP[100] = {0};
+      CNetwork::m_cpSelf->fn_03227(m_IP, szIP);
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 278,
+        "closed %s) func %s, reason %s", szIP, "CStream::OnRecv", "!m_pProcess->OnRecv(m_pRecvBuf,&processed_len)");
+    }
+    Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 279, 0);
+    return false;
+  }
+  if (processed_len < 0 || processed_len > m_nRecvPos) {
+    if (m_bLog) {
+      char szIP[100] = {0};
+      CNetwork::m_cpSelf->fn_03227(m_IP, szIP);
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 284,
+        "closed %s) func %s, reason %s", szIP, "CStream::OnRecv", "processed_len<0||processed_len>m_nRecvPos");
+    }
+    Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 285, 0);
+    return false;
+  }
+  if (processed_len == 0) {
+    if (m_nRecvPos >= m_nRecvBufSize) {
+      if (m_bLog) {
+        char szIP[100] = {0};
+        CNetwork::m_cpSelf->fn_03227(m_IP, szIP);
+        CCriticalErrorLog::m_cpSelf->WriteFmt(
+          "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 290,
+          "closed %s) func %s, reason %s", szIP, "CStream::OnRecv", "processed_len==0&&m_nRecvPos>=RECV_BUF_SIZE");
+      }
+      Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 291, 0);
+      return false;
+    }
+  } else if (processed_len > 0) {
+    int remaining = m_nRecvPos - processed_len;
+    if (remaining <= 0) {
+      m_nRecvPos = 0;
+    } else {
+      memmove(m_pRecvBuf, m_pRecvBuf + processed_len, remaining);
+      m_nRecvPos = remaining;
+    }
+  }
+  memset(&m_ovRecv, 0, sizeof(m_ovRecv));
+  WSABUF wsabuf;
+  wsabuf.buf = m_pRecvBuf + m_nRecvPos;
+  wsabuf.len = m_nRecvBufSize - m_nRecvPos;
+  DWORD flags = 0;
+  DWORD bytesRecvd = 0;
+  m_ovRecv.type = 1;
+  m_ovRecv.m_dwTryBytes = wsabuf.len;
+  m_ovRecv.m_dwTransferredBytes = 0;
+  if (WSARecv(m_socket, &wsabuf, 1, &bytesRecvd, &flags, &m_ovRecv.overlapped, NULL) == SOCKET_ERROR) {
+    if (WSAGetLastError() != WSA_IO_PENDING) {
+      if (m_bLog) {
+        char szIP[100] = {0};
+        CNetwork::m_cpSelf->fn_03227(m_IP, szIP);
+        CCriticalErrorLog::m_cpSelf->WriteFmt(
+          "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 321,
+          "closed %s) func %s, reason %s", szIP, "CStream::OnRecv", "WSAGetLastError()!=WSA_IO_PENDING");
+      }
+      Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 322, 0);
+      return false;
+    }
+  }
+  InterlockedIncrement(&m_lRefCount);
+  return true;
+}
 
