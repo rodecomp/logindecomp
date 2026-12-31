@@ -1,3 +1,4 @@
+#include "NStreamObject.h"
 #include "NStreamObjectMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NSyncObject.h"
 
@@ -18,6 +19,24 @@ NStreamObjectMgr::NStreamObjectMgr() {
 // FUNCTION: fn_01342
 NStreamObjectMgr::~NStreamObjectMgr() {
   DeleteCriticalSection(&m_CS);
+}
+
+// OFFSET: 0x00425706
+// FUNCTION: fn_01344
+NStreamObject* NStreamObjectMgr::Alloc(int in_recvSize, int in_sendSize) {
+  NSyncObject sync(m_CS);
+  NStreamObject* stream = nullptr;
+  if (m_freeList.empty()) {
+    stream = new (std::nothrow) NStreamObject(in_recvSize, in_sendSize);
+    if (stream == nullptr) {
+      return nullptr;
+    }
+  } else {
+    stream = m_freeList.front();
+    m_freeList.erase(m_freeList.begin());
+  }
+  stream->Init();
+  return stream;
 }
 
 // OFFSET: 0x00425794

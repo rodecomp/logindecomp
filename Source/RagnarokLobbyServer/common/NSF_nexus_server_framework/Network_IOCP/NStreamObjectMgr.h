@@ -23,6 +23,7 @@ public:
   bool isOK() const {
     return m_bOK;
   }
+  NStreamObject* Alloc(int in_recvSize, int in_sendSize);
   void Free(NStreamObject* in_stream);
 };
 
