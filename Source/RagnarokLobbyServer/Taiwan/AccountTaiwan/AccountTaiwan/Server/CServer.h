@@ -14,6 +14,11 @@ public:
   virtual bool Start() = 0;
   virtual void Stop() = 0;
   virtual void Process() = 0;
+  // OFFSET: 0x00415E3A
+  // FUNCTION: fn_00837
+  std::string GetName() const {
+    return m_Name;
+  }
 };
 
 static_assert(sizeof(CServer) == 0x24, "");

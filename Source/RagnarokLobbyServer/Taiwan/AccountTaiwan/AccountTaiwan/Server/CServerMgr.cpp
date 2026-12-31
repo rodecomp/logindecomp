@@ -65,6 +65,14 @@ void CServerMgr::DestroyInstance() {
   }
 }
 
+// OFFSET: 0x00415E73
+// FUNCTION: fn_00838
+bool CServerMgr::Insert(CServer* in_cpServer) {
+  std::pair<stdext::hash_map<std::string, CServer*>::iterator, bool> ret =
+      m_ServerContainer.insert(stdext::hash_map<std::string, CServer*>::value_type(in_cpServer->GetName(), in_cpServer));
+  return ret.second;
+}
+
 // OFFSET: 0x00415EDD
 // FUNCTION: fn_00839
 void CServerMgr::Process() {
