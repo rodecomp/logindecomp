@@ -10,6 +10,10 @@ public:
 
   static bool CreateInstance();
   static void DestroyInstance();
+  // INLINED
+  static CPermistionIP* GetObj() {
+    return m_cpSelf;
+  }
 
   /* 0000 */ bool m_bOK;
   /* 0004 */ std::set<NIPAddr> m_Container;

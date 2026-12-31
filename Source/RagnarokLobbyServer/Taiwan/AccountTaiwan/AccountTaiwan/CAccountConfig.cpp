@@ -2,6 +2,7 @@
 #include "CConnectionIPRestriction.h"
 #include "CPermistionIP.h"
 #include "CStringCrypt.h"
+#include "Server/AdminServer/CAdminServerConfig.h"
 #include "RagnarokLobbyServer/common/InfoScript.h"
 #include "RagnarokLobbyServer/common/NIPAddr.h"
 #include "RagnarokLobbyServer/common/NUtil.h"
@@ -14,6 +15,7 @@ CAccountConfig* CAccountConfig::m_cpSelf = nullptr;
 
 struct lua_State;
 
+int fn_01166(lua_State* L, int idx);
 int fn_01167(lua_State* L, int idx);
 void fn_01175(lua_State* L, int b);
 const char* fn_01183(lua_State* L, const char* s);
@@ -21,6 +23,7 @@ void fn_01176(lua_State* L, int (*fn)(lua_State*), int n);
 void fn_01195(lua_State* L, int idx, const char* k);
 void fn_01159(lua_State* L, int idx, const char* k);
 int fn_01174(lua_State* L, int nargs, int nresults, int errfunc);
+int fn_01204(lua_State* L, int idx);
 const char* fn_01205(lua_State* L, int idx, unsigned int* len);
 int fn_01202(lua_State* L, int idx);
 int fn_01239(lua_State* L, const char* filename);
@@ -200,6 +203,93 @@ void CAccountConfig::SetGoogleOTPURL(const std::string in_URL) {
   m_GoogleOTPURL = in_URL;
 }
 
+// OFFSET: 0x0040670A
+// FUNCTION: fn_00212
+int fn_00212(lua_State* L) {
+  if (!fn_01167(L, -2)) {
+    fn_01175(L, 0);
+    fn_01183(L, GetFormatString("argument 1st is must string"));
+    return 2;
+  }
+
+  if (!fn_01167(L, -1)) {
+    fn_01175(L, 0);
+    fn_01183(L, GetFormatString("argument 2nd is must string"));
+    return 2;
+  }
+
+  const char* pszAccount = fn_01205(L, -2, nullptr);
+  const char* pszIP = fn_01205(L, -1, nullptr);
+  if (!CConnectionIPRestriction::GetObj()->Insert(pszAccount, NIPAddr(pszIP))) {
+    fn_01175(L, 0);
+    fn_01183(L, "insert failed");
+    return 2;
+  }
+
+  fn_01175(L, 1);
+  fn_01183(L, "good");
+  return 2;
+}
+
+// OFFSET: 0x004067F5
+// FUNCTION: fn_00213
+int fn_00213(lua_State* L) {
+  if (!fn_01167(L, -1)) {
+    fn_01175(L, 0);
+    fn_01183(L, GetFormatString("argument 1st is must string"));
+    return 2;
+  }
+
+  const char* pszIP = fn_01205(L, -1, nullptr);
+  if (!CPermistionIP::GetObj()->Insert(NIPAddr(pszIP))) {
+    fn_01175(L, 0);
+    fn_01183(L, "insert failed");
+    return 2;
+  }
+
+  fn_01175(L, 1);
+  fn_01183(L, "good");
+  return 2;
+}
+
+// OFFSET: 0x004068A3
+// FUNCTION: fn_00214
+int fn_00214(lua_State* L) {
+  if (!fn_01167(L, -1)) {
+    fn_01175(L, 0);
+    fn_01183(L, GetFormatString("argument 1st is must string"));
+    return 2;
+  }
+
+  const char* pszIP = fn_01205(L, -1, nullptr);
+  CAdminServerConfig::GetObj()->AddAllow(NIPAddr(pszIP));
+  fn_01175(L, 1);
+  fn_01183(L, "good");
+  return 2;
+}
+
+// OFFSET: 0x0040693E
+// FUNCTION: fn_00215
+int fn_00215(lua_State* L) {
+  if (!fn_01167(L, -2)) {
+    fn_01175(L, 0);
+    fn_01183(L, GetFormatString("argument 1st is must string"));
+    return 2;
+  }
+
+  if (!fn_01166(L, -1)) {
+    fn_01175(L, 0);
+    fn_01183(L, GetFormatString("argument 2nd is must number"));
+    return 2;
+  }
+
+  const char* pszIP = fn_01205(L, -2, nullptr);
+  int nPort = fn_01204(L, -1);
+  CAdminServerConfig::GetObj()->SetListen(NIPAddr(pszIP), nPort);
+  fn_01175(L, 1);
+  fn_01183(L, "good");
+  return 2;
+}
 
 // OFFSET: 0x004107F6
 // FUNCTION: fn_00592

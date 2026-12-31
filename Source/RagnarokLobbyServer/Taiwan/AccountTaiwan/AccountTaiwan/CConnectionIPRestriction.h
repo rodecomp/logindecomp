@@ -12,6 +12,10 @@ public:
 
   static bool CreateInstance();
   static void DestroyInstance();
+  // INLINED
+  static CConnectionIPRestriction* GetObj() {
+    return m_cpSelf;
+  }
 
   /* 0004 */ bool m_bOK;
   /* 0008 */ std::map<std::string, std::vector<NIPAddr>> m_Container;

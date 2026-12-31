@@ -9,6 +9,10 @@ public:
 
   static bool CreateInstance();
   static void DestroyInstance();
+  // INLINED
+  static CAdminServerConfig* GetObj() {
+    return m_cpSelf;
+  }
 
   /* 0004 */ bool m_bOK;
   /* 0008 */ NIPAddr m_IPAddr;
