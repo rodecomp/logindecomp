@@ -3,6 +3,11 @@
 #include <cstring>
 #include <exception>
 
+// OFFSET: 0x0040C01B
+// FUNCTION: fn_00432
+inline CRijndael::~CRijndael() {
+}
+
 // OFFSET: 0x0040C022
 // FUNCTION: fn_00433
 void* CRijndael::ScalarDeletingDestructor(unsigned char flags) {
@@ -12,18 +17,6 @@ void* CRijndael::ScalarDeletingDestructor(unsigned char flags) {
   }
   return this;
 }
-
-// GLOBAL: gl_00053
-static const unsigned char s_aesKey[32] = {
-  0x06, 0xA9, 0x21, 0x40, 0x36, 0xB8, 0xA1, 0x5B, 0x51, 0x2E, 0x03, 0xD5, 0x34, 0x12, 0x00, 0x06,
-  0x06, 0xA9, 0x21, 0x40, 0x36, 0xB8, 0xA1, 0x5B, 0x51, 0x2E, 0x03, 0xD5, 0x34, 0x12, 0x00, 0x06
-};
-
-// GLOBAL: gl_00054
-static const unsigned char s_aesChain[32] = {
-  0x3D, 0xAF, 0xBA, 0x42, 0x9D, 0x9E, 0xB4, 0x30, 0xB4, 0x22, 0xDA, 0x80, 0x2C, 0x9F, 0xAC, 0x41,
-  0x3D, 0xAF, 0xBA, 0x42, 0x9D, 0x9E, 0xB4, 0x30, 0xB4, 0x22, 0xDA, 0x80, 0x2C, 0x9F, 0xAC, 0x41
-};
 
 // GLOBAL: gl_00055
 const char CRijndael::sm_S[256] = {
@@ -368,14 +361,6 @@ const int CRijndael::sm_shifts[3][4][2] = {
 
 // GLOBAL: gl_00067
 char const* CRijndael::sm_szErrorMsg1 = "Object not Initialized";
-
-// OFFSET: 0x0040BFAF
-// FUNCTION: fn_00430
-void AESDecrypt(const char* in, char* out) {
-  CRijndael oRijndael;
-  oRijndael.MakeKey(reinterpret_cast<const char*>(s_aesKey), reinterpret_cast<const char*>(s_aesChain), 24, 24);
-  oRijndael.DecryptBlock(in, out);
-}
 
 // OFFSET: 0x0040C00E
 // FUNCTION: fn_00431

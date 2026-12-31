@@ -37,10 +37,7 @@ public:
   /* 0454 */ int t[MAX_BC];
 
   CRijndael();
-  // OFFSET: 0x0040C01B
-  // FUNCTION: fn_00432
-  virtual ~CRijndael() {
-  }
+  virtual ~CRijndael();
   void* ScalarDeletingDestructor(unsigned char flags);
 
   void MakeKey(char const* key, char const* chain, int keylength = DEFAULT_BLOCK_SIZE, int blockSize = DEFAULT_BLOCK_SIZE);
