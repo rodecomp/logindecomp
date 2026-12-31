@@ -4,6 +4,7 @@
 #include <sql.h>
 #include <sqlext.h>
 #include <string>
+#include <tuple>
 
 class NODBCSessionObject {
 public:
@@ -16,6 +17,11 @@ public:
   NODBCSessionObject(const std::string in_strName, const std::string in_strConnectionStr);
   virtual ~NODBCSessionObject();
 
+  // FOLDED: fn_00623
+  std::string GetName() const {
+    return m_strName;
+  }
+  std::tuple<bool, std::string, std::string, int> Connect();
   bool Create();
   void Disconnect();
   bool isConnect() const;

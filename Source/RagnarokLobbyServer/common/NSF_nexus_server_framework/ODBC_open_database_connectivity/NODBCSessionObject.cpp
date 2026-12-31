@@ -1,4 +1,5 @@
 #include "NODBCSessionObject.h"
+#include "RagnarokLobbyServer/common/NUtil.h"
 
 // OFFSET: 0x0042EFA3
 // FUNCTION: fn_01373
@@ -62,4 +63,37 @@ bool NODBCSessionObject::isConnect() const {
 // FUNCTION: fn_01380
 bool NODBCSessionObject::isOK() const {
   return m_bOK;
+}
+
+// OFFSET: 0x0042F0D3
+// FUNCTION: fn_01376
+std::tuple<bool, std::string, std::string, int> NODBCSessionObject::Connect() {
+  SQLRETURN ret = SQLAllocHandle(SQL_HANDLE_DBC, m_henv, &m_hdbc);
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    return std::tuple<bool, std::string, std::string, int>(false, "SQLAllocHandle",
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\"
+      "nsf(nexus server framework)\\odbc(open database connectivity)\\nodbcsessionobject.cpp", 63);
+  }
+
+  SQLCHAR connection[1024] = {};
+  _snprintf_s(reinterpret_cast<char*>(connection), sizeof(connection), _TRUNCATE, "%s", m_strConnectionStr.c_str());
+  SQLCHAR output[1024] = {};
+  ret = SQLDriverConnect(m_hdbc, nullptr, connection, SQL_NTS, output, sizeof(output), nullptr, SQL_DRIVER_NOPROMPT);
+  if (ret != SQL_SUCCESS && ret != SQL_SUCCESS_WITH_INFO) {
+    SQLCHAR state[64] = {};
+    SQLCHAR message[1024] = "unknown";
+    SQLINTEGER nativeError = 0;
+    SQLGetDiagRec(SQL_HANDLE_DBC, m_hdbc, 1, state, &nativeError, message, sizeof(message), nullptr);
+    if (m_hdbc != SQL_NULL_HDBC) {
+      SQLFreeHandle(SQL_HANDLE_DBC, m_hdbc);
+      m_hdbc = SQL_NULL_HDBC;
+    }
+    return std::tuple<bool, std::string, std::string, int>(false, GetFormatString("%s\n%s", GetName().c_str(), message),
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\"
+      "nsf(nexus server framework)\\odbc(open database connectivity)\\nodbcsessionobject.cpp", 88);
+  }
+
+  return std::tuple<bool, std::string, std::string, int>(true, "good",
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\"
+      "nsf(nexus server framework)\\odbc(open database connectivity)\\nodbcsessionobject.cpp", 91);
 }
