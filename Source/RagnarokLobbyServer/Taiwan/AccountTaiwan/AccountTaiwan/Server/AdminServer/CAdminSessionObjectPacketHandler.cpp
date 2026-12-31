@@ -1,4 +1,8 @@
+#include <cstdlib>
+#include <cstring>
 #include <string>
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NLinearPacketQueue.h"
+#include <timeapi.h>
 
 class NFileLog {
 public:
@@ -42,17 +46,20 @@ public:
 
 class NPacketHandler {
 public:
-  /* 0004 */ void* m_recvQueue;
+  /* 0004 */ NLinearPacketQueue* m_recvQueue;
 
   virtual unsigned int GetObjectId() = 0;
+  virtual int OnProcess() = 0;
   virtual void Slot5(int param1, int param2);
 };
 
 class CAdminSessionObjectPacketHandler : public NPacketHandler {
 public:
   /* 0008 */ CAdminSessionObject* field_0008;
+  /* 000C */ DWORD m_LastPacketTime;
 
   unsigned int GetObjectId() override;
+  int OnProcess() override;
 
   void ResetField8();
   void DispatchPacket(const unsigned short in_Header, const int in_PacketSize, const char* in_pPacket);
@@ -99,3 +106,27 @@ void CAdminSessionObjectPacketHandler::DispatchPacket(const unsigned short in_He
   }
 }
 
+// OFFSET: 0x0041353F
+// FUNCTION: fn_00721
+int CAdminSessionObjectPacketHandler::OnProcess() {
+  int dataSize = m_recvQueue->GetDataSize();
+  if (dataSize < 8) {
+    return 0;
+  }
+
+  char header[5] = {};
+  memcpy_s(header, sizeof(header), m_recvQueue->GetData(8), 4);
+  char size[5] = {};
+  memcpy_s(size, sizeof(size), m_recvQueue->GetData(8) + 4, 4);
+
+  int packetHeader = atol(header);
+  int packetSize = atol(size);
+  if (packetSize > dataSize) {
+    return 0;
+  }
+
+  DispatchPacket(static_cast<unsigned short>(packetHeader), packetSize, m_recvQueue->GetData(packetSize));
+  m_recvQueue->Remove(packetSize);
+  m_LastPacketTime = timeGetTime();
+  return 1;
+}
