@@ -68,7 +68,7 @@ struct PACKET_AC_ACCEPT_LOGIN3 {
 
 struct PACKET_CA_GOOGLE_OTP {
   /* 0000 */ short PacketType;
-  /* 0002 */ char otpCode[6];
+  /* 0002 */ unsigned char otpCode[6];
 };
 
 struct PACKET_CA_LOGIN {
