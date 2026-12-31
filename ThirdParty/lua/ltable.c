@@ -302,6 +302,46 @@ TValue *fn_01522(lua_State *L, Table *t, TString *key) {
   }
 }
 
+// INLINED
+static __forceinline Node *getfreepos(Table *t) {
+  while (t->lastfree-- > t->node) {
+    if (ttisnil(gkey(t->lastfree)))
+      return t->lastfree;
+  }
+  return NULL;
+}
+
+// OFFSET: 0x0043328A
+// FUNCTION: fn_01524
+TValue *newkey(lua_State *L, Table *t, const TValue *key) {
+  Node *mp = mainposition(t, key);
+  if (!ttisnil(gval(mp)) || mp == dummynode) {
+    Node *othern;
+    Node *n = getfreepos(t);
+    if (n == NULL) {
+      fn_01526(L, t, key);
+      return fn_01520(L, t, key);
+    }
+    othern = mainposition(t, key2tval(mp));
+    if (othern != mp) {
+      while (gnext(othern) != mp)
+        othern = gnext(othern);
+      gnext(othern) = n;
+      *n = *mp;
+      gnext(mp) = NULL;
+      setnilvalue(gval(mp));
+    } else {
+      gnext(n) = gnext(mp);
+      gnext(mp) = n;
+      mp = n;
+    }
+  }
+  gkey(mp)->value = key->value;
+  gkey(mp)->tt = key->tt;
+  luaC_barriert(L, t, key);
+  return gval(mp);
+}
+
 // OFFSET: 0x00432D21
 // FUNCTION: fn_01510
 static int findindex(lua_State *L, Table *t, TValue *key) {
