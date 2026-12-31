@@ -1,3 +1,4 @@
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/UserServer/CUserServer.h"
 #include "CLoginAsyncWork.h"
 
 // GLOBAL: gl_00047
@@ -49,4 +50,10 @@ void CLoginAsyncWork::Set(const unsigned int in_SessionID, const std::string in_
   m_ID = in_ID;
   m_Passwd = in_Passwd;
   m_Result = 2;
+}
+
+// OFFSET: 0x0040FD9F
+// FUNCTION: fn_00564
+void CLoginAsyncWork::OnResponse() {
+  CUserServer::GetObj()->OnLoginResponse(m_SessionID, m_Result, m_ID, m_AuthData, m_UserInfo);
 }
