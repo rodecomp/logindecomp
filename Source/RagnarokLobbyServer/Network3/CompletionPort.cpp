@@ -1,5 +1,9 @@
+#include <winsock2.h>
 #include <windows.h>
 #include <process.h>
+#include <errno.h>
+#include <new>
+#include "RagnarokLobbyServer/Network3/Network.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/CriticalSection.h"
 
@@ -14,7 +18,10 @@ public:
   CCompletionPort();
   virtual ~CCompletionPort();
 
+  bool Create(const int in_WorkerThreadNum);
   void Destroy();
+  void WorkerThread(void* in_pParam);
+  void* ScalarDeletingDestructor(unsigned char flags);
 };
 
 struct MemberThreadParam {
@@ -29,6 +36,28 @@ struct CompletionOverlapped {
   /* 0014 */ char unknown_0014[0x1009];
 };
 #pragma pack(pop)
+
+class CStream {
+public:
+  /* 0000 */ char unknown_0000[0x4];
+  /* 0004 */ bool m_bLog;
+  /* 0005 */ char unknown_0005[0x7];
+  /* 000C */ volatile LONG m_lRefCount;
+  /* 0010 */ unsigned long m_IP;
+  /* 0014 */ bool m_bActive;
+  /* 0018 */ DWORD m_dwCloseDelay;
+  /* 001C */ DWORD m_dwLastTime;
+  /* 0020 */ char unknown_0020[0x2084];
+  /* 20A4 */ CRITICAL_SECTION m_cs;
+
+  void Close(const char* file, int line, int closeDelay);
+  bool HandleIo(OVERLAPPED* overlapped, DWORD bytesTransferred);
+};
+
+class CNetworkAddress {
+public:
+  int fn_03227(const unsigned long in_IP, char* out_pBuffer);
+};
 
 unsigned int WINAPI MemberThreadProc(void* lpParam);
 
@@ -56,6 +85,17 @@ CCompletionPort::CCompletionPort() {
 CCompletionPort::~CCompletionPort() {
   this->Destroy();
 }
+
+// OFFSET: 0x00441857
+// FUNCTION: fn_02001
+void* CCompletionPort::ScalarDeletingDestructor(unsigned char flags) {
+  this->CCompletionPort::~CCompletionPort();
+  if (flags & 1) {
+    ::operator delete(this, sizeof(CCompletionPort));
+  }
+  return this;
+}
+
 
 // OFFSET: 0x004419E9
 // FUNCTION: fn_02003
@@ -94,3 +134,4 @@ unsigned int WINAPI MemberThreadProc(void* lpParam) {
   (param.pObj->*param.pFunc)(param.pParam);
   return 0;
 }
+
