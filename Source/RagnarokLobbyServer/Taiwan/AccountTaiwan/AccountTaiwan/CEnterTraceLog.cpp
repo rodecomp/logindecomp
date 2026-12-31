@@ -19,6 +19,16 @@ CEnterTraceLog::CEnterTraceLog() : NFileLog("logs", "EnterTrace", false) {
 CEnterTraceLog::~CEnterTraceLog() {
 }
 
+// OFFSET: 0x00408681
+// FUNCTION: fn_00303
+void* CEnterTraceLog::ScalarDeletingDestructor(unsigned char flags) {
+  this->CEnterTraceLog::~CEnterTraceLog();
+  if (flags & 1) {
+    ::operator delete(this, sizeof(CEnterTraceLog));
+  }
+  return this;
+}
+
 // OFFSET: 0x004086A6
 // FUNCTION: fn_00304
 bool CEnterTraceLog::CreateInstance() {
