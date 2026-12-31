@@ -6,14 +6,14 @@ namespace Json {
 // FUNCTION: fn_00111
 std::string codePointToUTF8(unsigned int cp) {
   std::string result;
-  if (cp < 0x80) {
+  if (cp <= 0x7f) {
     result.resize(1);
     result[0] = static_cast<char>(cp);
-  } else if (cp < 0x800) {
+  } else if (cp <= 0x7ff) {
     result.resize(2);
     result[1] = static_cast<char>(0x80 | (0x3f & cp));
     result[0] = static_cast<char>(0xc0 | (0x1f & (cp >> 6)));
-  } else if (cp < 0x10000) {
+  } else if (cp <= 0xffff) {
     result.resize(3);
     result[2] = static_cast<char>(0x80 | (0x3f & cp));
     result[1] = static_cast<char>(0x80 | (0x3f & (cp >> 6)));
