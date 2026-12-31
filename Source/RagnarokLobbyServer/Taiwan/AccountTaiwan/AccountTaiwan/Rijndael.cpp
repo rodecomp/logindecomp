@@ -359,6 +359,13 @@ const int CRijndael::sm_shifts[3][4][2] = {
 // GLOBAL: gl_00067
 char const* CRijndael::sm_szErrorMsg1 = "Object not Initialized";
 
+// OFFSET: 0x0040BFAF
+// FUNCTION: fn_00430
+void AESDecrypt(const char* in, char* out) {
+  CRijndael oRijndael;
+  oRijndael.MakeKey(reinterpret_cast<const char*>(s_aesKey), reinterpret_cast<const char*>(s_aesChain), 24, 24);
+  oRijndael.DecryptBlock(in, out);
+}
 
 // OFFSET: 0x0040C00E
 // FUNCTION: fn_00431
