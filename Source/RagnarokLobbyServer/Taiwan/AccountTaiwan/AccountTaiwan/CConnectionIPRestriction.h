@@ -23,4 +23,7 @@ public:
   bool isOK() const {
     return m_bOK;
   }
+
+  bool Insert(const std::string in_ID, const NIPAddr in_IP);
+  bool IsPermitted(const std::string in_ID, const NIPAddr in_IP);
 };
