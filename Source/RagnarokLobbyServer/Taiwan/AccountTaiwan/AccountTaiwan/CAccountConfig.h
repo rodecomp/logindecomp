@@ -52,6 +52,10 @@ public:
   std::string GetWUCSDBPasswd() const;
   std::string GetLoginDBPasswd() const;
   std::string GetGoogleOTPURL() const;
+  // INLINED
+  static CAccountConfig* GetObj() {
+    return m_cpSelf;
+  }
   void SetGoogleOTPURL(const std::string in_URL);
 };
 

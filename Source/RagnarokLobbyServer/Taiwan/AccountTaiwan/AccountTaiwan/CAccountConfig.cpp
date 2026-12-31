@@ -6,6 +6,7 @@
 #include "Server/AdminServer/CAdminServerConfig.h"
 #include "RagnarokLobbyServer/common/InfoScript.h"
 #include "RagnarokLobbyServer/common/NIPAddr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NLuaState.h"
 #include "RagnarokLobbyServer/common/NUtil.h"
 
 #include <windows.h>
@@ -13,8 +14,6 @@
 
 // GLOBAL: gl_00048
 CAccountConfig* CAccountConfig::m_cpSelf = nullptr;
-
-struct lua_State;
 
 int fn_01166(lua_State* L, int idx);
 int fn_01167(lua_State* L, int idx);
@@ -36,16 +35,6 @@ int fn_00215(lua_State* L);
 int fn_00216(lua_State* L);
 
 std::string fn_00190(const std::string& in_Left, const std::string& in_Right);
-
-class NLuaState {
-public:
-  /* 0000 */ void* m_vtable;
-  /* 0004 */ lua_State* m_pState;
-  /* 0008 */ bool m_bOK;
-
-  NLuaState();
-  ~NLuaState();
-};
 
 class NIPAddrRange {
 public:
@@ -332,7 +321,7 @@ int fn_00216(lua_State* L) {
     fn_01183(L, GetFormatString("argument 1st is must string"));
   } else {
     const char* pszURL = fn_01205(L, -1, nullptr);
-    CAccountConfig::m_cpSelf->SetGoogleOTPURL(pszURL);
+    CAccountConfig::GetObj()->SetGoogleOTPURL(pszURL);
     fn_01175(L, 1);
     fn_01183(L, "good");
   }
