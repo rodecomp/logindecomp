@@ -301,7 +301,7 @@ int findindex(lua_State *L, Table *t, TValue *key) {
   if (ttisnil(key))
     return -1;
   i = arrayindex(key);
-  if (1 <= i && i <= t->sizearray)
+  if (0 < i && i <= t->sizearray)
     return i - 1;
   else {
     Node *n = mainposition(t, key);
