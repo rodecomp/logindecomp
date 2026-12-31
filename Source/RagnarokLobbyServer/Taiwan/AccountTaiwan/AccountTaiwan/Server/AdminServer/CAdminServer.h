@@ -15,6 +15,8 @@ class CAdminServer : public CServer {
 public:
   static CAdminServer* m_cpSelf;
 
+  static bool CreateInstance();
+
   /* 0024 */ bool m_bOK;
   /* 0028 */ NMessageQueue m_MessageQueue;
   /* 0060 */ CAdminServerAcceptThread* m_cpAcceptThread;

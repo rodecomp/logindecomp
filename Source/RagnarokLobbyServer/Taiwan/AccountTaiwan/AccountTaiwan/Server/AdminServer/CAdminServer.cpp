@@ -1,5 +1,6 @@
 #include "CAdminServerAcceptThread.h"
 #include "CAdminServer.h"
+#include "CAdminServerConfig.h"
 #include "CAdminServerFileLog.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObjectPoolInter.h"
@@ -107,6 +108,29 @@ bool CAdminServer::Create(const NIPAddr in_IPAddr, const int in_Port, const int 
   if (!m_cpAcceptThread->isOK()) {
     delete m_cpAcceptThread;
     m_cpAcceptThread = nullptr;
+    return false;
+  }
+
+  return true;
+}
+
+// OFFSET: 0x004115EB
+// FUNCTION: fn_00619
+bool CAdminServer::CreateInstance() {
+  NIPAddr ip = CAdminServerConfig::m_cpSelf->GetIPAddr();
+  const int port = CAdminServerConfig::m_cpSelf->m_port;
+  if (m_cpSelf != nullptr) {
+    return false;
+  }
+
+  m_cpSelf = new (std::nothrow) CAdminServer(std::string("AdminServer", 11), ip, port, 2);
+  if (m_cpSelf == nullptr) {
+    return false;
+  }
+
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = nullptr;
     return false;
   }
 
