@@ -1,6 +1,8 @@
 #include "NMyMiniDumpUnhandledExceptionHandler.h"
 
 #include <dbghelp.h>
+#include <intrin.h>
+#include <io.h>
 #include <process.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -8,8 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <algorithm>
 #include <new>
 #include <string>
+#include <vector>
 
 typedef BOOL(WINAPI* MINIDUMPWRITEDUMP)(
   HANDLE hProcess,
@@ -298,6 +302,33 @@ unsigned int __stdcall NMyMiniDumpUnhandledExceptionHandler::MiniDumpWriteDumpTh
   return 1;
 }
 
+// OFFSET: 0x0041BAF5
+// FUNCTION: fn_00987
+void NMyMiniDumpUnhandledExceptionHandler::RemoveOldDumpFiles() {
+  char findPath[MAX_PATH] = "unknown.dmp";
+  _snprintf_s(findPath, sizeof(findPath), _TRUNCATE, "%s\\%s.*.dmp", m_MyPath, m_MyExeName);
+
+  std::vector<std::string> dumpFileList;
+  WIN32_FIND_DATAA findData = {0};
+  HANDLE hFind = FindFirstFileA(findPath, &findData);
+  if (hFind != INVALID_HANDLE_VALUE) {
+    do {
+      dumpFileList.push_back(findData.cFileName);
+    } while (FindNextFileA(hFind, &findData));
+    FindClose(hFind);
+  }
+
+  std::sort(dumpFileList.begin(), dumpFileList.end(), DumpFileSortComp());
+
+  for (int cnt = 1; cnt <= dumpFileList.size(); ++cnt) {
+    if (cnt > 2) {
+      char deletePath[MAX_PATH] = {0};
+      _snprintf_s(deletePath, sizeof(deletePath), _TRUNCATE, "%s\\%s", m_MyPath, dumpFileList[cnt - 1].c_str());
+      _unlink(deletePath);
+    }
+  }
+}
+
 // OFFSET: 0x0041BCB2
 // FUNCTION: fn_00988
 void NMyMiniDumpUnhandledExceptionHandler::DestroyInstance() {
@@ -305,6 +336,34 @@ void NMyMiniDumpUnhandledExceptionHandler::DestroyInstance() {
     delete m_cpSelf;
     m_cpSelf = nullptr;
   }
+}
+
+// OFFSET: 0x0041BCCA
+// FUNCTION: fn_00989
+void NMyMiniDumpUnhandledExceptionHandler::GetExceptionPointers(DWORD in_dwExceptionCode, EXCEPTION_POINTERS** out_ppExceptionPointers) {
+  EXCEPTION_RECORD ExceptionRecord;
+  CONTEXT ContextRecord;
+  memset(&ExceptionRecord, 0, sizeof(EXCEPTION_RECORD));
+  memset(&ContextRecord, 0, sizeof(CONTEXT));
+
+  RtlCaptureContext(&ContextRecord);
+  ContextRecord.ContextFlags = CONTEXT_CONTROL;
+  ContextRecord.Eip = reinterpret_cast<DWORD>(_ReturnAddress());
+  ContextRecord.Esp = reinterpret_cast<DWORD>(_AddressOfReturnAddress());
+  ContextRecord.Ebp = *(reinterpret_cast<DWORD*>(_AddressOfReturnAddress()) - 1);
+
+  SecureZeroMemory(&ExceptionRecord, sizeof(EXCEPTION_RECORD));
+  ExceptionRecord.ExceptionCode = in_dwExceptionCode;
+  ExceptionRecord.ExceptionAddress = _ReturnAddress();
+
+  PEXCEPTION_RECORD pExceptionRecord = new EXCEPTION_RECORD;
+  memcpy_s(pExceptionRecord, sizeof(EXCEPTION_RECORD), &ExceptionRecord, sizeof(EXCEPTION_RECORD));
+  PCONTEXT pContextRecord = new CONTEXT;
+  memcpy_s(pContextRecord, sizeof(CONTEXT), &ContextRecord, sizeof(CONTEXT));
+
+  *out_ppExceptionPointers = new EXCEPTION_POINTERS;
+  (*out_ppExceptionPointers)->ExceptionRecord = pExceptionRecord;
+  (*out_ppExceptionPointers)->ContextRecord = pContextRecord;
 }
 
 // OFFSET: 0x0041CB55
