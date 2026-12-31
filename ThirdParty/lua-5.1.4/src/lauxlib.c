@@ -93,6 +93,48 @@ void* l_alloc(void* ud, void* ptr, size_t osize, size_t nsize) {
   return realloc(ptr, nsize);
 }
 
+extern char* fn_01246(luaL_Buffer* B);
+extern const char* fn_01205(lua_State* L, int idx, size_t* len);
+extern int fn_01215(luaL_Buffer* B);
+extern void fn_01214(luaL_Buffer* B);
+extern int fn_01234(lua_State* L, const char* fmt, ...);
+extern int fn_01438(lua_State* L, const char* what, lua_Debug* ar);
+
+// OFFSET: 0x00422715
+// FUNCTION: fn_01220
+LUALIB_API void luaL_addlstring(luaL_Buffer* B, const char* s, size_t l) {
+  while (l--) {
+    ((void)((B->p < (B->buffer + LUAL_BUFFERSIZE)) || fn_01246(B)),
+     (*B->p++ = *s++));
+  }
+}
+
+// OFFSET: 0x00422756
+// FUNCTION: fn_01221
+LUALIB_API void luaL_addstring(luaL_Buffer* B, const char* s) {
+  luaL_addlstring(B, s, strlen(s));
+}
+
+// OFFSET: 0x00422772
+// FUNCTION: fn_01222
+LUALIB_API void luaL_addvalue(luaL_Buffer* B) {
+  size_t vl;
+  lua_State* L = B->L;
+  const char* s = fn_01205(L, -1, &vl);
+  if (vl <= (size_t)((B->buffer + LUAL_BUFFERSIZE) - B->p)) {
+    memcpy(B->p, s, vl);
+    B->p += vl;
+    lua_settop(L, -2);
+  } else {
+    if (fn_01215(B)) {
+      lua_insert(L, -2);
+    }
+    B->lvl++;
+    fn_01214(B);
+  }
+}
+
+
 // OFFSET: 0x0042287F
 // FUNCTION: fn_01224
 LUALIB_API void luaL_buffinit(lua_State* L, luaL_Buffer* B) {
