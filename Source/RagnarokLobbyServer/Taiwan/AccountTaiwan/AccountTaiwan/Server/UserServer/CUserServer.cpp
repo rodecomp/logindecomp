@@ -274,18 +274,22 @@ void CUserServer::fn_00857(const SOCKET in_Socket, const unsigned long in_IP) {
   cpStream->Init(&cpSession->m_packetHandler, &s_userServerStreamOperationPacketLength);
   cpSession->fn_00888(cpStream, in_IP);
   auto ins = m_SessionObjectContainer.insert(std::pair<const __int64, CUserSessionObject*>(static_cast<__int64>(cpSession->m_SessionID), cpSession));
-  if (ins.second) {
-    if (!cpStream->fn_01338(in_Socket)) {
-      m_SessionObjectContainer.erase(ins.first);
-    } else {
-      cpSession->m_ExpireTime = timeGetTime() + 60000;
-      return;
-    }
+  if (!ins.second) {
+    closesocket(in_Socket);
+    NStreamObjectMgr::m_cpSelf->Free(cpStream);
+    m_cpSessionObjectMgr->Put(cpSession);
+    return;
   }
 
-  closesocket(in_Socket);
-  NStreamObjectMgr::m_cpSelf->Free(cpStream);
-  m_cpSessionObjectMgr->Put(cpSession);
+  if (!cpStream->fn_01338(in_Socket)) {
+    m_SessionObjectContainer.erase(ins.first);
+    closesocket(in_Socket);
+    NStreamObjectMgr::m_cpSelf->Free(cpStream);
+    m_cpSessionObjectMgr->Put(cpSession);
+    return;
+  }
+
+  cpSession->m_ExpireTime = timeGetTime() + 60000;
 }
 
 // OFFSET: 0x0041664A
