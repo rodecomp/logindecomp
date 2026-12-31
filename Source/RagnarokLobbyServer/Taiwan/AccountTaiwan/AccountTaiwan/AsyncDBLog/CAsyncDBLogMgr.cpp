@@ -141,10 +141,8 @@ struct StringVector : StringAlloc {
 // FUNCTION: fn_00072
 void StringVector::Tidy() {
   if (this->first != nullptr) {
-    for (std::string* p = this->first; p != this->last; ++p) {
-      p->_Tidy_deallocate();
-    }
     std::allocator<std::string> al;
+    std::_Destroy_range(this->first, this->last, al);
     al.deallocate(this->first, static_cast<unsigned int>(this->end_cap - this->first));
     this->first = nullptr;
     this->last = nullptr;
@@ -357,13 +355,13 @@ void Tree::Tidy() {
 // OFFSET: 0x00401E5F
 // FUNCTION: fn_00069
 void Tree::EraseSubtree(TreeNode* rootnode) {
-  for (TreeNode* pnode = rootnode; !pnode->isnil; rootnode = pnode) {
-    this->EraseSubtree(pnode->right);
-    pnode = pnode->left;
+  while (!rootnode->isnil) {
+    this->EraseSubtree(rootnode->right);
+    TreeNode* pnode = rootnode->left;
     rootnode->value.~TreeValue();
     rootnode->key.~TreeKey();
-    unsigned int node_size = 0x28;
-    std::_Deallocate<8>(rootnode, node_size);
+    std::_Deallocate<8>(rootnode, 0x28);
+    rootnode = pnode;
   }
 }
 
