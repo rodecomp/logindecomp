@@ -21,6 +21,7 @@ public:
 
   static CUserServer* m_cpSelf;
 
+  static bool CreateInstance();
   static void DestroyInstance();
   // INLINED
   static CUserServer* GetObj() {

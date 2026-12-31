@@ -1,6 +1,8 @@
 #include "CUserServer.h"
 #include "CUserServerAcceptThread.h"
 #include "CUserServerPacketLengthMgr.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountConfig.h"
+#include "RagnarokLobbyServer/common/CServerInfoList.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObjectPoolInter.h"
@@ -135,6 +137,30 @@ bool CUserServer::Create(const NIPAddr in_IPAddr, const int in_Port, const int i
     return false;
   }
 
+  return true;
+}
+
+// OFFSET: 0x004162D3
+// FUNCTION: fn_00850
+bool CUserServer::CreateInstance() {
+  SSERVERINFO info;
+  SecureZeroMemory(&info, sizeof(info));
+  CServerInfoList::m_cpSelf->GetServerInfo(&info, CAccountConfig::m_cpSelf->m_nSID);
+  NIPAddr ip(info.m_dwIP);
+
+  if (m_cpSelf != nullptr) {
+    return false;
+  }
+
+  m_cpSelf = new (std::nothrow) CUserServer(std::string("UserServer", 10), ip, info.m_nPort, 100);
+  if (m_cpSelf == nullptr) {
+    return false;
+  }
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = nullptr;
+    return false;
+  }
   return true;
 }
 
