@@ -399,7 +399,9 @@ LUALIB_API const char* luaL_gsub(lua_State* L, const char* s, const char* p, con
   const char* wild;
   size_t l = strlen(p);
   luaL_Buffer b;
-  luaL_buffinit(L, &b);
+  b.lvl = 0;
+  b.L = L;
+  b.p = b.buffer;
   while ((wild = strstr(s, p)) != NULL) {
     luaL_addlstring(&b, s, wild - s);
     luaL_addstring(&b, r);
