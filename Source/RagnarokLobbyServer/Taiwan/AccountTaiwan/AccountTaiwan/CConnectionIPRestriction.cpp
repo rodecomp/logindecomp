@@ -154,3 +154,113 @@ bool CConnectionIPRestriction::IsPermitted(const std::string in_ID, const NIPAdd
   std::vector<NIPAddr>::iterator end = iter->second.end();
   return std::find(begin, end, in_IP) != end;
 }
+
+struct IPRestrictionNode {
+  /* 0000 */ IPRestrictionNode* left;
+  /* 0004 */ IPRestrictionNode* parent;
+  /* 0008 */ IPRestrictionNode* right;
+  /* 000C */ unsigned char color;
+  /* 000D */ unsigned char isnil;
+  /* 000E */ unsigned short padding;
+  /* 0010 */ IPRestrictionMapValue value;
+};
+
+struct IPRestrictionIterator {
+  IPRestrictionNode* ptr;
+  IPRestrictionIterator& fn_00238();
+};
+
+struct IPRestrictionVectorOps {
+  /* 0000 */ NIPAddr* first;
+  /* 0004 */ NIPAddr* last;
+  /* 0008 */ NIPAddr* end;
+
+  IPRestrictionVectorOps(IPRestrictionVectorOps&& right);
+  bool Buy(unsigned int count);
+  void Tidy();
+  static NIPAddr* __stdcall fn_00210(unsigned int count);
+  __declspec(noreturn) static void fn_00071();
+};
+
+struct IPRestrictionTreeOps {
+  /* 0000 */ IPRestrictionNode* head;
+  /* 0004 */ unsigned int size;
+
+  void EraseSubtree(IPRestrictionNode* rootnode);
+  void EraseRange(IPRestrictionIterator* out, IPRestrictionIterator first, IPRestrictionIterator last);
+  void EraseNode(IPRestrictionIterator* out, IPRestrictionIterator where);
+  void Find(IPRestrictionIterator* out, const std::string& key);
+  void FreeNode(IPRestrictionNode* node);
+  void Deallocate(IPRestrictionNode* node);
+  void Deallocate(IPRestrictionNode* node, unsigned int count);
+  void fn_00294();
+  IPRestrictionNode* fn_00252(IPRestrictionIterator where);
+  IPRestrictionNode* fn_00267(const std::string& key);
+};
+
+// OFFSET: 0x00407EE3
+// FUNCTION: fn_00274
+IPRestrictionVectorOps::IPRestrictionVectorOps(IPRestrictionVectorOps&& right) {
+  first = nullptr;
+  last = nullptr;
+  end = nullptr;
+  first = right.first;
+  last = right.last;
+  end = right.end;
+  right.first = nullptr;
+  right.last = nullptr;
+  right.end = nullptr;
+}
+
+// OFFSET: 0x004082AF
+// FUNCTION: fn_00287
+bool IPRestrictionVectorOps::Buy(unsigned int count) {
+  first = nullptr;
+  last = nullptr;
+  end = nullptr;
+  if (count == 0) {
+    return false;
+  }
+  if (count > 0x1fffffff) {
+    fn_00071();
+  }
+  first = fn_00210(count);
+  last = first;
+  end = first + count;
+  return true;
+}
+
+
+
+// OFFSET: 0x004083F0
+// FUNCTION: fn_00292
+void IPRestrictionTreeOps::Deallocate(IPRestrictionNode* node) {
+  std::allocator<IPRestrictionNode> alloc;
+  alloc.deallocate(node, 1);
+}
+
+
+// OFFSET: 0x004084C6
+// FUNCTION: fn_00296
+void IPRestrictionTreeOps::Deallocate(IPRestrictionNode* node, unsigned int count) {
+  std::_Deallocate<8>(node, count * 0x34);
+}
+
+// OFFSET: 0x004084DC
+// FUNCTION: fn_00297
+void IPRestrictionTreeOps::EraseRange(IPRestrictionIterator* out, IPRestrictionIterator first, IPRestrictionIterator last) {
+  if (first.ptr == head->left && last.ptr == head) {
+    fn_00294();
+    *out = IPRestrictionIterator{head->left};
+  } else {
+    while (first.ptr != last.ptr) {
+      IPRestrictionIterator old = first;
+      first.fn_00238();
+      IPRestrictionIterator erased;
+      EraseNode(&erased, old);
+    }
+    *out = first;
+  }
+}
+
+
