@@ -318,6 +318,15 @@ void enterlevel(LexState* ls) {
   if (++ls->L->nCcalls > LUAI_MAXCCALLS) fn_01864(ls, "chunk has too many syntax levels", 0);
 }
 
+// OFFSET: 0x0043E6B9
+// FUNCTION: fn_01897
+void errorlimit(FuncState* fs, int limit, const char* what) {
+  const char* msg;
+  int line = fs->f->linedefined;
+  if (line == 0) msg = fn_01395(fs->L, "main function has more than %d %s", limit, what);
+  else msg = fn_01395(fs->L, "function at line %d has more than %d %s", line, limit, what);
+  fn_01864(fs->ls, msg, 0);
+}
 
 // OFFSET: 0x0043DDAB
 // FUNCTION: fn_01877
@@ -463,6 +472,34 @@ void singlevar(LexState* ls, expdesc* v) {
   if (singlevaraux(fs, name, v, 1) == VGLOBAL) v->u.s.info = luaK_stringK(fs, name);
 }
 
+// OFFSET: 0x0043F242
+// FUNCTION: fn_01917
+void open_func(LexState* ls, FuncState* fs) {
+  lua_State* L = ls->L;
+  Proto* f = fn_01476(L);
+  fs->f = f;
+  fs->prev = ls->fs;
+  fs->ls = ls;
+  fs->L = L;
+  ls->fs = fs;
+  fs->pc = 0;
+  fs->lasttarget = -1;
+  fs->jpc = NO_JUMP;
+  fs->freereg = 0;
+  fs->nk = 0;
+  fs->np = 0;
+  fs->nlocvars = 0;
+  fs->nactvar = 0;
+  fs->bl = NULL;
+  f->source = ls->source;
+  f->maxstacksize = 2;
+  fs->h = fn_01517(L, 0, 0);
+  sethvalue(L, L->top, fs->h);
+  incr_top(L);
+  L->top->value.gc = cast(GCObject*, f);
+  L->top->tt = LUA_TPROTO;
+  incr_top(L);
+}
 
 // OFFSET: 0x0043E25D
 // FUNCTION: fn_01890
@@ -913,6 +950,29 @@ void funcstat(LexState* ls, int line) {
   luaK_fixline(ls->fs, line);
 }
 
+// OFFSET: 0x0043F7E0
+// FUNCTION: fn_01925
+void retstat(LexState* ls) {
+  FuncState* fs = ls->fs;
+  expdesc e;
+  int first, nret;
+  fn_01867(ls);
+  if (block_follow(ls->t.token) || ls->t.token == ';') first = nret = 0;
+  else {
+    nret = explist1(ls, &e);
+    if (hasmultret(e.k)) {
+      luaK_setreturns(fs, &e, LUA_MULTRET);
+      if (e.k == VCALL && nret == 1) SET_OPCODE(getcode(fs, &e), OP_TAILCALL);
+      first = fs->nactvar;
+      nret = LUA_MULTRET;
+    } else if (nret == 1) first = luaK_exp2anyreg(fs, &e);
+    else {
+      luaK_exp2nextreg(fs, &e);
+      first = fs->nactvar;
+    }
+  }
+  luaK_ret(fs, first, nret);
+}
 
 // OFFSET: 0x0043E41C
 // FUNCTION: fn_01892
