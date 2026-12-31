@@ -82,7 +82,7 @@ static lCUserInfo GetUserInfo(unsigned int in_AID) {
       CCriticalErrorLog::m_cpSelf->WriteFmt(
           "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\"
           "asyncwork\\work\\cloginasyncwork.cpp",
-          0xA1, "%s", session.fn_01325().c_str());
+          0xA1, "%s", session.GetErrorString().c_str());
       session.Disconnect();
     }
     return lCUserInfo(false, data);
@@ -99,7 +99,7 @@ static lCUserInfo GetUserInfo(unsigned int in_AID) {
       CCriticalErrorLog::m_cpSelf->WriteFmt(
           "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\"
           "asyncwork\\work\\cloginasyncwork.cpp",
-          0xB3, "%s", session.fn_01325().c_str());
+          0xB3, "%s", session.GetErrorString().c_str());
       session.Disconnect();
     }
     return lCUserInfo(false, data);
