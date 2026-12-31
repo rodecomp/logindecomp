@@ -105,12 +105,6 @@ inline CAsyncWorkMgr* GetAsyncWorkMgr() {
 
 }
 
-// OFFSET: 0x004116EF
-// FUNCTION: fn_00621
-NIPAddr CUserSessionObject::GetIPAddr() {
-  return m_IPAddr;
-}
-
 // OFFSET: 0x00417BAC
 // FUNCTION: fn_00908
 CUserSessionObjectPacketHandler::CUserSessionObjectPacketHandler() : m_session(nullptr) {

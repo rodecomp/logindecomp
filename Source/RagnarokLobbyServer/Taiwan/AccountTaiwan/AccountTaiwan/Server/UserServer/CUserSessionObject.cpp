@@ -155,7 +155,11 @@ public:
   void OnGoogleOTPResponse(const bool in_bSuccess, const std::string in_ResultMsg);
   void OnLoginResponse(const int in_Result, const std::string in_ID, const CLoginAsyncWork::lCAuthData& in_AuthData, const void* in_pUserInfo);
   void fn_00898();
-  NIPAddr GetIPAddr();
+  // OFFSET: 0x004116EF
+  // FUNCTION: fn_00621
+  NIPAddr GetIPAddr() {
+    return m_IPAddr;
+  }
   bool Send(const char* in_pBuf, const int in_Len);
   void SetEmail(const std::string in_Email);
   void SetID(const std::string in_ID);
@@ -412,7 +416,7 @@ void CUserSessionObject::fn_00898() {
   data.m_nSex = 1;
   data.m_nSID = -1;
   data.m_nTotalUsingTime = m_Sex;
-  data.m_dwIP = NIPAddr(m_IPAddr);
+  data.m_dwIP = GetIPAddr();
   data.m_bIsConnected = 0;
   _snprintf_s(data.m_szID, sizeof(data.m_szID), _TRUNCATE, "%s", GetID().c_str());
   _snprintf_s(data.m_szEmail, sizeof(data.m_szEmail), _TRUNCATE, "%s", GetEmail().c_str());
