@@ -1,4 +1,13 @@
 #include "CServerInfoList.h"
+#include "NIPAddr.h"
+#include "NUtil.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountServerMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionHandler.h"
+
+#include <cstdio>
+#include <cstring>
+#include <new>
+#include <windows.h>
 
 // GLOBAL: gl_00161
 CServerInfoList* CServerInfoList::m_cpSelf = nullptr;
@@ -11,6 +20,15 @@ void CServerInfoList::DestroyInstance() {
     m_cpSelf = nullptr;
   }
 }
+
+
+
+// OFFSET: 0x00423FCA
+// FUNCTION: fn_01296
+CServerInfoList::~CServerInfoList() {
+}
+
+
 
 // OFFSET: 0x00424179
 // FUNCTION: fn_01300
@@ -51,3 +69,4 @@ int CServerInfoList::GetServerInfo(SSERVERINFO* out_pServerInfo, int in_nSID) {
   }
   return 0;
 }
+
