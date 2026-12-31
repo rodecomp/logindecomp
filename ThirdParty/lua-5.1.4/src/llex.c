@@ -122,6 +122,11 @@ void fn_01864(LexState* ls, const char* msg, int token) {
   luaD_throw(ls->L, LUA_ERRSYNTAX);
 }
 
+// OFFSET: 0x0043D706
+// FUNCTION: fn_01869
+void fn_01869(LexState* ls, const char* msg) {
+  fn_01864(ls, msg, ls->t.token);
+}
 
 // OFFSET: 0x0043D5FE
 // FUNCTION: fn_01866
@@ -286,6 +291,62 @@ endloop:
   }
 }
 
+// OFFSET: 0x0043DA00
+// FUNCTION: fn_01873
+void read_string(LexState* ls, int del, SemInfo* seminfo) {
+  save_and_next(ls);
+  while (ls->current != del) {
+    switch (ls->current) {
+      case EOZ:
+        fn_01864(ls, "unfinished string", TK_EOS);
+        continue;
+      case '\n':
+      case '\r':
+        fn_01864(ls, "unfinished string", TK_STRING);
+        continue;
+      case '\\': {
+        int c;
+        next(ls);
+        switch (ls->current) {
+          case 'a': c = '\a'; break;
+          case 'b': c = '\b'; break;
+          case 'f': c = '\f'; break;
+          case 'n': c = '\n'; break;
+          case 'r': c = '\r'; break;
+          case 't': c = '\t'; break;
+          case 'v': c = '\v'; break;
+          case '\n':
+          case '\r': save(ls, '\n'); inclinenumber(ls); continue;
+          case EOZ: continue;
+          default: {
+            if (!isdigit(ls->current)) {
+              save_and_next(ls);
+            } else {
+              int i = 0;
+              c = 0;
+              do {
+                c = 10 * c + (ls->current - '0');
+                next(ls);
+              } while (++i < 3 && isdigit(ls->current));
+              if (c > UCHAR_MAX) {
+                fn_01864(ls, "escape sequence too large", TK_STRING);
+              }
+              save(ls, c);
+            }
+            continue;
+          }
+        }
+        save(ls, c);
+        next(ls);
+        continue;
+      }
+      default:
+        save_and_next(ls);
+    }
+  }
+  save_and_next(ls);
+  seminfo->ts = fn_01866(ls, luaZ_buffer(ls->buff) + 1, luaZ_bufflen(ls->buff) - 2);
+}
 
 // OFFSET: 0x0043D037
 // FUNCTION: fn_01862
