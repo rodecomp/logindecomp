@@ -115,6 +115,7 @@
   "ThirdParty/lua-5.1.4/src/ldebug.c": 0,
   "ThirdParty/lua-5.1.4/src/liolib.c": 0,
   "ThirdParty/lua-5.1.4/src/llex.c": 0,
+  "ThirdParty/lua-5.1.4/src/lmathlib.c": 0,
   "ThirdParty/lua-5.1.4/src/lobject.c": 0,
   "ThirdParty/lua-5.1.4/src/loslib.c": 0,
   "ThirdParty/lua-5.1.4/src/lparser.c": 0,
