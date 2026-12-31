@@ -40,6 +40,49 @@ const char* NIPAddrcnv(const NIPAddr in_IPAddr) {
   return buffer;
 }
 
+typedef std::_Tree_node<std::pair<const int, char[16]>, void*> IpTreeNode;
+
+struct IpTreeBase {
+  /* 0000 */ IpTreeNode* head;
+  /* 0004 */ unsigned int size;
+
+  // INLINED
+  inline ~IpTreeBase() {
+    std::allocator<IpTreeNode> alloc;
+    alloc.deallocate(head, 1);
+  }
+};
+
+struct IpNode {
+  /* 0000 */ IpNode* left;
+  /* 0004 */ IpNode* parent;
+  /* 0008 */ IpNode* right;
+  /* 000C */ char color;
+  /* 000D */ char isnil;
+  /* 0010 */ int key;
+  /* 0014 */ char value[16];
+};
+
+struct IpTree : IpTreeBase {
+  ~IpTree();
+  void Erase(IpNode* node);
+};
+
+struct IpMap : IpTree {
+  ~IpMap();
+};
+
+// OFFSET: 0x00420EE0
+// FUNCTION: fn_01131
+IpTree::~IpTree() {
+  IpNode* headNode = reinterpret_cast<IpNode*>(head);
+  Erase(headNode->parent);
+  headNode->parent = headNode;
+  headNode->left = headNode;
+  headNode->right = headNode;
+  size = 0;
+}
+
 // OFFSET: 0x0042106F
 // FUNCTION: fn_01134
 void NIPAddr::SetIPAddr(const std::string in_IP) {
