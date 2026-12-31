@@ -2,7 +2,17 @@
 
 #include <string>
 
-struct CResult;
+struct CResultSource {
+  /* 0000 */ bool m_bOK;
+  /* 0004 */ const char* m_pszMessage;
+};
+
+struct CResult {
+  /* 0000 */ bool m_bOK;
+  /* 0004 */ std::string m_strMessage;
+
+  CResult(const CResultSource& in_Source);
+};
 
 class CAccountConfig {
 public:

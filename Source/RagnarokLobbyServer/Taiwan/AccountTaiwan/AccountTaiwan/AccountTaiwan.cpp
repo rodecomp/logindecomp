@@ -5,11 +5,18 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <utility>
+#include "AccountTaiwan.h"
 #include "CAccountConfig.h"
 #include "CAccountDB.h"
 #include "CAccountServerMgr.h"
+#include "CButton.h"
 #include "CEnterTraceLog.h"
+#include "CPermistionIP.h"
+#include "Server/AdminServer/CAdminServer.h"
 #include "Server/AdminServer/CAdminServerConfig.h"
+#include "Server/CharacterServer/CCharacterServer.h"
+#include "Server/UserServer/CUserServer.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/Exception.h"
 #include "RagnarokLobbyServer/common/NMyMiniDumpUnhandledExceptionHandler.h"
@@ -17,6 +24,35 @@
 #include "RagnarokLobbyServer/common/ServerIdentity.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionMgr.h"
+
+enum {
+  BUTTON_ENTER_TRACE_LOG = 22,
+  BUTTON_PERMISSION_IP = 23,
+};
+
+// GLOBAL: gl_00004
+HWND g_hWnd;
+
+// GLOBAL: gl_00201
+char g_szModuleFileName[MAX_PATH];
+
+// GLOBAL: gl_00207
+CButton g_EnterTraceLogButton(BUTTON_ENTER_TRACE_LOG, "EnterTrace Log");
+
+// GLOBAL: gl_00208
+CButton g_PermissionIPButton(BUTTON_PERMISSION_IP, "PermissionIP");
+
+// GLOBAL: gl_00202
+CInfoScript g_AccountConfigInfo;
+
+// GLOBAL: gl_00209
+PAINTSTRUCT g_PaintStruct;
+
+// GLOBAL: gl_00211
+int g_nLastOutputLineCnt = -1;
+
+std::string fn_00179(const char* filePath);
+BOOL fn_00180(HINSTANCE in_hInstance, int in_nCmdShow);
 
 // OFFSET: 0x00404ECF
 // FUNCTION: fn_00177
@@ -177,4 +213,197 @@ void WriteODBCLog(const char* source, int line, const char* format, ...) {
   _vsnprintf_s(message, sizeof(message), _TRUNCATE, format, args);
   va_end(args);
   CCriticalErrorLog::GetObj()->WriteFmt(source, line, "%s", message);
+}
+
+// OFFSET: 0x00405332
+// FUNCTION: fn_00185
+std::pair<bool, std::string> CreateInstances() {
+  InitNetwork();
+  if (!NMyMiniDumpUnhandledExceptionHandler::CreateInstance(nullptr)) {
+    return std::make_pair(false, "NMyMiniDumpUnhandledExceptionHandler::CreateInstance()");
+  }
+
+  if (!NOutputTextMgr::CreateInstance()) {
+    return std::make_pair(false, "NOutputTextMgr::CreateInstance()");
+  }
+
+  if (!NMessageMgr::CreateInstance()) {
+    return std::make_pair(false, "NMessageMgr::CreateInstance()");
+  }
+
+  if (!CAccountServerMgr::CreateInstance()) {
+    return std::make_pair(false, "CAccountServerMgr::CreateInstance()");
+  }
+
+  if (!CCriticalErrorLog::CreateInstance()) {
+    return std::make_pair(false, "CCriticalErrorLog::CreateInstance()");
+  }
+
+  CCriticalErrorLog::GetObj()->m_bOutput = true;
+  if (!CEnterTraceLog::CreateInstance()) {
+    return std::make_pair(false, "CEnterTraceLog::CreateInstance()");
+  }
+
+  LogServerIdentity();
+  if (!CAdminServerConfig::CreateInstance()) {
+    return std::make_pair(false, "CAdminServerConfig::CreateInstance()");
+  }
+
+  if (!CAccountConfig::CreateInstance()) {
+    return std::make_pair(false, "CAccountConfig::CreateInstance()");
+  }
+
+  g_AccountConfigInfo.Open("account.config.txt");
+  CResult ret = CAccountConfig::m_cpSelf->LoadDBPasswords();
+  if (!ret.m_bOK) {
+    return std::make_pair(false, std::string("fail AccountConfig", 18) + ret.m_strMessage);
+  }
+
+  if (!NODBCSessionMgr::CreateInstance(WriteODBCLog)) {
+    return std::make_pair(false, "NODBCSessionMgr::CreateInstance()");
+  }
+
+  if (!NODBCSessionMgr::m_cpSelf->Start()) {
+    return std::make_pair(false, "InstanceNODBCSessionMgr()->Start()");
+  }
+
+  if (!CAccountDB::CreateInstance()) {
+    return std::make_pair(false, "CAccountDB::CreateInstance()");
+  }
+
+  memset(g_szModuleFileName, 0, sizeof(g_szModuleFileName));
+  GetModuleFileNameA(nullptr, g_szModuleFileName, sizeof(g_szModuleFileName) - 1);
+  return std::make_pair(true, "good");
+}
+
+// OFFSET: 0x0040559C
+// FUNCTION: fn_00186
+LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
+  switch (message) {
+  case WM_CREATE: {
+    const CREATESTRUCTA* pCreate = reinterpret_cast<const CREATESTRUCTA*>(lParam);
+    int cxChar = LOWORD(GetDialogBaseUnits());
+    int cyChar = HIWORD(GetDialogBaseUnits());
+    g_EnterTraceLogButton.OnCreate(hWnd, pCreate->hInstance, cxChar + 450, cyChar + 40, 120, 21, g_EnterTraceLogButton.m_strName.c_str());
+    g_PermissionIPButton.OnCreate(hWnd, pCreate->hInstance, cxChar + 450, cyChar + 62, 120, 21, g_PermissionIPButton.m_strName.c_str());
+    break;
+  }
+  case WM_DESTROY:
+    Sleep(0);
+    break;
+  case WM_PAINT: {
+    BeginPaint(hWnd, &g_PaintStruct);
+    RECT rect;
+    GetClientRect(hWnd, &rect);
+    FillRect(g_PaintStruct.hdc, &rect, static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH)));
+
+    char text[MAX_PATH];
+    memset(text, 0, sizeof(text));
+    if (CAccountConfig::m_cpSelf != nullptr) {
+      _snprintf_s(text, sizeof(text), _TRUNCATE, "%s  SID(%d)", fn_00179(CAccountConfig::m_cpSelf->m_szModuleFileName).c_str(),
+                  CAccountConfig::m_cpSelf->m_nSID);
+      TextOutA(g_PaintStruct.hdc, 5, 5, text, strlen(text));
+    }
+
+    bool bPermissionIP = false;
+    if (CPermistionIP::m_cpSelf != nullptr) {
+      bPermissionIP = CPermistionIP::m_cpSelf->m_bEnable;
+    }
+    _snprintf_s(text, sizeof(text), _TRUNCATE, "%s", bPermissionIP ? "yes" : "no");
+    TextOutA(g_PaintStruct.hdc, g_PermissionIPButton.m_nX + g_PermissionIPButton.m_nWidth + 5, g_PermissionIPButton.m_nY, text, strlen(text));
+
+    bool bEnterTraceLog = CEnterTraceLog::m_cpSelf != nullptr ? CEnterTraceLog::m_cpSelf->m_bOutput : false;
+    _snprintf_s(text, sizeof(text), _TRUNCATE, "%s", bEnterTraceLog ? "yes" : "no");
+    TextOutA(g_PaintStruct.hdc, g_EnterTraceLogButton.m_nX + g_EnterTraceLogButton.m_nWidth + 5, g_EnterTraceLogButton.m_nY, text, strlen(text));
+
+    if (NOutputTextMgr::m_cpSelf != nullptr) {
+      g_nLastOutputLineCnt = NOutputTextMgr::m_cpSelf->GetMaxLineCnt();
+      int nLine = 0;
+      for (int nY = 300; nY > 60; nY -= 16, ++nLine) {
+        std::string note = NOutputTextMgr::m_cpSelf->GetNote(g_nLastOutputLineCnt - nLine);
+        if (note.empty()) {
+          break;
+        }
+        TextOutA(g_PaintStruct.hdc, 10, nY, note.c_str(), note.length());
+      }
+    }
+
+    int nAdminCnt = 0;
+    if (CAdminServer::m_cpSelf != nullptr) {
+      nAdminCnt = CAdminServer::m_cpSelf->m_SessionCount;
+    }
+    int nCharacterCnt = 0;
+    if (CCharacterServer::m_cpSelf != nullptr) {
+      nCharacterCnt = CCharacterServer::m_cpSelf->m_SessionCount;
+    }
+    int nUserCnt = 0;
+    if (CUserServer::m_cpSelf != nullptr) {
+      nUserCnt = CUserServer::m_cpSelf->m_SessionCount;
+    }
+    _snprintf_s(text, sizeof(text), _TRUNCATE, "User: %d HSVR: %d Admin: %d", nUserCnt, nCharacterCnt, nAdminCnt);
+    TextOutA(g_PaintStruct.hdc, 10, 332, text, strlen(text));
+    EndPaint(hWnd, &g_PaintStruct);
+    break;
+  }
+  case WM_CLOSE:
+    NMessageMgr::m_cpSelf->Post(CAccountServerMgr::m_cpSelf->GetMyID(), CAccountServerMgr::MSG_THREAD_QUIT, 0, 0);
+    return 0;
+  case WM_COMMAND:
+    switch (LOWORD(wParam)) {
+    case BUTTON_ENTER_TRACE_LOG: {
+      bool bEnterTraceLog = CEnterTraceLog::m_cpSelf != nullptr ? CEnterTraceLog::m_cpSelf->m_bOutput : false;
+      CEnterTraceLog::m_cpSelf->m_bOutput = !bEnterTraceLog;
+      InvalidateRect(hWnd, nullptr, FALSE);
+      break;
+    }
+    case BUTTON_PERMISSION_IP:
+      if (CPermistionIP::m_cpSelf != nullptr) {
+        CPermistionIP::m_cpSelf->m_bEnable = !CPermistionIP::m_cpSelf->m_bEnable;
+      }
+      InvalidateRect(hWnd, nullptr, FALSE);
+      break;
+    }
+    break;
+  case WM_TIMER:
+    if (g_nLastOutputLineCnt != NOutputTextMgr::m_cpSelf->GetMaxLineCnt()) {
+      InvalidateRect(hWnd, nullptr, FALSE);
+    }
+    break;
+  case WM_RBUTTONDOWN:
+    InvalidateRect(hWnd, nullptr, TRUE);
+    break;
+  }
+  return DefWindowProcA(hWnd, message, wParam, lParam);
+}
+
+// OFFSET: 0x00405A1D
+// FUNCTION: fn_00187
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
+  if (!fn_00180(hInstance, nCmdShow)) {
+    MessageBoxA(nullptr, "failed init window", nullptr, 0);
+    return 0;
+  }
+
+  std::pair<bool, std::string> ret = CreateInstances();
+  if (!ret.first) {
+    MessageBoxA(nullptr, ret.second.c_str(), "Startup", 0);
+    return 0;
+  }
+
+  SetTimer(g_hWnd, 0, 1000, nullptr);
+  CAccountServerMgr::m_cpSelf->Start();
+
+  MSG msg = {};
+  while (CAccountServerMgr::m_cpSelf->isRunning() || g_nLastOutputLineCnt != NOutputTextMgr::m_cpSelf->GetMaxLineCnt()) {
+    if (PeekMessageA(&msg, nullptr, 0, 0, PM_REMOVE)) {
+      TranslateMessage(&msg);
+      DispatchMessageA(&msg);
+    } else {
+      Sleep(100);
+    }
+  }
+
+  CAccountServerMgr::m_cpSelf->End();
+  DestroyInstances();
+  return 0;
 }

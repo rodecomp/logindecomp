@@ -1,4 +1,5 @@
 #include "CAccountConfig.h"
+#include "AccountTaiwan.h"
 #include "CConnectionIPRestriction.h"
 #include "CPermistionIP.h"
 #include "CStringCrypt.h"
@@ -35,18 +36,6 @@ int fn_00215(lua_State* L);
 int fn_00216(lua_State* L);
 
 std::string fn_00190(const std::string& in_Left, const std::string& in_Right);
-
-struct CResultSource {
-  /* 0000 */ bool m_bOK;
-  /* 0004 */ const char* m_pszMessage;
-};
-
-struct CResult {
-  /* 0000 */ bool m_bOK;
-  /* 0004 */ std::string m_strMessage;
-
-  CResult(const CResultSource& in_Source);
-};
 
 class NLuaState {
 public:
@@ -155,7 +144,7 @@ void CAccountConfig::DestroyInstance() {
 CResult CAccountConfig::LoadDBPasswords() {
   CStringCrypt crypt(0xa5c0a01, 0x40b00502, 0x30ed253, std::string("G1F2AEBJKNHLCD3IM", 17));
 
-  const char* pszDBPW = reinterpret_cast<CInfoScript*>(0x004B4CA8)->GetInfo("DBPW");
+  const char* pszDBPW = g_AccountConfigInfo.GetInfo("DBPW");
   if (pszDBPW == nullptr) {
     return CResult(CResultSource{false, "db password fail account.config.txt->DBPW"});
   }
@@ -170,7 +159,7 @@ CResult CAccountConfig::LoadDBPasswords() {
   m_LogDBPasswd = dbpw.m_strMessage;
   m_UnknownDBPasswd = dbpw.m_strMessage;
 
-  const char* pszWUCS = reinterpret_cast<CInfoScript*>(0x004B4CA8)->GetInfo("WUCS_DB_PASSWD");
+  const char* pszWUCS = g_AccountConfigInfo.GetInfo("WUCS_DB_PASSWD");
   if (pszWUCS == nullptr) {
     return CResult(CResultSource{false, "db password fail account.config.txt->WUCS_DB_PASSWD"});
   }
@@ -182,7 +171,7 @@ CResult CAccountConfig::LoadDBPasswords() {
 
   m_WUCSDBPasswd = wucs.m_strMessage;
 
-  const char* pszBSS = reinterpret_cast<CInfoScript*>(0x004B4CA8)->GetInfo("BSSAGENCY_DB_PASSWD");
+  const char* pszBSS = g_AccountConfigInfo.GetInfo("BSSAGENCY_DB_PASSWD");
   if (pszBSS == nullptr) {
     return CResult(CResultSource{false, "db password fail account.config.txt->BSSAGENCY_DB_PASSWD"});
   }

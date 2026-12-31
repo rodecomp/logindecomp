@@ -12,7 +12,7 @@ class NODBCSessionThread;
 
 class NODBCSessionMgr : public NObject, public NInter {
 public:
-  using LogFunction = void (*)(const char*, int, const char*);
+  using LogFunction = void (*)(const char*, int, const char*, ...);
 
   class lcSession {
   public:
@@ -29,6 +29,7 @@ public:
 
   static NODBCSessionMgr* m_cpSelf;
 
+  static bool CreateInstance(LogFunction in_Log);
   static void DestroyInstance();
   // INLINED
   static NODBCSessionMgr* GetObj() {
