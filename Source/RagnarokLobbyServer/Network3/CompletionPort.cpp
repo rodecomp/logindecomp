@@ -96,6 +96,57 @@ void* CCompletionPort::ScalarDeletingDestructor(unsigned char flags) {
   return this;
 }
 
+// OFFSET: 0x00441879
+// FUNCTION: fn_02002
+bool CCompletionPort::Create(const int in_WorkerThreadNum) {
+  if (in_WorkerThreadNum <= 0) {
+    return false;
+  }
+
+  m_nWorkerThreadNum = in_WorkerThreadNum;
+  if (m_hCompletionPort != INVALID_HANDLE_VALUE) {
+    CCriticalErrorLog::GetObj()->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\completionport.cpp", 36, "%s - CreateIoCompletionPort fail! already Created", "CCompletionPort::Create");
+    return false;
+  }
+
+  m_hCompletionPort = CreateIoCompletionPort(INVALID_HANDLE_VALUE, nullptr, 0, 0);
+  if (m_hCompletionPort == nullptr) {
+    CCriticalErrorLog::GetObj()->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\completionport.cpp", 44, "%s - CreateIoCompletionPort failed! gle - %d", "CCompletionPort::Create", GetLastError());
+    return false;
+  }
+
+  for (int i = 0; i < m_nWorkerThreadNum; ++i) {
+    int* pThreadIndex = new int;
+    if (pThreadIndex == nullptr) {
+      CCriticalErrorLog::GetObj()->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\completionport.cpp", 55, "%s - not enough memory!", "CCompletionPort::Create");
+      return false;
+    }
+
+    *pThreadIndex = i;
+    if (CreateMemberThread(this, &CCompletionPort::WorkerThread, pThreadIndex) == static_cast<uintptr_t>(-1)) {
+      if (errno == EAGAIN) {
+        CCriticalErrorLog::GetObj()->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\completionport.cpp", 65, "CreateMemberThread<CCompletionPort> fail! errno EAGAIN(%d)", errno);
+      } else if (errno == EINVAL) {
+        CCriticalErrorLog::GetObj()->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\completionport.cpp", 71, "CreateMemberThread<CCompletionPort> fail! errno EINVAL(%d)", errno);
+      } else {
+        CCriticalErrorLog::GetObj()->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\completionport.cpp", 77, "CreateMemberThread<CCompletionPort> fail! errno %d", errno);
+      }
+      return false;
+    }
+  }
+
+  int waitCount = 0;
+  while (m_lWorkerThreadNum < m_nWorkerThreadNum) {
+    Sleep(500);
+    ++waitCount;
+    if (waitCount >= 6) {
+      CCriticalErrorLog::GetObj()->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\completionport.cpp", 91, "%s - Worker Thread Create failed", "CCompletionPort::Create");
+      Destroy();
+      return false;
+    }
+  }
+  return true;
+}
 
 // OFFSET: 0x004419E9
 // FUNCTION: fn_02003
