@@ -294,11 +294,13 @@ endloop:
 // OFFSET: 0x0043DA00
 // FUNCTION: fn_01873
 void read_string(LexState* ls, int del, SemInfo* seminfo) {
+  // GLOBAL: gl_00231
+  static const char unfinishedAtEof[] = "unfinished string";
   save_and_next(ls);
   while (ls->current != del) {
     switch (ls->current) {
       case EOZ:
-        fn_01864(ls, "unfinished string", TK_EOS);
+        fn_01864(ls, unfinishedAtEof, TK_EOS);
         continue;
       case '\n':
       case '\r':
@@ -432,8 +434,10 @@ int llex(LexState* ls, SemInfo* seminfo) {
         return TK_STRING;
       }
       case '.': {
+        // GLOBAL: gl_00230
+        static const char secondDot[] = ".";
         save_and_next(ls);
-        if (check_next(ls, ".")) {
+        if (check_next(ls, secondDot)) {
           if (check_next(ls, ".")) {
             return TK_DOTS;
           } else {
