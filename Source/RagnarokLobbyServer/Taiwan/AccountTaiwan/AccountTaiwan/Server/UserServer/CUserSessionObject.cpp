@@ -40,6 +40,25 @@ public:
   std::tuple<bool, unsigned int, unsigned int, unsigned int> Get();
 };
 
+class CUserSessionObject;
+
+class lcUnknown0038 {
+public:
+  /* 0004 */ char unknown_0004[0x8];
+
+  virtual ~lcUnknown0038();
+  // INLINED
+  virtual void Process() {
+  }
+};
+
+class lcUnknown0048 {
+public:
+  /* 0000 */ char unknown_0000[0xC];
+
+  void fn_00689(CUserSessionObject* in_pSession);
+};
+
 class CUserSessionObject : public NInter, public NRecycleObject, public NObject {
 public:
   class lcProcessStep {
@@ -52,11 +71,13 @@ public:
 
   /* 0028 */ int m_State;
   /* 002C */ lcProcessStep m_ProcessStep;
-  /* 0038 */ char unknown_0038[0xC];
+  /* 0038 */ lcUnknown0038 m_unknown_0038;
   /* 0044 */ NStreamObject* m_cpStream;
-  /* 0048 */ char unknown_0048[0xC];
+  /* 0048 */ lcUnknown0048 m_unknown_0048;
   /* 0054 */ NMessageQueue m_MessageQueue;
-  /* 008C */ char unknown_008C[0x18];
+  /* 008C */ char unknown_008C[0x10];
+  /* 009C */ DWORD m_ExpireTime;
+  /* 00A0 */ unsigned int m_SessionID;
   /* 00A4 */ unsigned int m_AID;
   /* 00A8 */ unsigned int m_AuthCode;
   /* 00AC */ unsigned int m_ClientType;
@@ -68,9 +89,12 @@ public:
 
   virtual ~CUserSessionObject();
   virtual void Close(const char* in_pSourceFileName, const int in_SourceLineNum, const unsigned int in_Delay) = 0;
+  virtual int IsConnected() = 0;
 
   void Init() override;
   void ProcessMessage();
+  bool Process();
+  void fn_00893();
   bool Send(const char* in_pBuf, const int in_Len);
   void SetEmail(const std::string in_Email);
   void SetID(const std::string in_ID);
@@ -99,6 +123,30 @@ void CUserSessionObject::ProcessMessage() {
           161, 0);
     }
   }
+}
+
+// OFFSET: 0x004174C3
+// FUNCTION: fn_00892
+bool CUserSessionObject::Process() {
+  ProcessMessage();
+  m_unknown_0048.fn_00689(this);
+  if (m_ProcessStep.m_Step == 1) {
+    if (!IsConnected()) {
+      m_unknown_0038.Process();
+      if (m_ExpireTime != 0 && m_ExpireTime < timeGetTime()) {
+        Close(
+            "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+            "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp",
+            77, 0);
+      }
+    } else {
+      m_ProcessStep.m_Step = 2;
+      m_ProcessStep.m_StepTime = timeGetTime();
+    }
+  } else if (m_ProcessStep.m_Step != 0) {
+    fn_00893();
+  }
+  return m_ProcessStep.m_Step != 0;
 }
 
 // OFFSET: 0x00417622
