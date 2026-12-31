@@ -91,6 +91,7 @@
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NNetworkWorkThread.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NPacketHandler.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObjectMgr.cpp": 0,
+  "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionHandler.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionObject.cpp": 0,
   "Source/RagnarokLobbyServer/common/NUtil.cpp": 0,
   "Source/ThirdParty/jsoncpp/json_reader.cpp": 0,
