@@ -157,6 +157,53 @@ void CUserSessionObjectPacketHandler::fn_00912(const char* packet) {
   work->RequestGoogleOTP(m_session->GetSessionID(), m_session->GetID(), code);
 }
 
+// OFFSET: 0x00417D65
+// FUNCTION: fn_00913
+bool CUserSessionObjectPacketHandler::fn_00913(const char* packet) {
+  const auto* request = reinterpret_cast<const PACKET_CA_LOGIN*>(packet);
+  const char* file =
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
+      "taiwan\\accounttaiwan\\accounttaiwan\\server\\userserver\\"
+      "cusersessionobjectpackethandler.cpp";
+  CEnterTraceLog* log = CEnterTraceLog::m_cpSelf;
+  const unsigned int sessionID = m_session->m_SessionID;
+  log->WriteTraceFmt(file, 210, sessionID, m_session->GetAID(), "recive PACKET_CA_LOGIN");
+  if (m_session->m_State != 0) {
+    SendPacket_AC_REFUSE_LOGIN(m_session, 0x77, nullptr, file, 214, 5000);
+    return true;
+  }
+
+  char id[24] = {};
+  _snprintf_s(id, sizeof(id), _TRUNCATE, "%s", request->id);
+  if (std::strlen(id) == 0) {
+    SendPacket_AC_REFUSE_LOGIN(m_session, 0x77, nullptr, file, 225, 5000);
+    return true;
+  }
+  if (request->clientType != 5) {
+    SendPacket_AC_REFUSE_LOGIN(m_session, 5, nullptr, file, 232, 5000);
+    return true;
+  }
+  if (!CPermistionIP::m_cpSelf->IsPermitted(m_session->GetIPAddr())) {
+    SendPacket_AC_REFUSE_LOGIN(m_session, 0x16, nullptr, file, 240, 5000);
+    log = CEnterTraceLog::m_cpSelf;
+    const unsigned int deniedSessionID = m_session->GetSessionID();
+    log->WriteTraceFmt(file, 241, deniedSessionID, m_session->GetAID(), "fail: During the inspection it can be accessed only from specified IP.");
+    return true;
+  }
+
+  char decrypted[25] = {};
+  AESDecrypt(request->password, decrypted);
+  char password[24] = {};
+  _snprintf_s(password, sizeof(password), _TRUNCATE, "%s", decrypted);
+  m_session->m_ClientType = request->clientType;
+  m_session->m_State = 1;
+  CAsyncWorkMgr::m_cpSelf->RequestLogin(m_session->GetSessionID(), id, password);
+
+  log = CEnterTraceLog::m_cpSelf;
+  const unsigned int loginSessionID = m_session->GetSessionID();
+  log->WriteTraceFmt(file, 265, loginSessionID, m_session->GetAID(), "login asyncwork request id:[%s] pwd:[%s]", id, password);
+  return true;
+}
 
 // OFFSET: 0x00417FBC
 // FUNCTION: fn_00914
