@@ -33,6 +33,9 @@ enum {
 // GLOBAL: gl_00004
 HWND g_hWnd;
 
+// GLOBAL: gl_00003
+HINSTANCE g_hInst;
+
 // GLOBAL: gl_00201
 char g_szModuleFileName[MAX_PATH];
 
@@ -53,6 +56,7 @@ int g_nLastOutputLineCnt = -1;
 
 std::string GetShortFileName(const char* filePath);
 BOOL fn_00180(HINSTANCE in_hInstance, int in_nCmdShow);
+LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 
 // OFFSET: 0x00404ECF
 // FUNCTION: fn_00177
@@ -191,6 +195,42 @@ DWORD GetLocalIP() {
       "accounttaiwan\\accounttaiwan\\accounttaiwan.cpp",
       432, "GetLocalIP() - There's no public ip!!");
   return *reinterpret_cast<DWORD*>(host->h_addr_list[0]);
+}
+
+// OFFSET: 0x004050B4
+// FUNCTION: fn_00180
+BOOL InitInstance(HINSTANCE in_hInstance, int in_nCmdShow) {
+  g_hInst = in_hInstance;
+
+  WNDCLASSEXA wc;
+  wc.cbSize = sizeof(WNDCLASSEXA);
+  wc.style = CS_CLASSDC | CS_DBLCLKS;
+  wc.lpfnWndProc = WndProc;
+  wc.cbClsExtra = 0;
+  wc.cbWndExtra = 0;
+  wc.hInstance = GetModuleHandleA(nullptr);
+  wc.hIcon = nullptr;
+  wc.hCursor = nullptr;
+  wc.hbrBackground = nullptr;
+  wc.lpszMenuName = nullptr;
+  wc.lpszClassName = "Ragnarok";
+  wc.hIconSm = nullptr;
+  RegisterClassExA(&wc);
+
+  std::string title("AC-TAIWAN", 9);
+  title.append(" (Nov 29 2019 10:18:11)", 23);
+
+  g_hWnd = CreateWindowExA(0, "Ragnarok", title.c_str(), WS_OVERLAPPEDWINDOW, 100, 100, 700, 420,
+                           GetDesktopWindow(), nullptr, wc.hInstance, nullptr);
+  BOOL result = FALSE;
+  if (g_hWnd == nullptr) {
+    MessageBoxA(nullptr, "failed window", "error", 0);
+  } else {
+    ShowWindow(g_hWnd, in_nCmdShow);
+    UpdateWindow(g_hWnd);
+    result = TRUE;
+  }
+  return result;
 }
 
 // OFFSET: 0x004051BC
