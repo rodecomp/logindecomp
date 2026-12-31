@@ -25,3 +25,19 @@ int luaD_rawrunprotected(lua_State *L, Pfunc f, void *ud) {
   L->errorJmp = lj.previous;
   return lj.status;
 }
+
+// OFFSET: 0x00430EA5
+// FUNCTION: fn_01446
+void correctstack(lua_State *L, TValue *oldstack) {
+  CallInfo *ci;
+  GCObject *up;
+  L->top = L->stack + (L->top - oldstack);
+  for (up = L->openupval; up != NULL; up = up->gch.next)
+    gco2uv(up)->v = L->stack + (gco2uv(up)->v - oldstack);
+  for (ci = L->base_ci; ci <= L->ci; ci++) {
+    ci->top = L->stack + (ci->top - oldstack);
+    ci->base = L->stack + (ci->base - oldstack);
+    ci->func = L->stack + (ci->func - oldstack);
+  }
+  L->base = L->stack + (L->base - oldstack);
+}
