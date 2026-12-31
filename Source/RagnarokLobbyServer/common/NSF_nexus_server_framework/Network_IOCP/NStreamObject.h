@@ -35,6 +35,8 @@ public:
   virtual ~NStreamObject();
 
   NStreamObject(int in_recvSize, int in_sendSize);
+  void CloseSync(const char* in_pSourceFileName, int in_SourceLineNum);
+  void Close(const char* in_pSourceFileName, int in_SourceLineNum);
   void Init(NPacketHandler* in_handler, NStreamOperationPacketLength* in_packetLength);
   bool OnSend(unsigned int in_bytes);
   bool SendData();

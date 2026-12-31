@@ -3,6 +3,9 @@
 
 #include <time.h>
 
+// GLOBAL: gl_00162
+NDataTransferMgr* NDataTransferMgr::m_cpSelf = nullptr;
+
 namespace {
 
 class lcDataTransferKeyGenerator {

@@ -1,9 +1,16 @@
 #include "NStreamObject.h"
 #include "NPacketHandler.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NDataTransferMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "NStreamOperationPacketLength.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NSyncObject.h"
 
 namespace {
+
+// INLINED
+inline NMessageMgr* GetMessageMgr() {
+  return NMessageMgr::m_cpSelf;
+}
 
 // GLOBAL: gl_00159
 NStreamOperationPacketLength g_defaultStreamPacketLength;
@@ -43,6 +50,28 @@ NStreamObject::NStreamObject(int in_recvSize, int in_sendSize)
 // FUNCTION: fn_01329
 NStreamObject::~NStreamObject() {
   DeleteCriticalSection(&m_CS);
+}
+
+// OFFSET: 0x0042505A
+// FUNCTION: fn_01331
+void NStreamObject::CloseSync(const char* in_pSourceFileName, int in_SourceLineNum) {
+  NSyncObject sync(m_CS);
+  Close(in_pSourceFileName, in_SourceLineNum);
+}
+
+// OFFSET: 0x0042509C
+// FUNCTION: fn_01332
+void NStreamObject::Close(const char* in_pSourceFileName, int in_SourceLineNum) {
+  if (m_socket != INVALID_SOCKET) {
+    linger option;
+    option.l_onoff = 1;
+    option.l_linger = 0;
+    setsockopt(m_socket, SOL_SOCKET, SO_LINGER, reinterpret_cast<const char*>(&option), sizeof(option));
+    closesocket(m_socket);
+    m_socket = INVALID_SOCKET;
+
+    GetMessageMgr()->Post(m_handler->GetObjectID(), 0x20000, NDataTransferMgr::GetObj()->Put(in_pSourceFileName), in_SourceLineNum);
+  }
 }
 
 // OFFSET: 0x0042512F

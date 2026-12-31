@@ -7,6 +7,13 @@
 
 class NDataTransferMgr {
 public:
+  static NDataTransferMgr* m_cpSelf;
+
+  // INLINED
+  static NDataTransferMgr* GetObj() {
+    return m_cpSelf;
+  }
+
   class lcData {
   public:
     /* 0004 */ std::vector<unsigned char> m_Data;
