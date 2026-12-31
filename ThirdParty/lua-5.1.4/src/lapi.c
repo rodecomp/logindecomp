@@ -72,7 +72,13 @@ LUAI_FUNC int luaH_getn(Table* t);
 LUAI_FUNC int luaD_pcall(lua_State* L, void (*func)(lua_State*, void*), void* u, ptrdiff_t oldtop, ptrdiff_t ef);
 LUAI_FUNC Closure* luaF_newCclosure(lua_State* L, int nelems, Table* e);
 LUAI_FUNC const char* luaO_pushvfstring(lua_State* L, const char* fmt, va_list argp);
+LUAI_FUNC const TValue* luaH_get(Table* t, const TValue* key);
+LUAI_FUNC TValue* fn_01520(lua_State* L, Table* t, const TValue* key);
+LUAI_FUNC TValue* fn_01521(lua_State* L, Table* t, int key);
+LUAI_FUNC void luaV_settable(lua_State* L, const TValue* t, TValue* key, StkId val);
+LUAI_FUNC void fn_01433(lua_State* L, const char* fmt, ...);
 
+#define setobj2t setobj
 #define savestack(L, p) ((char*)(p) - (char*)L->stack)
 #define setuvalue(L, obj, x) \
   { \
@@ -888,6 +894,30 @@ void f_call(lua_State* L, void* ud) {
   luaD_call(L, c->func, c->nresults);
 }
 
+// OFFSET: 0x00421BB8
+// FUNCTION: fn_01174
+LUA_API int lua_pcall(lua_State* L, int nargs, int nresults, int errfunc) {
+  struct CallS c;
+  int status;
+  ptrdiff_t func;
+  lua_lock(L);
+  api_checknelems(L, nargs + 1);
+  if (errfunc == 0) {
+    func = 0;
+  } else {
+    StkId o = index2adr(L, errfunc);
+    api_checkvalidindex(L, o);
+    func = savestack(L, o);
+  }
+  c.func = L->top - (nargs + 1);
+  c.nresults = nresults;
+  status = luaD_pcall(L, f_call, &c, savestack(L, c.func), func);
+  if (nresults == LUA_MULTRET && L->top > L->ci->top) {
+    L->ci->top = L->top;
+  }
+  lua_unlock(L);
+  return status;
+}
 
 // OFFSET: 0x00421C45
 // FUNCTION: fn_01176
@@ -953,4 +983,93 @@ LUA_API const char* lua_pushvfstring(lua_State* L, const char* fmt, va_list argp
   ret = luaO_pushvfstring(L, fmt, argp);
   lua_unlock(L);
   return ret;
+}
+
+// OFFSET: 0x00421E94
+// FUNCTION: fn_01188
+LUA_API void lua_rawget(lua_State* L, int idx) {
+  StkId t;
+  lua_lock(L);
+  t = index2adr(L, idx);
+  api_check(L, ttistable(t));
+  setobj2s(L, L->top - 1, luaH_get(hvalue(t), L->top - 1));
+  lua_unlock(L);
+}
+
+// OFFSET: 0x00421F03
+// FUNCTION: fn_01190
+LUA_API void lua_rawset(lua_State* L, int idx) {
+  StkId t;
+  lua_lock(L);
+  t = index2adr(L, idx);
+  api_check(L, ttistable(t));
+  setobj2t(L, fn_01520(L, hvalue(t), L->top - 2), L->top - 1);
+  if (iscollectable(L->top - 1) && iswhite(gcvalue(L->top - 1)) && isblack(obj2gco(hvalue(t)))) {
+    luaC_barrierback(L, hvalue(t));
+  }
+  L->top -= 2;
+  lua_unlock(L);
+}
+
+// OFFSET: 0x00421F6D
+// FUNCTION: fn_01191
+LUA_API void lua_rawseti(lua_State* L, int idx, int n) {
+  StkId o;
+  lua_lock(L);
+  o = index2adr(L, idx);
+  api_check(L, ttistable(o));
+  setobj2t(L, fn_01521(L, hvalue(o), n), L->top - 1);
+  if (iscollectable(L->top - 1) && iswhite(gcvalue(L->top - 1)) && isblack(obj2gco(hvalue(o)))) {
+    luaC_barrierback(L, hvalue(o));
+  }
+  L->top--;
+  lua_unlock(L);
+}
+
+
+// OFFSET: 0x00422147
+// FUNCTION: fn_01195
+LUA_API void lua_setfield(lua_State* L, int idx, const char* k) {
+  StkId t;
+  TValue key;
+  lua_lock(L);
+  api_checknelems(L, 1);
+  t = index2adr(L, idx);
+  setsvalue2s(L, &key, luaS_newlstr(L, k, strlen(k)));
+  luaV_settable(L, t, &key, L->top - 1);
+  L->top--;
+  lua_unlock(L);
+}
+
+// OFFSET: 0x00422236
+// FUNCTION: fn_01198
+LUA_API void lua_settable(lua_State* L, int idx) {
+  StkId t;
+  lua_lock(L);
+  api_checknelems(L, 2);
+  t = index2adr(L, idx);
+  luaV_settable(L, t, L->top - 2, L->top - 1);
+  L->top -= 2;
+  lua_unlock(L);
+}
+
+
+// OFFSET: 0x004223B6
+// FUNCTION: fn_01205
+LUA_API const char* lua_tolstring(lua_State* L, int idx, size_t* len) {
+  StkId o = index2adr(L, idx);
+  if (!ttisstring(o)) {
+    if (!luaV_tostring(L, o)) {
+      if (len != NULL) {
+        *len = 0;
+      }
+      return NULL;
+    }
+    luaC_checkGC(L);
+    o = index2adr(L, idx);
+  }
+  if (len != NULL) {
+    *len = tsvalue(o)->len;
+  }
+  return svalue(o);
 }
