@@ -1,13 +1,11 @@
 #include "NLinearPacketQueue.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NSyncObject.h"
 
-#include <stdlib.h>
-
 // OFFSET: 0x00425895
 // FUNCTION: fn_01349
 NLinearPacketQueue::NLinearPacketQueue(const int in_size) : m_size(in_size), m_buffer(nullptr), m_front(1), m_rear(1), m_end(in_size) {
   InitializeCriticalSection(&m_CS);
-  m_buffer = static_cast<char*>(malloc(m_size));
+  m_buffer = new char[m_size];
 }
 
 // OFFSET: 0x004258D4
@@ -15,7 +13,7 @@ NLinearPacketQueue::NLinearPacketQueue(const int in_size) : m_size(in_size), m_b
 NLinearPacketQueue::~NLinearPacketQueue() {
   DeleteCriticalSection(&m_CS);
   if (m_buffer != nullptr) {
-    free(m_buffer);
+    delete[] m_buffer;
     m_buffer = nullptr;
   }
 }
