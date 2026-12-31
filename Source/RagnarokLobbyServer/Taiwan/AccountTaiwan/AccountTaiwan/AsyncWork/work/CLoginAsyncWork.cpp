@@ -130,7 +130,7 @@ static CLoginAsyncWork::lCAuthData AuthenticateUser(const std::string in_ID, con
       CCriticalErrorLog::m_cpSelf->WriteFmt(
           "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\"
           "asyncwork\\work\\cloginasyncwork.cpp",
-          0x3B, "%s", session.fn_01325().c_str());
+          0x3B, "%s", session.GetErrorString().c_str());
       session.Disconnect();
     }
     authData.m_Result = 0x20;
@@ -154,7 +154,7 @@ static CLoginAsyncWork::lCAuthData AuthenticateUser(const std::string in_ID, con
       CCriticalErrorLog::m_cpSelf->WriteFmt(
           "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\"
           "asyncwork\\work\\cloginasyncwork.cpp",
-          0x56, "%s", session.fn_01325().c_str());
+          0x56, "%s", session.GetErrorString().c_str());
       session.Disconnect();
     }
     authData.m_Result = 0x20;
