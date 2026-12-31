@@ -59,12 +59,6 @@ void CAdminServerConfig::AddAllow(const NIPAddr in_IPAddr) {
   m_allowList.push_back(in_IPAddr);
 }
 
-// OFFSET: 0x00411724
-// FUNCTION: fn_00622
-NIPAddr CAdminServerConfig::GetIPAddr() const {
-  return m_IPAddr;
-}
-
 // OFFSET: 0x00406605
 // FUNCTION: fn_00206
 void CAdminServerConfig::SetListen(const NIPAddr in_IPAddr, const int in_port) {

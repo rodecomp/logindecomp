@@ -27,7 +27,11 @@ public:
     return m_bOK;
   }
   void AddAllow(const NIPAddr in_IPAddr);
-  NIPAddr GetIPAddr() const;
+  // OFFSET: 0x00411724
+  // FUNCTION: fn_00622
+  NIPAddr GetIPAddr() const {
+    return m_IPAddr;
+  }
   void SetListen(const NIPAddr in_IPAddr, const int in_port);
   bool IsAllowed(const NIPAddr& in_IPAddr);
 };
