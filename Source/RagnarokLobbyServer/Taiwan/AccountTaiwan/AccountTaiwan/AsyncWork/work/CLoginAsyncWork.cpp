@@ -125,8 +125,8 @@ static CLoginAsyncWork::lCAuthData AuthenticateUser(const std::string in_ID, con
   session.BindParameter(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, 0x18, 0, passwd, 0x18, &passwdLen);
   SQLRETURN ret = session.ExecDirect(
       std::string("{call usp_twss_authenticateuser_gotp( ?, ? )}", sizeof("{call usp_twss_authenticateuser_gotp( ?, ? )}") - 1));
-  if (ret != SQL_SUCCESS && ret != SQL_SUCCESS_WITH_INFO) {
-    if (ret != SQL_NO_DATA) {
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    if (SQL_NO_DATA != ret) {
       CCriticalErrorLog::m_cpSelf->WriteFmt(
           "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\"
           "asyncwork\\work\\cloginasyncwork.cpp",
@@ -149,8 +149,8 @@ static CLoginAsyncWork::lCAuthData AuthenticateUser(const std::string in_ID, con
   session.BindCol(6, SQL_C_CHAR, field6, 0x19, &strIndicator);
   session.BindCol(7, SQL_C_SLONG, &authData.m_GOTPFlag, 0, &intIndicator);
   ret = session.Fetch();
-  if (ret != SQL_SUCCESS && ret != SQL_SUCCESS_WITH_INFO) {
-    if (ret != SQL_NO_DATA) {
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    if (SQL_NO_DATA != ret) {
       CCriticalErrorLog::m_cpSelf->WriteFmt(
           "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\"
           "asyncwork\\work\\cloginasyncwork.cpp",
