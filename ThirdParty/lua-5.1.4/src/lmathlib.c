@@ -8,11 +8,6 @@
 
 extern lua_Number fn_01229(lua_State* L, int narg);
 extern lua_Integer fn_01227(lua_State* L, int narg);
-extern int fn_01223(lua_State* L, int narg, const char* extramsg);
-extern int fn_01234(lua_State* L, const char* fmt, ...);
-extern void fn_01248(lua_State* L, const char* libname, const luaL_Reg* l);
-extern void fn_01159(lua_State* L, int idx, const char* k);
-extern void fn_01195(lua_State* L, int idx, const char* k);
 
 // OFFSET: 0x0043989E
 // FUNCTION: fn_01708
@@ -233,7 +228,7 @@ static int math_random(lua_State* L) {
     case 1: {
       int upper = fn_01227(L, 1);
       if (upper < 1) {
-        fn_01223(L, 1, "interval is empty");
+        luaL_argerror(L, 1, "interval is empty");
       }
       lua_pushnumber(L, floor(r * upper) + 1);
       break;
@@ -242,13 +237,13 @@ static int math_random(lua_State* L) {
       int lower = fn_01227(L, 1);
       int upper = fn_01227(L, 2);
       if (lower > upper) {
-        fn_01223(L, 2, "interval is empty");
+        luaL_argerror(L, 2, "interval is empty");
       }
       lua_pushnumber(L, floor(r * (upper - lower + 1)) + lower);
       break;
     }
     default:
-      return fn_01234(L, "wrong number of arguments");
+      return luaL_error(L, "wrong number of arguments");
   }
   return 1;
 }
@@ -296,12 +291,12 @@ static const luaL_Reg mathlib[] = {
 // OFFSET: 0x00439ED9
 // FUNCTION: fn_01736
 LUALIB_API int luaopen_math(lua_State* L) {
-  fn_01248(L, "math", mathlib);
+  luaL_register(L, "math", mathlib);
   lua_pushnumber(L, PI);
-  fn_01195(L, -2, "pi");
+  lua_setfield(L, -2, "pi");
   lua_pushnumber(L, HUGE_VAL);
-  fn_01195(L, -2, "huge");
-  fn_01159(L, -1, "fmod");
-  fn_01195(L, -2, "mod");
+  lua_setfield(L, -2, "huge");
+  lua_getfield(L, -1, "fmod");
+  lua_setfield(L, -2, "mod");
   return 1;
 }
