@@ -55,9 +55,9 @@ bool Reader::parse(const char* beginDoc, const char* endDoc, Value& root, bool c
   commentsBefore_ = "";
   errors_.clear();
   while (!nodes_.empty()) {
-    nodes_.pop();
+    nodes_.pop_back();
   }
-  nodes_.push(&root);
+  nodes_.push_back(&root);
 
   bool successful = readValue();
   Token token;
@@ -488,9 +488,9 @@ bool Reader::readObject(Token&) {
       return addErrorAndRecover("Missing ':' after object member name", colon, tokenObjectEnd);
     }
     Value& value = currentValue()[name];
-    nodes_.push(&value);
+    nodes_.push_back(&value);
     bool ok = readValue();
-    nodes_.pop();
+    nodes_.pop_back();
     if (!ok) {
       return recoverFromError(tokenObjectEnd);
     }
@@ -523,9 +523,9 @@ bool Reader::readArray(Token&) {
   int index = 0;
   while (true) {
     Value& value = currentValue()[index++];
-    nodes_.push(&value);
+    nodes_.push_back(&value);
     bool ok = readValue();
-    nodes_.pop();
+    nodes_.pop_back();
     if (!ok) {
       return recoverFromError(tokenArrayEnd);
     }
@@ -627,7 +627,8 @@ bool Reader::recoverFromError(TokenType skipUntilToken) {
 // OFFSET: 0x00404003
 // FUNCTION: fn_00133
 Value& Reader::currentValue() {
-  return *(nodes_.top());
+  Nodes::iterator it = nodes_.end();
+  return **--it;
 }
 
 // OFFSET: 0x00404065

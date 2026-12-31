@@ -54,7 +54,7 @@ private:
   };
 
   typedef std::deque<ErrorInfo> Errors;
-  typedef std::stack<Value*> Nodes;
+  typedef std::deque<Value*> Nodes;
 
   /* 0000 */ Nodes nodes_;
   /* 0014 */ Errors errors_;
