@@ -2,6 +2,7 @@
 
 #include "lua.h"
 #include "lobject.h"
+#include "ltm.h"
 #include "lzio.h"
 
 struct lua_longjmp;
@@ -51,6 +52,7 @@ typedef struct global_State {
   /* 0070 */ struct lua_State* mainthread;
   /* 0078 */ UpVal uvhead;
   /* 0098 */ struct Table* mt[NUM_TAGS];
+  /* 00BC */ TString* tmname[TM_N];
 } global_State;
 
 #define G(L) (L->l_G)
