@@ -215,6 +215,18 @@ bool Reader::readComment() {
   return true;
 }
 
+// OFFSET: 0x00403457
+// FUNCTION: fn_00121
+void Reader::addComment(Location begin, Location end, CommentPlacement placement) {
+  if (placement == commentAfterOnSameLine) {
+    lastValue_->setComment(std::string(begin, end), placement);
+  } else {
+    if (!commentsBefore_.empty()) {
+      commentsBefore_ += "\n";
+    }
+    commentsBefore_ += std::string(begin, end);
+  }
+}
 
 
 
