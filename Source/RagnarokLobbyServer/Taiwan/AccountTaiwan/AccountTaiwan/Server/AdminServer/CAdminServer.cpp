@@ -77,6 +77,7 @@ public:
   }
   void fn_00685(NStreamObject* in_cpStreamObject, unsigned long in_IP);
   bool fn_00690();
+  void OnUserKick(const unsigned int in_AID);
 };
 
 static_assert(sizeof(CAdminSessionObject) == 0xA4, "");
@@ -353,6 +354,15 @@ bool CAdminServer::Start() {
 // FUNCTION: fn_00630
 void CAdminServer::Stop() {
   m_cpAcceptThread->End();
+}
+
+// OFFSET: 0x00411ACE
+// FUNCTION: fn_00631
+void CAdminServer::OnUserKick(const unsigned int in_IdentityKey, const unsigned int in_AID) {
+  CAdminSessionObject* session = GetSessionObject(in_IdentityKey);
+  if (session != nullptr) {
+    session->OnUserKick(in_AID);
+  }
 }
 
 // OFFSET: 0x00410E3A

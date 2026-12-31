@@ -40,6 +40,7 @@ public:
   void ProcessMessage();
   void OnAccept(const unsigned int in_Socket, const unsigned long in_IP);
   CAdminSessionObject* GetSessionObject(const unsigned int in_IdentityKey);
+  void OnUserKick(const unsigned int in_IdentityKey, const unsigned int in_AID);
 };
 
 static_assert(sizeof(CAdminServer) == 0x74, "");
