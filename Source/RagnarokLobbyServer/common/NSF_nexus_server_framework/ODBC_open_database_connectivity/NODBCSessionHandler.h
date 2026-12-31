@@ -29,6 +29,8 @@ public:
       SQLLEN* in_StrLen_or_IndPtr);
   void Disconnect();
   SQLRETURN ExecDirect(const std::string in_strQuery);
+  SQLRETURN Fetch();
+  void LogError(const char* in_File, int in_Line, int in_Option);
 };
 
 static_assert(sizeof(NODBCSessionHandler) == 0x10, "");

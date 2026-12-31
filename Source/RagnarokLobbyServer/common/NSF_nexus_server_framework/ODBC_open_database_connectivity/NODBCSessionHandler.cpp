@@ -1,5 +1,7 @@
 #include "NODBCSessionHandler.h"
 
+#include <cstring>
+
 // OFFSET: 0x00424B1B
 // FUNCTION: fn_01320
 SQLRETURN NODBCSessionHandler::BindCol(
@@ -53,4 +55,29 @@ void NODBCSessionHandler::Disconnect() {
 // FUNCTION: fn_01323
 SQLRETURN NODBCSessionHandler::ExecDirect(const std::string in_strQuery) {
   return SQLExecDirect(m_hstmt, reinterpret_cast<SQLCHAR*>(const_cast<char*>(in_strQuery.c_str())), SQL_NTS);
+}
+
+// OFFSET: 0x00424BCF
+// FUNCTION: fn_01324
+SQLRETURN NODBCSessionHandler::Fetch() {
+  return SQLFetch(m_hstmt);
+}
+
+// OFFSET: 0x00424DBE
+// FUNCTION: fn_01326
+void NODBCSessionHandler::LogError(const char* in_File, int in_Line, int in_Option) {
+  const char* fileName = std::strrchr(in_File, '\\') ? std::strrchr(in_File, '\\') + 1 : in_File;
+  if (m_hstmt == SQL_NULL_HSTMT) {
+    return;
+  }
+
+  SQLCHAR state[64] = {};
+  SQLCHAR message[1024] = {};
+  SQLINTEGER nativeError = 0;
+  for (int record = 1; record < 10; ++record) {
+    SQLRETURN result = SQLGetDiagRec(SQL_HANDLE_STMT, m_hstmt, record, state, &nativeError, message, sizeof(message), nullptr);
+    if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+      break;
+    }
+  }
 }
