@@ -55,7 +55,7 @@ PAINTSTRUCT g_PaintStruct;
 int g_nLastOutputLineCnt = -1;
 
 std::string GetShortFileName(const char* filePath);
-BOOL fn_00180(HINSTANCE in_hInstance, int in_nCmdShow);
+BOOL InitInstance(HINSTANCE in_hInstance, int in_nCmdShow);
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 
 // OFFSET: 0x00404ECF
@@ -424,7 +424,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
 // OFFSET: 0x00405A1D
 // FUNCTION: fn_00187
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
-  if (!fn_00180(hInstance, nCmdShow)) {
+  if (!InitInstance(hInstance, nCmdShow)) {
     MessageBoxA(nullptr, "failed init window", nullptr, 0);
     return 0;
   }
