@@ -1,10 +1,119 @@
+#include <math.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 #include "lua.h"
+#include "ldebug.h"
 #include "lobject.h"
+#include "lopcodes.h"
 #include "lstate.h"
+#include "ltable.h"
 #include "ltm.h"
 #include "lvm.h"
+
+#define MAXTAGLOOP 100
+#define LUAI_MAXNUMBER2STR 32
+#define LUA_NUMBER_FMT "%.14g"
+#define LUA_YIELD 1
+
+#define PCRLUA 0
+#define PCRC 1
+
+#define lua_number2str(s, n) sprintf((s), LUA_NUMBER_FMT, (n))
+#define luai_numadd(a, b) ((a) + (b))
+#define luai_numsub(a, b) ((a) - (b))
+#define luai_nummul(a, b) ((a) * (b))
+#define luai_numdiv(a, b) ((a) / (b))
+#define luai_nummod(a, b) ((a) - floor((a) / (b)) * (b))
+#define luai_numpow(a, b) (pow(a, b))
+#define luai_numunm(a) (-(a))
+#define luai_numlt(a, b) ((a) < (b))
+#define luai_numle(a, b) ((a) <= (b))
+
+#define l_isfalse(o) (ttisnil(o) || (ttisboolean(o) && bvalue(o) == 0))
+#define tostring(L, o) ((ttype(o) == LUA_TSTRING) || (luaV_tostring(L, o)))
+#define tonumber(o, n) (ttype(o) == LUA_TNUMBER || (((o) = luaV_tonumber(o, n)) != NULL))
+#define equalobj(L, o1, o2) (ttype(o1) == ttype(o2) && luaV_equalval(L, o1, o2))
+
+#define setsvalue2s(L, obj, x) \
+  { \
+    TValue* i_o = (obj); \
+    i_o->value.gc = cast(GCObject*, (x)); \
+    i_o->tt = LUA_TSTRING; \
+  }
+
+#define setclvalue(L, obj, x) \
+  { \
+    TValue* i_o = (obj); \
+    i_o->value.gc = cast(GCObject*, (x)); \
+    i_o->tt = LUA_TFUNCTION; \
+  }
+
+#define obj2gco(v) (cast(GCObject*, (v)))
+#define WHITE0BIT 0
+#define WHITE1BIT 1
+#define BLACKBIT 2
+#define bitmask(b) (1 << (b))
+#define bit2mask(b1, b2) (bitmask(b1) | bitmask(b2))
+#define testbits(x, m) ((x) & (m))
+#define testbit(x, b) testbits(x, bitmask(b))
+#define test2bits(x, b1, b2) testbits(x, (bit2mask(b1, b2)))
+#define iswhite(x) test2bits((x)->gch.marked, WHITE0BIT, WHITE1BIT)
+#define isblack(x) testbit((x)->gch.marked, BLACKBIT)
+#define valiswhite(x) (iscollectable(x) && iswhite(gcvalue(x)))
+
+#define luaC_barrier(L, p, v) \
+  { \
+    if (valiswhite(v) && isblack(obj2gco(p))) { \
+      luaC_barrierf(L, obj2gco(p), gcvalue(v)); \
+    } \
+  }
+
+#define luaC_barriert(L, t, v) \
+  { \
+    if (valiswhite(v) && isblack(obj2gco(t))) { \
+      luaC_barrierback(L, t); \
+    } \
+  }
+
+#define luaC_checkGC(L) \
+  { \
+    if (G(L)->totalbytes >= G(L)->GCthreshold) { \
+      luaC_step(L); \
+    } \
+  }
+
+#define luaD_checkstack(L, n) \
+  { \
+    if ((char*)L->stack_last - (char*)L->top <= (n) * (int)sizeof(TValue)) { \
+      luaD_growstack(L, n); \
+    } \
+  }
+
+LUAI_FUNC void luaC_barrierf(lua_State* L, GCObject* o, GCObject* v);
+LUAI_FUNC void luaC_barrierback(lua_State* L, Table* t);
+LUAI_FUNC void luaC_step(lua_State* L);
+LUAI_FUNC void luaD_call(lua_State* L, StkId func, int nResults);
+LUAI_FUNC void luaD_callhook(lua_State* L, int event, int line);
+LUAI_FUNC void luaD_growstack(lua_State* L, int n);
+LUAI_FUNC int luaD_poscall(lua_State* L, StkId firstResult);
+LUAI_FUNC int luaD_precall(lua_State* L, StkId func, int nresults);
+LUAI_FUNC void luaF_close(lua_State* L, StkId level);
+LUAI_FUNC UpVal* luaF_findupval(lua_State* L, StkId level);
+LUAI_FUNC Closure* luaF_newLclosure(lua_State* L, int nelems, Table* e);
+LUAI_FUNC void luaG_aritherror(lua_State* L, const TValue* p1, const TValue* p2);
+LUAI_FUNC void fn_01430(lua_State* L, StkId p1, StkId p2);
+LUAI_FUNC int fn_01432(lua_State* L, const TValue* p1, const TValue* p2);
+LUAI_FUNC void fn_01433(lua_State* L, const char* fmt, ...);
+LUAI_FUNC void fn_01434(lua_State* L, const TValue* o, const char* opname);
+LUAI_FUNC const TValue* luaH_get(Table* t, const TValue* key);
+LUAI_FUNC int luaH_getn(Table* t);
+LUAI_FUNC Table* fn_01517(lua_State* L, int narray, int nhash);
+LUAI_FUNC void fn_01519(lua_State* L, Table* t, int nasize);
+LUAI_FUNC TValue* fn_01520(lua_State* L, Table* t, const TValue* key);
+LUAI_FUNC TValue* fn_01521(lua_State* L, Table* t, int key);
+LUAI_FUNC TString* luaS_newlstr(lua_State* L, const char* str, size_t l);
+LUAI_FUNC char* fn_01403(lua_State* L, Mbuffer* buff, size_t n);
 
 // OFFSET: 0x0043543E
 // FUNCTION: fn_01553
@@ -65,6 +174,724 @@ int l_strcmp(const TString* ls, const TString* rs) {
       ll -= len;
       r += len;
       lr -= len;
+    }
+  }
+}
+
+// OFFSET: 0x00435480
+// FUNCTION: fn_01554
+int luaV_tostring(lua_State* L, StkId obj) {
+  if (!ttisnumber(obj)) {
+    return 0;
+  } else {
+    char s[LUAI_MAXNUMBER2STR];
+    lua_Number n = nvalue(obj);
+    lua_number2str(s, n);
+    setsvalue2s(L, obj, luaS_newlstr(L, s, strlen(s)));
+    return 1;
+  }
+}
+
+// OFFSET: 0x004354EC
+// FUNCTION: fn_01555
+static void traceexec(lua_State* L, const Instruction* pc) {
+  lu_byte mask = L->hookmask;
+  const Instruction* oldpc = L->savedpc;
+  L->savedpc = pc;
+  if ((mask & LUA_MASKCOUNT) && L->hookcount == 0) {
+    resethookcount(L);
+    luaD_callhook(L, LUA_HOOKCOUNT, -1);
+  }
+  if (mask & LUA_MASKLINE) {
+    Proto* p = ci_func(L->ci)->l.p;
+    int npc = pcRel(pc, p);
+    int newline = getline(p, npc);
+    if (npc == 0 || pc <= oldpc || newline != getline(p, pcRel(oldpc, p))) {
+      luaD_callhook(L, LUA_HOOKLINE, newline);
+    }
+  }
+}
+
+// OFFSET: 0x00433CCB
+// FUNCTION: fn_01541
+static void callTMres(lua_State* L, StkId res, const TValue* f, const TValue* p1, const TValue* p2) {
+  ptrdiff_t result = (char*)res - (char*)L->stack;
+  setobj2s(L, L->top, f);
+  setobj2s(L, L->top + 1, p1);
+  setobj2s(L, L->top + 2, p2);
+  luaD_checkstack(L, 3);
+  L->top += 3;
+  luaD_call(L, L->top - 3, 1);
+  res = (StkId)((char*)L->stack + result);
+  L->top--;
+  setobjs2s(L, res, L->top);
+}
+
+// OFFSET: 0x00433C3A
+// FUNCTION: fn_01540
+static void callTM(lua_State* L, const TValue* f, const TValue* p1, const TValue* p2, const TValue* p3) {
+  setobj2s(L, L->top, f);
+  setobj2s(L, L->top + 1, p1);
+  setobj2s(L, L->top + 2, p2);
+  setobj2s(L, L->top + 3, p3);
+  luaD_checkstack(L, 4);
+  L->top += 4;
+  luaD_call(L, L->top - 4, 0);
+}
+
+// OFFSET: 0x004351FB
+// FUNCTION: fn_01550
+void luaV_gettable(lua_State* L, const TValue* t, TValue* key, StkId val) {
+  int loop;
+  for (loop = 0; loop < MAXTAGLOOP; loop++) {
+    const TValue* tm;
+    if (ttistable(t)) {
+      Table* h = hvalue(t);
+      const TValue* res = luaH_get(h, key);
+      if (!ttisnil(res) || (tm = fasttm(L, h->metatable, TM_INDEX)) == NULL) {
+        setobj2s(L, val, res);
+        return;
+      }
+    } else if (ttisnil(tm = luaT_gettmbyobj(L, t, TM_INDEX))) {
+      fn_01434(L, t, "index");
+    }
+    if (ttisfunction(tm)) {
+      callTMres(L, val, tm, t, key);
+      return;
+    }
+    t = tm;
+  }
+  fn_01433(L, "loop in gettable");
+}
+
+// OFFSET: 0x00435331
+// FUNCTION: fn_01552
+void luaV_settable(lua_State* L, const TValue* t, TValue* key, StkId val) {
+  int loop;
+  TValue temp;
+  for (loop = 0; loop < MAXTAGLOOP; loop++) {
+    const TValue* tm;
+    if (ttistable(t)) {
+      Table* h = hvalue(t);
+      TValue* oldval = fn_01520(L, h, key);
+      if (!ttisnil(oldval) || (tm = fasttm(L, h->metatable, TM_NEWINDEX)) == NULL) {
+        setobj(L, oldval, val);
+        luaC_barriert(L, h, val);
+        return;
+      }
+    } else if (ttisnil(tm = luaT_gettmbyobj(L, t, TM_NEWINDEX))) {
+      fn_01434(L, t, "index");
+    }
+    if (ttisfunction(tm)) {
+      callTM(L, tm, t, key, val);
+      return;
+    }
+    setobj(L, &temp, tm);
+    t = &temp;
+  }
+  fn_01433(L, "loop in settable");
+}
+
+// OFFSET: 0x00433D6A
+// FUNCTION: fn_01542
+static int call_binTM(lua_State* L, const TValue* p1, const TValue* p2, StkId res, TMS event) {
+  const TValue* tm = luaT_gettmbyobj(L, p1, event);
+  if (ttisnil(tm)) {
+    tm = luaT_gettmbyobj(L, p2, event);
+  }
+  if (ttisnil(tm)) {
+    return 0;
+  }
+  callTMres(L, res, tm, p1, p2);
+  return 1;
+}
+
+// OFFSET: 0x00433DB9
+// FUNCTION: fn_01543
+static int call_orderTM(lua_State* L, const TValue* p1, const TValue* p2, TMS event) {
+  const TValue* tm1 = luaT_gettmbyobj(L, p1, event);
+  const TValue* tm2;
+  if (ttisnil(tm1)) {
+    return -1;
+  }
+  tm2 = luaT_gettmbyobj(L, p2, event);
+  if (!luaO_rawequalObj(tm1, tm2)) {
+    return -1;
+  }
+  callTMres(L, L->top, tm1, p1, p2);
+  return !l_isfalse(L->top);
+}
+
+// OFFSET: 0x004352CA
+// FUNCTION: fn_01551
+int luaV_lessthan(lua_State* L, const TValue* l, const TValue* r) {
+  int res;
+  if (ttype(l) != ttype(r)) {
+    return fn_01432(L, l, r);
+  } else if (ttisnumber(l)) {
+    return luai_numlt(nvalue(l), nvalue(r));
+  } else if (ttisstring(l)) {
+    return l_strcmp(rawtsvalue(l), rawtsvalue(r)) < 0;
+  } else if ((res = call_orderTM(L, l, r, TM_LT)) != -1) {
+    return res;
+  }
+  return fn_01432(L, l, r);
+}
+
+// OFFSET: 0x00433F00
+// FUNCTION: fn_01546
+static int lessequal(lua_State* L, const TValue* l, const TValue* r) {
+  int res;
+  if (ttype(l) != ttype(r)) {
+    return fn_01432(L, l, r);
+  } else if (ttisnumber(l)) {
+    return luai_numle(nvalue(l), nvalue(r));
+  } else if (ttisstring(l)) {
+    return l_strcmp(rawtsvalue(l), rawtsvalue(r)) <= 0;
+  } else if ((res = call_orderTM(L, l, r, TM_LE)) != -1) {
+    return res;
+  } else if ((res = call_orderTM(L, r, l, TM_LT)) != -1) {
+    return !res;
+  }
+  return fn_01432(L, l, r);
+}
+
+// OFFSET: 0x00434128
+// FUNCTION: fn_01548
+int luaV_equalval(lua_State* L, const TValue* t1, const TValue* t2) {
+  const TValue* tm;
+  lua_assert(ttype(t1) == ttype(t2));
+  switch (ttype(t1)) {
+    case LUA_TNIL:
+      return 1;
+    case LUA_TNUMBER:
+      return luai_numeq(nvalue(t1), nvalue(t2));
+    case LUA_TBOOLEAN:
+      return bvalue(t1) == bvalue(t2);
+    case LUA_TLIGHTUSERDATA:
+      return pvalue(t1) == pvalue(t2);
+    case LUA_TUSERDATA: {
+      if (uvalue(t1) == uvalue(t2)) {
+        return 1;
+      }
+      tm = getcompTM(L, uvalue(t1)->metatable, uvalue(t2)->metatable, TM_EQ);
+      break;
+    }
+    case LUA_TTABLE: {
+      if (hvalue(t1) == hvalue(t2)) {
+        return 1;
+      }
+      tm = getcompTM(L, hvalue(t1)->metatable, hvalue(t2)->metatable, TM_EQ);
+      break;
+    }
+    default:
+      return gcvalue(t1) == gcvalue(t2);
+  }
+  if (tm == NULL) {
+    return 0;
+  }
+  callTMres(L, L->top, tm, t1, t2);
+  return !l_isfalse(L->top);
+}
+
+// OFFSET: 0x00433F86
+// FUNCTION: fn_01547
+void luaV_concat(lua_State* L, int total, int last) {
+  do {
+    StkId top = L->base + last + 1;
+    int n = 2;
+    if (!(ttisstring(top - 2) || ttisnumber(top - 2)) || !tostring(L, top - 1)) {
+      if (!call_binTM(L, top - 2, top - 1, top - 2, TM_CONCAT)) {
+        fn_01430(L, top - 2, top - 1);
+      }
+    } else if (tsvalue(top - 1)->len == 0) {
+      (void)tostring(L, top - 2);
+    } else {
+      size_t tl = tsvalue(top - 1)->len;
+      char* buffer;
+      int i;
+      for (n = 1; n < total && tostring(L, top - n - 1); n++) {
+        size_t l = tsvalue(top - n - 1)->len;
+        if (l >= MAX_SIZET - tl) {
+          fn_01433(L, "string length overflow");
+        }
+        tl += l;
+      }
+      buffer = fn_01403(L, &G(L)->buff, tl);
+      tl = 0;
+      for (i = n; i > 0; i--) {
+        size_t l = tsvalue(top - i)->len;
+        memcpy(buffer + tl, svalue(top - i), l);
+        tl += l;
+      }
+      setsvalue2s(L, top - n, luaS_newlstr(L, buffer, tl));
+    }
+    total -= n - 1;
+    last -= n - 1;
+  } while (total > 1);
+}
+
+// OFFSET: 0x00433B2D
+// FUNCTION: fn_01539
+static void Arith(lua_State* L, StkId ra, const TValue* rb, const TValue* rc, TMS op) {
+  TValue tempb, tempc;
+  const TValue *b, *c;
+  if ((b = luaV_tonumber(rb, &tempb)) != NULL && (c = luaV_tonumber(rc, &tempc)) != NULL) {
+    lua_Number nb = nvalue(b), nc = nvalue(c);
+    switch (op) {
+      case TM_ADD:
+        setnvalue(ra, luai_numadd(nb, nc));
+        break;
+      case TM_SUB:
+        setnvalue(ra, luai_numsub(nb, nc));
+        break;
+      case TM_MUL:
+        setnvalue(ra, luai_nummul(nb, nc));
+        break;
+      case TM_DIV:
+        setnvalue(ra, luai_numdiv(nb, nc));
+        break;
+      case TM_MOD:
+        setnvalue(ra, luai_nummod(nb, nc));
+        break;
+      case TM_POW:
+        setnvalue(ra, luai_numpow(nb, nc));
+        break;
+      case TM_UNM:
+        setnvalue(ra, luai_numunm(nb));
+        break;
+      default:
+        lua_assert(0);
+        break;
+    }
+  } else if (!call_binTM(L, rb, rc, ra, op)) {
+    luaG_aritherror(L, rb, rc);
+  }
+}
+
+#define runtime_check(L, c) \
+  { \
+    if (!(c)) break; \
+  }
+
+#define RA(i) (base + GETARG_A(i))
+#define RB(i) check_exp(getBMode(GET_OPCODE(i)) == OpArgR, base + GETARG_B(i))
+#define RKB(i) check_exp(getBMode(GET_OPCODE(i)) == OpArgK, ISK(GETARG_B(i)) ? k + INDEXK(GETARG_B(i)) : base + GETARG_B(i))
+#define RKC(i) check_exp(getCMode(GET_OPCODE(i)) == OpArgK, ISK(GETARG_C(i)) ? k + INDEXK(GETARG_C(i)) : base + GETARG_C(i))
+#define KBx(i) check_exp(getBMode(GET_OPCODE(i)) == OpArgK, k + GETARG_Bx(i))
+
+#define dojump(L, pc, i) \
+  { (pc) += (i); }
+
+#define Protect(x) \
+  { \
+    L->savedpc = pc; \
+    { x; }; \
+    base = L->base; \
+  }
+
+#define arith_op(op, tm) \
+  { \
+    TValue* rb = RKB(i); \
+    TValue* rc = RKC(i); \
+    if (ttisnumber(rb) && ttisnumber(rc)) { \
+      lua_Number nb = nvalue(rb), nc = nvalue(rc); \
+      setnvalue(ra, op(nb, nc)); \
+    } else { \
+      Protect(Arith(L, ra, rb, rc, tm)); \
+    } \
+  }
+
+// OFFSET: 0x004341D7
+// FUNCTION: fn_01549
+void luaV_execute(lua_State* L, int nexeccalls) {
+  LClosure* cl;
+  StkId base;
+  TValue* k;
+  const Instruction* pc;
+reentry:
+  lua_assert(isLua(L->ci));
+  pc = L->savedpc;
+  cl = &clvalue(L->ci->func)->l;
+  base = L->base;
+  k = cl->p->k;
+  for (;;) {
+    const Instruction i = *pc++;
+    StkId ra;
+    if ((L->hookmask & (LUA_MASKLINE | LUA_MASKCOUNT)) && (--L->hookcount == 0 || L->hookmask & LUA_MASKLINE)) {
+      traceexec(L, pc);
+      if (L->status == LUA_YIELD) {
+        L->savedpc = pc - 1;
+        return;
+      }
+      base = L->base;
+    }
+    ra = RA(i);
+    lua_assert(base == L->base && L->base == L->ci->base);
+    lua_assert(base <= L->top && L->top <= L->stack + L->stacksize);
+    switch (GET_OPCODE(i)) {
+      case OP_MOVE: {
+        setobjs2s(L, ra, RB(i));
+        continue;
+      }
+      case OP_LOADK: {
+        setobj2s(L, ra, KBx(i));
+        continue;
+      }
+      case OP_LOADBOOL: {
+        setbvalue(ra, GETARG_B(i));
+        if (GETARG_C(i)) {
+          pc++;
+        }
+        continue;
+      }
+      case OP_LOADNIL: {
+        TValue* rb = RB(i);
+        do {
+          setnilvalue(rb--);
+        } while (rb >= ra);
+        continue;
+      }
+      case OP_GETUPVAL: {
+        int b = GETARG_B(i);
+        setobj2s(L, ra, cl->upvals[b]->v);
+        continue;
+      }
+      case OP_GETGLOBAL: {
+        TValue g;
+        TValue* rb = KBx(i);
+        sethvalue(L, &g, cl->env);
+        lua_assert(ttisstring(rb));
+        Protect(luaV_gettable(L, &g, rb, ra));
+        continue;
+      }
+      case OP_GETTABLE: {
+        Protect(luaV_gettable(L, RB(i), RKC(i), ra));
+        continue;
+      }
+      case OP_SETGLOBAL: {
+        TValue g;
+        sethvalue(L, &g, cl->env);
+        lua_assert(ttisstring(KBx(i)));
+        Protect(luaV_settable(L, &g, KBx(i), ra));
+        continue;
+      }
+      case OP_SETUPVAL: {
+        UpVal* uv = cl->upvals[GETARG_B(i)];
+        setobj(L, uv->v, ra);
+        luaC_barrier(L, uv, ra);
+        continue;
+      }
+      case OP_SETTABLE: {
+        Protect(luaV_settable(L, ra, RKB(i), RKC(i)));
+        continue;
+      }
+      case OP_NEWTABLE: {
+        int b = GETARG_B(i);
+        int c = GETARG_C(i);
+        sethvalue(L, ra, fn_01517(L, luaO_fb2int(b), luaO_fb2int(c)));
+        Protect(luaC_checkGC(L));
+        continue;
+      }
+      case OP_SELF: {
+        StkId rb = RB(i);
+        setobjs2s(L, ra + 1, rb);
+        Protect(luaV_gettable(L, rb, RKC(i), ra));
+        continue;
+      }
+      case OP_ADD: {
+        arith_op(luai_numadd, TM_ADD);
+        continue;
+      }
+      case OP_SUB: {
+        arith_op(luai_numsub, TM_SUB);
+        continue;
+      }
+      case OP_MUL: {
+        arith_op(luai_nummul, TM_MUL);
+        continue;
+      }
+      case OP_DIV: {
+        arith_op(luai_numdiv, TM_DIV);
+        continue;
+      }
+      case OP_MOD: {
+        arith_op(luai_nummod, TM_MOD);
+        continue;
+      }
+      case OP_POW: {
+        arith_op(luai_numpow, TM_POW);
+        continue;
+      }
+      case OP_UNM: {
+        TValue* rb = RB(i);
+        if (ttisnumber(rb)) {
+          lua_Number nb = nvalue(rb);
+          setnvalue(ra, luai_numunm(nb));
+        } else {
+          Protect(Arith(L, ra, rb, rb, TM_UNM));
+        }
+        continue;
+      }
+      case OP_NOT: {
+        int res = l_isfalse(RB(i));
+        setbvalue(ra, res);
+        continue;
+      }
+      case OP_LEN: {
+        const TValue* rb = RB(i);
+        switch (ttype(rb)) {
+          case LUA_TTABLE: {
+            setnvalue(ra, cast_num(luaH_getn(hvalue(rb))));
+            break;
+          }
+          case LUA_TSTRING: {
+            setnvalue(ra, cast_num(tsvalue(rb)->len));
+            break;
+          }
+          default: {
+            Protect(if (!call_binTM(L, rb, luaO_nilobject, ra, TM_LEN)) fn_01434(L, rb, "get length of"));
+          }
+        }
+        continue;
+      }
+      case OP_CONCAT: {
+        int b = GETARG_B(i);
+        int c = GETARG_C(i);
+        Protect(luaV_concat(L, c - b + 1, c); luaC_checkGC(L));
+        setobjs2s(L, RA(i), base + b);
+        continue;
+      }
+      case OP_JMP: {
+        dojump(L, pc, GETARG_sBx(i));
+        continue;
+      }
+      case OP_EQ: {
+        TValue* rb = RKB(i);
+        TValue* rc = RKC(i);
+        Protect(if (equalobj(L, rb, rc) == GETARG_A(i)) dojump(L, pc, GETARG_sBx(*pc)));
+        pc++;
+        continue;
+      }
+      case OP_LT: {
+        Protect(if (luaV_lessthan(L, RKB(i), RKC(i)) == GETARG_A(i)) dojump(L, pc, GETARG_sBx(*pc)));
+        pc++;
+        continue;
+      }
+      case OP_LE: {
+        Protect(if (lessequal(L, RKB(i), RKC(i)) == GETARG_A(i)) dojump(L, pc, GETARG_sBx(*pc)));
+        pc++;
+        continue;
+      }
+      case OP_TEST: {
+        if (l_isfalse(ra) != GETARG_C(i)) {
+          dojump(L, pc, GETARG_sBx(*pc));
+        }
+        pc++;
+        continue;
+      }
+      case OP_TESTSET: {
+        TValue* rb = RB(i);
+        if (l_isfalse(rb) != GETARG_C(i)) {
+          setobjs2s(L, ra, rb);
+          dojump(L, pc, GETARG_sBx(*pc));
+        }
+        pc++;
+        continue;
+      }
+      case OP_CALL: {
+        int b = GETARG_B(i);
+        int nresults = GETARG_C(i) - 1;
+        if (b != 0) {
+          L->top = ra + b;
+        }
+        L->savedpc = pc;
+        switch (luaD_precall(L, ra, nresults)) {
+          case PCRLUA: {
+            nexeccalls++;
+            goto reentry;
+          }
+          case PCRC: {
+            if (nresults >= 0) {
+              L->top = L->ci->top;
+            }
+            base = L->base;
+            continue;
+          }
+          default: {
+            return;
+          }
+        }
+      }
+      case OP_TAILCALL: {
+        int b = GETARG_B(i);
+        if (b != 0) {
+          L->top = ra + b;
+        }
+        L->savedpc = pc;
+        lua_assert(GETARG_C(i) - 1 == LUA_MULTRET);
+        switch (luaD_precall(L, ra, LUA_MULTRET)) {
+          case PCRLUA: {
+            CallInfo* ci = L->ci - 1;
+            int aux;
+            StkId func = ci->func;
+            StkId pfunc = (ci + 1)->func;
+            if (L->openupval) {
+              luaF_close(L, ci->base);
+            }
+            L->base = ci->base = ci->func + ((ci + 1)->base - pfunc);
+            for (aux = 0; pfunc + aux < L->top; aux++) {
+              setobjs2s(L, func + aux, pfunc + aux);
+            }
+            ci->top = L->top = func + aux;
+            lua_assert(L->top == L->base + clvalue(func)->l.p->maxstacksize);
+            ci->savedpc = L->savedpc;
+            ci->tailcalls++;
+            L->ci--;
+            goto reentry;
+          }
+          case PCRC: {
+            base = L->base;
+            continue;
+          }
+          default: {
+            return;
+          }
+        }
+      }
+      case OP_RETURN: {
+        int b = GETARG_B(i);
+        if (b != 0) {
+          L->top = ra + b - 1;
+        }
+        if (L->openupval) {
+          luaF_close(L, base);
+        }
+        L->savedpc = pc;
+        b = luaD_poscall(L, ra);
+        if (--nexeccalls == 0) {
+          return;
+        } else {
+          if (b) {
+            L->top = L->ci->top;
+          }
+          lua_assert(isLua(L->ci));
+          lua_assert(GET_OPCODE(*((L->ci)->savedpc - 1)) == OP_CALL);
+          goto reentry;
+        }
+      }
+      case OP_FORLOOP: {
+        lua_Number step = nvalue(ra + 2);
+        lua_Number idx = luai_numadd(nvalue(ra), step);
+        lua_Number limit = nvalue(ra + 1);
+        if (luai_numlt(0, step) ? luai_numle(idx, limit) : luai_numle(limit, idx)) {
+          dojump(L, pc, GETARG_sBx(i));
+          setnvalue(ra, idx);
+          setnvalue(ra + 3, idx);
+        }
+        continue;
+      }
+      case OP_FORPREP: {
+        const TValue* init = ra;
+        const TValue* plimit = ra + 1;
+        const TValue* pstep = ra + 2;
+        L->savedpc = pc;
+        if (!tonumber(init, ra)) {
+          fn_01433(L, "'for' initial value must be a number");
+        } else if (!tonumber(plimit, ra + 1)) {
+          fn_01433(L, "'for' limit must be a number");
+        } else if (!tonumber(pstep, ra + 2)) {
+          fn_01433(L, "'for' step must be a number");
+        }
+        setnvalue(ra, luai_numsub(nvalue(ra), nvalue(pstep)));
+        dojump(L, pc, GETARG_sBx(i));
+        continue;
+      }
+      case OP_TFORLOOP: {
+        StkId cb = ra + 3;
+        setobjs2s(L, cb + 2, ra + 2);
+        setobjs2s(L, cb + 1, ra + 1);
+        setobjs2s(L, cb, ra);
+        L->top = cb + 3;
+        Protect(luaD_call(L, cb, GETARG_C(i)));
+        L->top = L->ci->top;
+        cb = RA(i) + 3;
+        if (!ttisnil(cb)) {
+          setobjs2s(L, cb - 1, cb);
+          dojump(L, pc, GETARG_sBx(*pc));
+        }
+        pc++;
+        continue;
+      }
+      case OP_SETLIST: {
+        int n = GETARG_B(i);
+        int c = GETARG_C(i);
+        int last;
+        Table* h;
+        if (n == 0) {
+          n = cast_int(L->top - ra) - 1;
+          L->top = L->ci->top;
+        }
+        if (c == 0) {
+          c = cast_int(*pc++);
+        }
+        runtime_check(L, ttistable(ra));
+        h = hvalue(ra);
+        last = ((c - 1) * LFIELDS_PER_FLUSH) + n;
+        if (last > h->sizearray) {
+          fn_01519(L, h, last);
+        }
+        for (; n > 0; n--) {
+          TValue* val = ra + n;
+          setobj(L, fn_01521(L, h, last--), val);
+          luaC_barriert(L, h, val);
+        }
+        continue;
+      }
+      case OP_CLOSE: {
+        luaF_close(L, ra);
+        continue;
+      }
+      case OP_CLOSURE: {
+        Proto* p;
+        Closure* ncl;
+        int nup, j;
+        p = cl->p->p[GETARG_Bx(i)];
+        nup = p->nups;
+        ncl = luaF_newLclosure(L, nup, cl->env);
+        ncl->l.p = p;
+        for (j = 0; j < nup; j++, pc++) {
+          if (GET_OPCODE(*pc) == OP_GETUPVAL) {
+            ncl->l.upvals[j] = cl->upvals[GETARG_B(*pc)];
+          } else {
+            lua_assert(GET_OPCODE(*pc) == OP_MOVE);
+            ncl->l.upvals[j] = luaF_findupval(L, base + GETARG_B(*pc));
+          }
+        }
+        setclvalue(L, ra, ncl);
+        Protect(luaC_checkGC(L));
+        continue;
+      }
+      case OP_VARARG: {
+        int b = GETARG_B(i) - 1;
+        int j;
+        CallInfo* ci = L->ci;
+        int n = cast_int(ci->base - ci->func) - cl->p->numparams - 1;
+        if (b == LUA_MULTRET) {
+          Protect(luaD_checkstack(L, n));
+          ra = RA(i);
+          b = n;
+          L->top = ra + n;
+        }
+        for (j = 0; j < b; j++) {
+          if (j < n) {
+            setobjs2s(L, ra + j, ci->base - n + j);
+          } else {
+            setnilvalue(ra + j);
+          }
+        }
+        continue;
+      }
     }
   }
 }
