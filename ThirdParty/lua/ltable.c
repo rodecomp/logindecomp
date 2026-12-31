@@ -1,9 +1,34 @@
 #include <math.h>
 #include <string.h>
 #include "lua.h"
+#include "lgc.h"
 #include "lobject.h"
 #include "lstate.h"
 #include "ltable.h"
+
+
+#define luaM_reallocv(L, b, on, n, e) \
+  ((cast(size_t, (n)+1) <= MAX_SIZET/(e)) ? \
+    fn_01857(L, (b), (on)*(e), (n)*(e)) : \
+    luaM_toobig(L))
+#define luaM_reallocvector(L, v, oldn, n, t) \
+  ((v)=cast(t *, luaM_reallocv(L, v, oldn, n, sizeof(t))))
+#define luaM_newvector(L, n, t) cast(t *, luaM_reallocv(L, NULL, 0, n, sizeof(t)))
+#define luaM_new(L, t) cast(t *, fn_01857(L, NULL, 0, sizeof(t)))
+#define luaM_freemem(L, b, s) fn_01857(L, (b), (s), 0)
+#define luaM_free(L, b) luaM_freemem(L, b, sizeof(*(b)))
+#define luaM_freearray(L, b, n, t) luaM_freemem(L, b, (n) * sizeof(t))
+
+LUAI_FUNC void *fn_01857(lua_State *L, void *block, size_t osize, size_t nsize);
+LUAI_FUNC void *luaM_toobig(lua_State *L);
+LUAI_FUNC void fn_01433(lua_State *L, const char *fmt, ...);
+LUAI_FUNC int fn_01508(const TValue *key);
+LUAI_FUNC const TValue *luaH_get(Table *t, const TValue *key);
+LUAI_FUNC void fn_01526(lua_State *L, Table *t, const TValue *ek);
+LUAI_FUNC void fn_01527(lua_State *L, Table *t, int nasize, int nhsize);
+static void setarrayvector(lua_State *L, Table *t, int size);
+static void setnodevector(lua_State *L, Table *t, int size);
+TValue *newkey(lua_State *L, Table *t, const TValue *key);
 
 #define MAXBITS 26
 #define MAXASIZE (1 << MAXBITS)
@@ -209,3 +234,63 @@ int luaH_getn(Table *t) {
   else
     return unbound_search(t, j);
 }
+
+
+
+// OFFSET: 0x00432DFB
+// FUNCTION: fn_01512
+void fn_01512(lua_State *L, Table *t) {
+  if (t->node != dummynode)
+    luaM_freearray(L, t->node, sizenode(t), Node);
+  luaM_freearray(L, t->array, t->sizearray, TValue);
+  luaM_free(L, t);
+}
+
+
+
+// OFFSET: 0x0043312B
+// FUNCTION: fn_01520
+TValue *fn_01520(lua_State *L, Table *t, const TValue *key) {
+  const TValue *p = luaH_get(t, key);
+  t->flags = 0;
+  if (p != luaO_nilobject)
+    return cast(TValue *, p);
+  else {
+    if (ttisnil(key))
+      fn_01433(L, "table index is nil");
+    else if (ttisnumber(key) && luai_numisnan(nvalue(key)))
+      fn_01433(L, "table index is NaN");
+    return newkey(L, t, key);
+  }
+}
+
+// OFFSET: 0x0043318B
+// FUNCTION: fn_01521
+TValue *fn_01521(lua_State *L, Table *t, int key) {
+  const TValue *p = luaH_getnum(t, key);
+  if (p != luaO_nilobject)
+    return cast(TValue *, p);
+  else {
+    TValue k;
+    k.value.n = cast_num(key);
+    k.tt = LUA_TNUMBER;
+    return newkey(L, t, &k);
+  }
+}
+
+// OFFSET: 0x004331CE
+// FUNCTION: fn_01522
+TValue *fn_01522(lua_State *L, Table *t, TString *key) {
+  const TValue *p = luaH_getstr(t, key);
+  if (p != luaO_nilobject)
+    return cast(TValue *, p);
+  else {
+    TValue k;
+    k.value.gc = obj2gco(key);
+    k.tt = LUA_TSTRING;
+    return newkey(L, t, &k);
+  }
+}
+
+
+
