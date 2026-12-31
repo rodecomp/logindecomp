@@ -86,6 +86,8 @@
   "ThirdParty/lua-5.1.4/src/lcode.c": 0,
   "ThirdParty/lua-5.1.4/src/ldebug.c": 0,
   "ThirdParty/lua-5.1.4/src/lobject.c": 0,
+  "ThirdParty/lua-5.1.4/src/loslib.c": 0,
+  "ThirdParty/lua-5.1.4/src/lstrlib.c": 0,
   "ThirdParty/lua-5.1.4/src/lzio.c": 0,
   "ThirdParty/lua/ldo.c": 0,
   "ThirdParty/lua/ldump.c": 0,
