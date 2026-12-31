@@ -27,6 +27,7 @@ public:
 
   unsigned int GetObjectID() override;
   int Process() override;
+  void fn_00515();
 };
 
 template <typename T>
@@ -146,6 +147,7 @@ void CAdminSessionObject::CloseProcess() {
     break;
   case 4:
     if (timeGetTime() - m_ProcessStep.m_StepTime >= 3000) {
+      m_PacketHandler.fn_00515();
       m_ProcessStep.m_Step = 0;
       m_ProcessStep.m_StepTime = timeGetTime();
     }
