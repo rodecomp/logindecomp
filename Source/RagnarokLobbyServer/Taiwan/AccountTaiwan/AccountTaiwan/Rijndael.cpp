@@ -405,28 +405,27 @@ void CRijndael::DecryptBlock(char const* in, char* result) {
   int s2 = sm_shifts[SC][2][1];
   int s3 = sm_shifts[SC][3][1];
 
-  int* pt = t;
-  int* pKd = m_Kd[0];
-  for (int i = 0; i < BC; i++) {
-    *pt = static_cast<unsigned char>(*in++) << 24;
-    *pt |= static_cast<unsigned char>(*in++) << 16;
-    *pt |= static_cast<unsigned char>(*in++) << 8;
-    *pt |= static_cast<unsigned char>(*in++);
-    *pt++ ^= *pKd++;
+  int i;
+  int* pi = t;
+  for (i = 0; i < BC; i++) {
+    *pi = static_cast<unsigned char>(*in++) << 24;
+    *pi |= static_cast<unsigned char>(*in++) << 16;
+    *pi |= static_cast<unsigned char>(*in++) << 8;
+    (*pi++ |= static_cast<unsigned char>(*in++)) ^= m_Kd[0][i];
   }
 
   for (int r = 1; r < m_iROUNDS; r++) {
-    for (int i = 0; i < BC; i++) {
-      a[i] = sm_T5[(t[i] >> 24) & 0xFF] ^
-             sm_T6[(t[(i + s1) % BC] >> 16) & 0xFF] ^
-             sm_T7[(t[(i + s2) % BC] >> 8) & 0xFF] ^
-             sm_T8[t[(i + s3) % BC] & 0xFF] ^
+    for (i = 0; i < BC; i++) {
+      a[i] = (sm_T5[(t[i] >> 24) & 0xFF] ^
+              sm_T6[(t[(i + s1) % BC] >> 16) & 0xFF] ^
+              sm_T7[(t[(i + s2) % BC] >> 8) & 0xFF] ^
+              sm_T8[t[(i + s3) % BC] & 0xFF]) ^
              m_Kd[r][i];
     }
-    memmove(t, a, BC * sizeof(int));
+    memcpy(t, a, 4 * BC);
   }
 
-  for (int i = 0; i < BC; i++) {
+  for (i = 0; i < BC; i++) {
     int tt = m_Kd[m_iROUNDS][i];
     *result++ = sm_Si[(t[i] >> 24) & 0xFF] ^ (tt >> 24);
     *result++ = sm_Si[(t[(i + s1) % BC] >> 16) & 0xFF] ^ (tt >> 16);
