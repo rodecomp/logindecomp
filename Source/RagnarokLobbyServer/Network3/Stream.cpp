@@ -143,16 +143,18 @@ void CStreamSession::Close(const char* file, int line) {
 // OFFSET: 0x00441C20
 // FUNCTION: fn_02007
 void CStream::Close(const char* file, int line, DWORD delay) {
-  EnterCriticalSection(&m_cs);
   if (!delay) {
+    EnterCriticalSection(&m_cs);
     InternalClose(file, line);
+    LeaveCriticalSection(&m_cs);
   } else {
+    EnterCriticalSection(&m_cs);
     m_dwLastTime = timeGetTime();
     m_dwCloseDelay = delay;
     m_bActive = false;
     m_bSending = false;
+    LeaveCriticalSection(&m_cs);
   }
-  LeaveCriticalSection(&m_cs);
 }
 
 // OFFSET: 0x00441C93
