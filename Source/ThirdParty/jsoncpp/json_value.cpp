@@ -11,7 +11,7 @@ namespace Json {
 class ValueAllocator {
 public:
   // INLINED
-  virtual ~ValueAllocator() {}
+  virtual ~ValueAllocator() = default;
 
   virtual char* makeMemberName(const char* name) = 0;
   virtual void releaseMemberName(char* name) = 0;
@@ -71,6 +71,8 @@ static ValueAllocator*& valueAllocator() {
   static ValueAllocator* allocator = &defaultValueAllocator;
   return allocator;
 }
+
+Value::CommentInfo::CommentInfo() = default;
 
 // OFFSET: 0x004014BE
 // FUNCTION: fn_00042

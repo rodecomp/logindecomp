@@ -47,6 +47,7 @@ class Value {
   struct CommentInfo {
     /* 0000 */ char* comment_ = nullptr;
 
+    CommentInfo();
     ~CommentInfo();
     void setComment(const char* text);
   };
