@@ -590,12 +590,14 @@ TreeNode* Tree::CopyNodes(TreeNode* rootnode, TreeNode* wherenode, const Tree* r
 // OFFSET: 0x00402476
 // FUNCTION: fn_00086
 Tree::Tree(const Tree& right, const void* al) {
+  TreeNode* const newhead = this->head;
   try {
-    TreeNode* newhead = this->head;
     newhead->parent = this->CopyNodes(right.head->parent, newhead, &right);
     this->size = right.size;
-    if (!this->head->parent->isnil) {
-      this->head->left = this->Min(this->head->parent);
+
+    TreeNode* const root = this->head->parent;
+    if (!root->isnil) {
+      this->head->left = this->Min(root);
       this->head->right = this->Max(this->head->parent);
     } else {
       this->head->left = this->head;
