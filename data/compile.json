@@ -28,6 +28,10 @@
  "units": {
   "Source/RagnarokLobbyServer/Network3/CompletionPort.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/AdminServer/CAdminServerAcceptThread.cpp": 0,
-  "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/AdminServer/CAdminSessionObjectPacketHandler.cpp": 0
+  "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/AdminServer/CAdminSessionObjectPacketHandler.cpp": 0,
+  "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageQueue.cpp": 0,
+  "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.cpp": 0,
+  "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NSyncObject.cpp": 0,
+  "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NLinearPacketQueue.cpp": 0
  }
 }
