@@ -3,6 +3,16 @@
 #include <cstring>
 #include <exception>
 
+// OFFSET: 0x0040C022
+// FUNCTION: fn_00433
+void* CRijndael::ScalarDeletingDestructor(unsigned char flags) {
+  this->CRijndael::~CRijndael();
+  if (flags & 1) {
+    ::operator delete(this, sizeof(CRijndael));
+  }
+  return this;
+}
+
 // GLOBAL: gl_00053
 static const unsigned char s_aesKey[32] = {
   0x06, 0xA9, 0x21, 0x40, 0x36, 0xB8, 0xA1, 0x5B, 0x51, 0x2E, 0x03, 0xD5, 0x34, 0x12, 0x00, 0x06,
