@@ -46,6 +46,15 @@ NAsyncWork* MyAsyncWork::Delete(unsigned char flag) {
   return this;
 }
 
+// OFFSET: 0x0040E0F8
+// FUNCTION: fn_00513
+NRecycleObject* MyRecycleObject::Delete(unsigned char flag) noexcept {
+  this->NRecycleObject::~NRecycleObject();
+  if (flag & 1) {
+    ::operator delete(this, sizeof(NRecycleObject));
+  }
+  return this;
+}
 
 // OFFSET: 0x0040E152
 // FUNCTION: fn_00514
