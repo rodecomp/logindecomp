@@ -4,6 +4,8 @@
 #include <cstring>
 #include <stdexcept>
 
+#pragma intrinsic(strcmp, strlen, memcpy)
+
 namespace Json {
 
 class ValueAllocator {
@@ -56,7 +58,7 @@ char* DefaultValueAllocator::duplicateStringValue(const char* value, unsigned in
 // FUNCTION: fn_00039
 void DefaultValueAllocator::releaseStringValue(char* value) {
   if (value) {
-    std::free(value);
+    free(value);
   }
 }
 
@@ -113,7 +115,7 @@ Value::CZString::~CZString() {
 // FUNCTION: fn_00047
 bool Value::CZString::operator<(const CZString& other) const {
   if (cstr_) {
-    return std::strcmp(cstr_, other.cstr_) < 0;
+    return strcmp(cstr_, other.cstr_) < 0;
   }
   return index_ < other.index_;
 }
@@ -122,7 +124,7 @@ bool Value::CZString::operator<(const CZString& other) const {
 // FUNCTION: fn_00048
 bool Value::CZString::operator==(const CZString& other) const {
   if (cstr_) {
-    return std::strcmp(cstr_, other.cstr_) == 0;
+    return strcmp(cstr_, other.cstr_) == 0;
   }
   return index_ == other.index_;
 }
