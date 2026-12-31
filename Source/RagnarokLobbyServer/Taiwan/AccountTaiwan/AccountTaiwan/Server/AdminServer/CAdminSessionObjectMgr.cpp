@@ -33,6 +33,7 @@ public:
 
   NRecycleObjectPool(const int in_MaxObjCnt);
   virtual ~NRecycleObjectPool();
+  void* ScalarDeletingDestructor(unsigned char flags);
   virtual NRecycleObject* Get();
   // INLINED
   virtual void Put(NRecycleObject* in_pObject) {
@@ -65,6 +66,19 @@ NRecycleObjectPool<T>::~NRecycleObjectPool() {
   DeleteCriticalSection(&m_CS);
 }
 
+// OFFSET: 0x0041312E
+// FUNCTION: fn_00704
+template <class T>
+void* NRecycleObjectPool<T>::ScalarDeletingDestructor(unsigned char flags) {
+  this->NRecycleObjectPool<T>::~NRecycleObjectPool();
+  if (flags & 1) {
+    ::operator delete(this, sizeof(NRecycleObjectPool<T>));
+  }
+  return this;
+}
+
+template void* NRecycleObjectPool<CAdminSessionObject>::ScalarDeletingDestructor(unsigned char flags);
+
 // OFFSET: 0x00413172
 // FUNCTION: fn_00706
 template <class T>
@@ -91,6 +105,7 @@ public:
 
   CAdminSessionObjectMgr(const int in_MaxObjCnt);
   virtual ~CAdminSessionObjectMgr();
+  void* ScalarDeletingDestructor(unsigned char flags);
   virtual NRecycleObject* Get();
   virtual CAdminSessionObject* GetSession();
 
@@ -111,6 +126,16 @@ CAdminSessionObjectMgr::CAdminSessionObjectMgr(const int in_MaxObjCnt)
 // OFFSET: 0x004130EC
 // FUNCTION: fn_00703
 CAdminSessionObjectMgr::~CAdminSessionObjectMgr() {
+}
+
+// OFFSET: 0x00413150
+// FUNCTION: fn_00705
+void* CAdminSessionObjectMgr::ScalarDeletingDestructor(unsigned char flags) {
+  this->CAdminSessionObjectMgr::~CAdminSessionObjectMgr();
+  if (flags & 1) {
+    ::operator delete(this, sizeof(CAdminSessionObjectMgr));
+  }
+  return this;
 }
 
 // OFFSET: 0x0041321D
