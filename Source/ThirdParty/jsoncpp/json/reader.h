@@ -72,8 +72,13 @@ private:
   bool readCppStyleComment();
   bool readString();
   void readNumber();
+  bool decodeUnicodeCodePoint(Token& token, Location& current, Location end, unsigned int& unicode);
+  bool decodeUnicodeEscapeSequence(Token& token, Location& current, Location end, unsigned int& unicode);
+  bool addError(const std::string& message, Token& token, Location extra = nullptr);
+  bool recoverFromError(TokenType skipUntilToken);
+  Value& currentValue();
   Char getNextChar();
-  void fn_00121(Location begin, Location end, CommentPlacement placement);
+  void addComment(Location begin, Location end, CommentPlacement placement);
   void skipCommentTokens(Token& token);
 };
 

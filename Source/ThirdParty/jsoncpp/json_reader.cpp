@@ -210,9 +210,36 @@ bool Reader::readComment() {
       }
     }
 
-    fn_00121(commentBegin, current_, placement);
+    addComment(commentBegin, current_, placement);
   }
   return true;
+}
+
+
+
+
+
+// OFFSET: 0x00403FBD
+// FUNCTION: fn_00132
+bool Reader::recoverFromError(TokenType skipUntilToken) {
+  int errorCount = int(errors_.size());
+  Token skip;
+  while (true) {
+    if (!readToken(skip)) {
+      errors_.resize(errorCount);
+    }
+    if (skip.type_ == skipUntilToken || skip.type_ == tokenEndOfStream) {
+      break;
+    }
+  }
+  errors_.resize(errorCount);
+  return false;
+}
+
+// OFFSET: 0x00404003
+// FUNCTION: fn_00133
+Value& Reader::currentValue() {
+  return *(nodes_.top());
 }
 
 // OFFSET: 0x00404065
