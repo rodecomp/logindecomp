@@ -7,10 +7,13 @@
 #include "lopcodes.h"
 #include "lstate.h"
 #include "lapi.h"
+#include "ltm.h"
+#include "lvm.h"
 
 #define LUA_ERRRUN 2
 #define LUA_ERRERR 5
 
+LUAI_FUNC const char* luaO_pushvfstring(lua_State* L, const char* fmt, va_list argp);
 LUAI_FUNC Table* fn_01517(lua_State* L, int narray, int nhash);
 LUAI_FUNC TValue* fn_01521(lua_State* L, Table* t, int key);
 LUAI_FUNC const char* luaF_getlocalname(const Proto* func, int local_number, int pc);
@@ -459,6 +462,156 @@ LUA_API const char* lua_setlocal(lua_State* L, const lua_Debug* ar, int n) {
   L->top--;
   lua_unlock(L);
   return name;
+}
+
+// OFFSET: 0x0042FEEE
+// FUNCTION: fn_01415
+static int auxgetinfo(lua_State* L, const char* what, lua_Debug* ar, Closure* f, CallInfo* ci) {
+  int status = 1;
+  if (f == NULL) {
+    info_tailcall(ar);
+    return status;
+  }
+  for (; *what; what++) {
+    switch (*what) {
+      case 'S': {
+        funcinfo(ar, f);
+        break;
+      }
+      case 'l': {
+        ar->currentline = (ci) ? currentline(L, ci) : -1;
+        break;
+      }
+      case 'u': {
+        ar->nups = f->c.nupvalues;
+        break;
+      }
+      case 'n': {
+        ar->namewhat = (ci) ? getfuncname(L, ci, &ar->name) : NULL;
+        if (ar->namewhat == NULL) {
+          ar->namewhat = "";
+          ar->name = NULL;
+        }
+        break;
+      }
+      case 'L':
+      case 'f':
+        break;
+      default:
+        status = 0;
+    }
+  }
+  return status;
+}
+
+// OFFSET: 0x00430696
+// FUNCTION: fn_01438
+LUA_API int fn_01438(lua_State* L, const char* what, lua_Debug* ar) {
+  int status;
+  Closure* f = NULL;
+  CallInfo* ci = NULL;
+  lua_lock(L);
+  if (*what == '>') {
+    StkId func = L->top - 1;
+    what++;
+    f = clvalue(func);
+    L->top--;
+  } else if (ar->i_ci != 0) {
+    ci = L->base_ci + ar->i_ci;
+    f = clvalue(ci->func);
+  }
+  status = auxgetinfo(L, what, ar, f, ci);
+  if (strchr(what, 'f')) {
+    if (f == NULL) {
+      setnilvalue(L->top);
+    } else {
+      setclvalue(L, L->top, f);
+    }
+    luaD_checkstack(L, 1);
+    L->top++;
+  }
+  if (strchr(what, 'L')) {
+    collectvalidlines(L, f);
+  }
+  lua_unlock(L);
+  return status;
+}
+
+// INLINED
+static __forceinline void addinfo(lua_State* L, const char* msg) {
+  CallInfo* ci = L->ci;
+  if (isLua(ci)) {
+    char buff[LUA_IDSIZE];
+    int line = currentline(L, ci);
+    luaO_chunkid(buff, getstr(getluaproto(ci)->source), LUA_IDSIZE);
+    luaO_pushfstring(L, "%s:%d: %s", buff, line, msg);
+  }
+}
+
+// OFFSET: 0x0043056A
+// FUNCTION: fn_01433
+void fn_01433(lua_State* L, const char* fmt, ...) {
+  va_list argp;
+  va_start(argp, fmt);
+  addinfo(L, luaO_pushvfstring(L, fmt, argp));
+  va_end(argp);
+  luaG_errormsg(L);
+}
+
+// INLINED
+static __forceinline int isinstack(CallInfo* ci, const TValue* o) {
+  StkId p;
+  for (p = ci->base; p < ci->top; p++) {
+    if (o == p) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+// OFFSET: 0x004305F9
+// FUNCTION: fn_01434
+void fn_01434(lua_State* L, const TValue* o, const char* op) {
+  const char* name = NULL;
+  const char* t = luaT_typenames[ttype(o)];
+  const char* kind = (isinstack(L->ci, o)) ? getobjname(L, L->ci, cast_int(o - L->base), &name) : NULL;
+  if (kind) {
+    fn_01433(L, "attempt to %s %s '%s' (a %s value)", op, kind, name, t);
+  } else {
+    fn_01433(L, "attempt to %s a %s value", op, t);
+  }
+}
+
+// OFFSET: 0x0043046B
+// FUNCTION: fn_01430
+void fn_01430(lua_State* L, StkId p1, StkId p2) {
+  if (ttisstring(p1) || ttisnumber(p1)) {
+    p1 = p2;
+  }
+  fn_01434(L, p1, "concatenate");
+}
+
+// OFFSET: 0x004303F4
+// FUNCTION: fn_01427
+void luaG_aritherror(lua_State* L, const TValue* p1, const TValue* p2) {
+  TValue temp;
+  if (luaV_tonumber(p1, &temp) == NULL) {
+    p2 = p1;
+  }
+  fn_01434(L, p2, "perform arithmetic on");
+}
+
+// OFFSET: 0x0043051C
+// FUNCTION: fn_01432
+int fn_01432(lua_State* L, const TValue* p1, const TValue* p2) {
+  const char* t1 = luaT_typenames[ttype(p1)];
+  const char* t2 = luaT_typenames[ttype(p2)];
+  if (t1[2] == t2[2]) {
+    fn_01433(L, "attempt to compare two %s values", t1);
+  } else {
+    fn_01433(L, "attempt to compare %s with %s", t1, t2);
+  }
+  return 0;
 }
 
 // OFFSET: 0x0043073E
