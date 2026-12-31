@@ -7,6 +7,9 @@
 // GLOBAL: gl_00179
 static char empty_string;
 
+// GLOBAL: gl_00196
+static char str_sub_empty_string;
+
 #define uchar(c) ((unsigned char)(c))
 #define L_ESC '%'
 #define LUA_INTFRMLEN "l"
@@ -39,22 +42,17 @@ extern void fn_01195(lua_State* L, int idx, const char* k);
 extern void fn_01154(lua_State* L, int narr, int nrec);
 extern void fn_01180(lua_State* L, const char* s, size_t len);
 extern void fn_01231(lua_State* L, int space, const char* msg);
+extern void fn_01176(lua_State* L, lua_CFunction fn, int n);
+extern void fn_01151(lua_State* L, int nargs, int nresults);
+extern void fn_01161(lua_State* L, int idx);
+extern lua_Integer fn_01227(lua_State* L, int narg);
+extern int fn_01223(lua_State* L, int narg, const char* extramsg);
+extern void fn_01247(luaL_Buffer* B);
+extern void fn_01232(lua_State* L, int narg, int t);
+extern lua_Integer fn_01243(lua_State* L, int narg, lua_Integer def);
+extern lua_Number fn_01229(lua_State* L, int narg);
+extern void fn_01222(luaL_Buffer* B);
 extern const char* fn_01705(MatchState* ms, const char* s, const char* p, int what);
-extern int fn_01671(lua_State* L);
-extern int fn_01672(lua_State* L);
-extern int fn_01673(lua_State* L);
-extern int fn_01674(lua_State* L);
-extern int fn_01675(lua_State* L);
-extern int fn_01676(lua_State* L);
-extern int fn_01677(lua_State* L);
-extern int fn_01678(lua_State* L);
-extern int fn_01679(lua_State* L);
-extern int fn_01680(lua_State* L);
-extern int fn_01681(lua_State* L);
-extern int fn_01682(lua_State* L);
-extern int fn_01683(lua_State* L);
-extern int fn_01684(lua_State* L);
-extern int fn_01685(lua_State* L);
 
 #define luaL_addchar(B, c) \
   ((void)((B)->p < ((B)->buffer + LUAL_BUFFERSIZE) || fn_01246(B)), (*(B)->p++ = (char)(c)))
@@ -543,23 +541,412 @@ const char* scanformat(lua_State* L, const char* strfrmt, char* form) {
   return p;
 }
 
+// OFFSET: 0x004380FF
+// FUNCTION: fn_01671
+static int str_len(lua_State* L) {
+  size_t l;
+  fn_01228(L, 1, &l);
+  lua_pushinteger(L, l);
+  return 1;
+}
+
+// OFFSET: 0x00438124
+// FUNCTION: fn_01672
+static int str_sub(lua_State* L) {
+  size_t l;
+  const char* s = fn_01228(L, 1, &l);
+  ptrdiff_t start = posrelat(fn_01227(L, 2), l);
+  ptrdiff_t end = posrelat(fn_01243(L, 3, -1), l);
+  if (start < 1) start = 1;
+  if (end > (ptrdiff_t)l) end = l;
+  if (start <= end) {
+    fn_01180(L, s + start - 1, end - start + 1);
+  } else {
+    fn_01180(L, &str_sub_empty_string, 0);
+  }
+  return 1;
+}
+
+// OFFSET: 0x004381AA
+// FUNCTION: fn_01673
+static int str_reverse(lua_State* L) {
+  size_t l;
+  luaL_Buffer b;
+  const char* s = fn_01228(L, 1, &l);
+  luaL_buffinit(L, &b);
+  while (l--) {
+    luaL_addchar(&b, s[l]);
+  }
+  fn_01247(&b);
+  return 1;
+}
+
+// OFFSET: 0x0043825B
+// FUNCTION: fn_01674
+static int str_lower(lua_State* L) {
+  size_t l, i;
+  luaL_Buffer b;
+  const char* s = fn_01228(L, 1, &l);
+  luaL_buffinit(L, &b);
+  for (i = 0; i < l; i++) {
+    luaL_addchar(&b, tolower(uchar(s[i])));
+  }
+  fn_01247(&b);
+  return 1;
+}
+
+// OFFSET: 0x004382FF
+// FUNCTION: fn_01675
+static int str_upper(lua_State* L) {
+  size_t l, i;
+  luaL_Buffer b;
+  const char* s = fn_01228(L, 1, &l);
+  luaL_buffinit(L, &b);
+  for (i = 0; i < l; i++) {
+    luaL_addchar(&b, toupper(uchar(s[i])));
+  }
+  fn_01247(&b);
+  return 1;
+}
+
+// OFFSET: 0x004383A3
+// FUNCTION: fn_01676
+static int str_rep(lua_State* L) {
+  size_t l;
+  const char* s = fn_01228(L, 1, &l);
+  int n = fn_01227(L, 2);
+  luaL_Buffer b;
+  luaL_buffinit(L, &b);
+  while (n-- > 0) {
+    fn_01220(&b, s, l);
+  }
+  fn_01247(&b);
+  return 1;
+}
+
+// OFFSET: 0x00438423
+// FUNCTION: fn_01677
+static int str_byte(lua_State* L) {
+  size_t l;
+  const char* s = fn_01228(L, 1, &l);
+  ptrdiff_t start = posrelat(fn_01243(L, 2, 1), l);
+  ptrdiff_t end = posrelat(fn_01243(L, 3, start), l);
+  int n, i;
+  if (start <= 0) start = 1;
+  if ((size_t)end > l) end = l;
+  if (start > end) return 0;
+  n = end - start + 1;
+  if (start + n <= end) {
+    fn_01234(L, "string slice too long");
+  }
+  fn_01231(L, n, "string slice too long");
+  for (i = 0; i < n; i++) {
+    lua_pushinteger(L, uchar(s[start + i - 1]));
+  }
+  return n;
+}
+
+// OFFSET: 0x004384D5
+// FUNCTION: fn_01678
+static int str_char(lua_State* L) {
+  int n = lua_gettop(L);
+  int i;
+  luaL_Buffer b;
+  luaL_buffinit(L, &b);
+  for (i = 1; i <= n; i++) {
+    int c = fn_01227(L, i);
+    if (uchar(c) != c) {
+      fn_01223(L, i, "invalid value");
+    }
+    luaL_addchar(&b, c);
+  }
+  fn_01247(&b);
+  return 1;
+}
+
+// OFFSET: 0x00439886
+// FUNCTION: fn_01707
+static int writer(lua_State* L, const void* p, size_t size, void* ud) {
+  fn_01220((luaL_Buffer*)ud, (const char*)p, size);
+  return 0;
+}
+
+// OFFSET: 0x00438584
+// FUNCTION: fn_01679
+static int str_dump(lua_State* L) {
+  luaL_Buffer b;
+  fn_01232(L, 1, LUA_TFUNCTION);
+  lua_settop(L, 1);
+  luaL_buffinit(L, &b);
+  if (lua_dump(L, writer, &b) != 0) {
+    fn_01234(L, "unable to dump given function");
+  }
+  fn_01247(&b);
+  return 1;
+}
+
+// OFFSET: 0x004396C4
+// FUNCTION: fn_01706
+static int str_find_aux(lua_State* L, int find) {
+  size_t l1, l2;
+  const char* s = fn_01228(L, 1, &l1);
+  const char* p = fn_01228(L, 2, &l2);
+  ptrdiff_t init = posrelat(fn_01243(L, 3, 1), l1) - 1;
+  if (init < 0) init = 0;
+  else if ((size_t)init > l1) init = l1;
+  if (find && (lua_toboolean(L, 4) || !strpbrk(p, "^$*+?.([%-"))) {
+    const char* s2 = lmemfind(s + init, l1 - init, p, l2);
+    if (s2) {
+      lua_pushinteger(L, s2 - s + 1);
+      lua_pushinteger(L, s2 - s + l2);
+      return 2;
+    }
+  } else {
+    MatchState ms;
+    int anchor = *p == '^';
+    const char* s1;
+    if (anchor) p++;
+    s1 = s + init;
+    ms.L = L;
+    ms.src_init = s;
+    ms.src_end = s + l1;
+    do {
+      const char* res;
+      ms.level = 0;
+      if ((res = match(&ms, s1, p)) != NULL) {
+        if (find) {
+          lua_pushinteger(L, s1 - s + 1);
+          lua_pushinteger(L, res - s);
+          return push_captures(&ms, NULL, NULL) + 2;
+        }
+        return push_captures(&ms, s1, res);
+      }
+    } while (s1++ < ms.src_end && !anchor);
+  }
+  lua_pushnil(L);
+  return 1;
+}
+
+// OFFSET: 0x004385FD
+// FUNCTION: fn_01680
+static int str_find(lua_State* L) {
+  return str_find_aux(L, 1);
+}
+
+// OFFSET: 0x0043860E
+// FUNCTION: fn_01681
+static int str_match(lua_State* L) {
+  return str_find_aux(L, 0);
+}
+
+// OFFSET: 0x0043861F
+// FUNCTION: fn_01682
+static int gmatch(lua_State* L) {
+  fn_01228(L, 1, NULL);
+  fn_01228(L, 2, NULL);
+  lua_settop(L, 2);
+  lua_pushinteger(L, 0);
+  fn_01176(L, gmatch_aux, 3);
+  return 1;
+}
+
+// OFFSET: 0x00438660
+// FUNCTION: fn_01683
+static int gfind_nodef(lua_State* L) {
+  return fn_01234(L, "'string.gfind' was renamed to 'string.gmatch'");
+}
+
+// OFFSET: 0x00438AAB
+// FUNCTION: fn_01686
+static void add_s(MatchState* ms, luaL_Buffer* b, const char* s, const char* e) {
+  size_t l, i;
+  const char* news = fn_01205(ms->L, 3, &l);
+  for (i = 0; i < l; i++) {
+    if (news[i] != L_ESC) {
+      luaL_addchar(b, news[i]);
+    } else {
+      i++;
+      if (!isdigit(uchar(news[i]))) {
+        luaL_addchar(b, news[i]);
+      } else if (news[i] == '0') {
+        fn_01220(b, s, e - s);
+      } else {
+        push_onecapture(ms, news[i] - '1', s, e);
+        fn_01222(b);
+      }
+    }
+  }
+}
+
+// OFFSET: 0x00438B71
+// FUNCTION: fn_01687
+static void add_value(MatchState* ms, luaL_Buffer* b, const char* s, const char* e) {
+  lua_State* L = ms->L;
+  switch (lua_type(L, 3)) {
+    case LUA_TNUMBER:
+    case LUA_TSTRING:
+      add_s(ms, b, s, e);
+      return;
+    case LUA_TFUNCTION: {
+      int n;
+      lua_pushvalue(L, 3);
+      n = push_captures(ms, s, e);
+      fn_01151(L, n, 1);
+      break;
+    }
+    case LUA_TTABLE:
+      push_onecapture(ms, 0, s, e);
+      fn_01161(L, 3);
+      break;
+  }
+  if (!lua_toboolean(L, -1)) {
+    lua_settop(L, -2);
+    fn_01180(L, s, e - s);
+  } else if (!lua_isstring(L, -1)) {
+    fn_01234(L, "invalid replacement value (a %s)", lua_typename(L, lua_type(L, -1)));
+  }
+  fn_01222(b);
+}
+
+// OFFSET: 0x00438674
+// FUNCTION: fn_01684
+static int str_gsub(lua_State* L) {
+  size_t srcl;
+  const char* src = fn_01228(L, 1, &srcl);
+  const char* p = fn_01228(L, 2, NULL);
+  int tr = lua_type(L, 3);
+  int max_s = fn_01243(L, 4, srcl + 1);
+  int anchor = *p == '^';
+  int n;
+  MatchState ms;
+  luaL_Buffer b;
+  if (anchor) p++;
+  n = 0;
+  if (tr != LUA_TNUMBER && tr != LUA_TSTRING && tr != LUA_TFUNCTION && tr != LUA_TTABLE) {
+    fn_01223(L, 3, "string/function/table expected");
+  }
+  luaL_buffinit(L, &b);
+  ms.L = L;
+  ms.src_init = src;
+  ms.src_end = src + srcl;
+  while (n < max_s) {
+    const char* e;
+    ms.level = 0;
+    e = match(&ms, src, p);
+    if (e) {
+      n++;
+      add_value(&ms, &b, src, e);
+    }
+    if (e && e > src) {
+      src = e;
+    } else if (src < ms.src_end) {
+      luaL_addchar(&b, *src++);
+    } else {
+      break;
+    }
+    if (anchor) break;
+  }
+  fn_01220(&b, src, ms.src_end - src);
+  fn_01247(&b);
+  lua_pushinteger(L, n);
+  return 2;
+}
+
+// OFFSET: 0x0043882B
+// FUNCTION: fn_01685
+static int str_format(lua_State* L) {
+  int top = lua_gettop(L);
+  int arg = 1;
+  size_t sfl;
+  const char* strfrmt = fn_01228(L, arg, &sfl);
+  const char* strfrmt_end = strfrmt + sfl;
+  luaL_Buffer b;
+  luaL_buffinit(L, &b);
+  while (strfrmt < strfrmt_end) {
+    if (*strfrmt != L_ESC) {
+      luaL_addchar(&b, *strfrmt++);
+    } else if (*++strfrmt == L_ESC) {
+      luaL_addchar(&b, *strfrmt++);
+    } else {
+      char form[sizeof(FLAGS) + sizeof(LUA_INTFRMLEN) + 10];
+      char buff[512];
+      if (++arg > top) {
+        fn_01223(L, arg, "no value");
+      }
+      strfrmt = scanformat(L, strfrmt, form);
+      switch (*strfrmt++) {
+        case 'c':
+          sprintf(buff, form, (int)fn_01229(L, arg));
+          break;
+        case 'd': case 'i':
+          addintlen(form);
+          sprintf(buff, form, (long)fn_01229(L, arg));
+          break;
+        case 'o': case 'u': case 'x': case 'X':
+          addintlen(form);
+          sprintf(buff, form, (unsigned long)fn_01229(L, arg));
+          break;
+        case 'e': case 'E': case 'f': case 'g': case 'G':
+          sprintf(buff, form, fn_01229(L, arg));
+          break;
+        case 'q':
+          addquoted(L, &b, arg);
+          continue;
+        case 's': {
+          size_t l;
+          const char* s = fn_01228(L, arg, &l);
+          if (!strchr(form, '.') && l >= 100) {
+            lua_pushvalue(L, arg);
+            fn_01222(&b);
+            continue;
+          }
+          sprintf(buff, form, s);
+          break;
+        }
+        default:
+          return fn_01234(L, "invalid option '%%%c' to 'format'", strfrmt[-1]);
+      }
+      fn_01220(&b, buff, strlen(buff));
+    }
+  }
+  fn_01247(&b);
+  return 1;
+}
+
+// OFFSET: 0x00439679
+// FUNCTION: fn_01705
+const char* fn_01705(MatchState* ms, const char* s, const char* p, int what) {
+  const char* res;
+  int level = ms->level;
+  if (level >= LUA_MAXCAPTURES) {
+    fn_01234(ms->L, "too many captures");
+  }
+  ms->capture[level].init = s;
+  ms->capture[level].len = what;
+  ms->level = level + 1;
+  if ((res = match(ms, s, p)) == NULL) {
+    ms->level--;
+  }
+  return res;
+}
+
 // GLOBAL: gl_00170
 static const luaL_Reg strlib[] = {
-  {"byte", fn_01677},
-  {"char", fn_01678},
-  {"dump", fn_01679},
-  {"find", fn_01680},
-  {"format", fn_01685},
-  {"gfind", fn_01683},
-  {"gmatch", fn_01682},
-  {"gsub", fn_01684},
-  {"len", fn_01671},
-  {"lower", fn_01674},
-  {"match", fn_01681},
-  {"rep", fn_01676},
-  {"reverse", fn_01673},
-  {"sub", fn_01672},
-  {"upper", fn_01675},
+  {"byte", str_byte},
+  {"char", str_char},
+  {"dump", str_dump},
+  {"find", str_find},
+  {"format", str_format},
+  {"gfind", gfind_nodef},
+  {"gmatch", gmatch},
+  {"gsub", str_gsub},
+  {"len", str_len},
+  {"lower", str_lower},
+  {"match", str_match},
+  {"rep", str_rep},
+  {"reverse", str_reverse},
+  {"sub", str_sub},
+  {"upper", str_upper},
   {NULL, NULL}
 };
 
