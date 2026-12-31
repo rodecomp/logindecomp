@@ -16,6 +16,20 @@ CUserServerPacketLengthMgr::CUserServerPacketLengthMgr() {
 CUserServerPacketLengthMgr::~CUserServerPacketLengthMgr() {
 }
 
+struct CUserServerPacketLengthMgrDeletingDestructor : CUserServerPacketLengthMgr {
+  void* ScalarDeletingDestructor(unsigned char flags);
+};
+
+// OFFSET: 0x00416B4F
+// FUNCTION: fn_00869
+void* CUserServerPacketLengthMgrDeletingDestructor::ScalarDeletingDestructor(unsigned char flags) {
+  this->CUserServerPacketLengthMgr::~CUserServerPacketLengthMgr();
+  if (flags & 1) {
+    ::operator delete(this, sizeof(CUserServerPacketLengthMgr));
+  }
+  return this;
+}
+
 // OFFSET: 0x00416B71
 // FUNCTION: fn_00870
 bool CUserServerPacketLengthMgr::CreateInstance() {
