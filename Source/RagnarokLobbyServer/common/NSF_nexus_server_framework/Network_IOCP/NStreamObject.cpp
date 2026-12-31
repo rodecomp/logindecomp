@@ -103,7 +103,73 @@ void NStreamObject::Init() {
   NSyncObject sync(m_CS);
 }
 
+// OFFSET: 0x004251FD
+// FUNCTION: fn_01335
+void NStreamObject::OnComplete(const bool in_success, const unsigned int in_bytes, Operation* in_operation) {
+  NSyncObject sync(m_CS);
+  if (in_operation->type == Operation::Send) {
+    --m_pendingSend;
+    if (in_success == true && in_bytes > 0) {
+      if (!OnSend(in_bytes)) {
+        Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 321);
+      }
+    } else {
+      Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 327);
+    }
+  } else if (in_operation->type == Operation::Recv) {
+    --m_pendingRecv;
+    if (in_success == true && in_bytes > 0) {
+      if (!OnRecv(in_bytes)) {
+        Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 338);
+      }
+    } else {
+      Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 344);
+    }
+  } else {
+    Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 350);
+  }
+}
 
+// OFFSET: 0x004252C3
+// FUNCTION: fn_01336
+bool NStreamObject::OnRecv(const unsigned int in_bytes) {
+  DWORD received;
+  DWORD flags;
+  Operation& recv = m_recv;
+  recv.bytes += in_bytes;
+
+  int length = recv.packetLength->GetPacketLength(recv.data, recv.bytes);
+  while (length >= 0) {
+    if (length <= 0) {
+      received = 0;
+      flags = 0;
+      if (WSARecv(m_socket, &recv.buffer, 1, &received, &flags, &recv.overlapped, nullptr) == SOCKET_ERROR && WSAGetLastError() != WSA_IO_PENDING) {
+        m_error = WSAGetLastError();
+        return false;
+      }
+      ++m_pendingRecv;
+      return true;
+    }
+
+    if (!m_recvQueue.Put(recv.data, length)) {
+      m_error = 1;
+      return false;
+    }
+
+    if (recv.bytes <= static_cast<unsigned int>(length)) {
+      m_recv.bytes = 0;
+    } else {
+      memmove_s(m_recv.data, sizeof(m_recv.data), m_recv.data + length, m_recv.bytes - length);
+      m_recv.bytes -= length;
+    }
+    m_recv.buffer.len = sizeof(m_recv.data) - m_recv.bytes;
+    m_recv.buffer.buf = m_recv.data + m_recv.bytes;
+    length = recv.packetLength->GetPacketLength(recv.data, recv.bytes);
+  }
+
+  m_error = 3;
+  return false;
+}
 
 // OFFSET: 0x0042542F
 // FUNCTION: fn_01337
@@ -111,6 +177,24 @@ bool NStreamObject::OnSend(unsigned int in_bytes) {
   return m_sendQueue.Remove(in_bytes) && SendData();
 }
 
+// OFFSET: 0x00425513
+// FUNCTION: fn_01339
+bool NStreamObject::Send(const char* in_data, const int in_size) {
+  NSyncObject sync(m_CS);
+  if (in_size <= 0u) {
+    return false;
+  }
+  if (!m_sendQueue.Put(in_data, in_size)) {
+    m_error = 2;
+    Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 167);
+    return false;
+  }
+  if (!SendData()) {
+    Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nstreamobject.cpp", 173);
+    return false;
+  }
+  return true;
+}
 
 // OFFSET: 0x00425598
 // FUNCTION: fn_01340
