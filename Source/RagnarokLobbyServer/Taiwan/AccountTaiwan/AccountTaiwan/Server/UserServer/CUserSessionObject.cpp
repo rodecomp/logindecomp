@@ -239,6 +239,82 @@ void CUserSessionObject::OnGoogleOTPResponse(const bool in_bSuccess, const std::
   }
 }
 
+// OFFSET: 0x00417141
+// FUNCTION: fn_00890
+void CUserSessionObject::OnLoginResponse(const int in_Result, const std::string in_ID, const CLoginAsyncWork::lCAuthData& in_AuthData,
+                                         const void* in_pUserInfo) {
+  if (m_State != 1) {
+    CUserSessionObjectPacketHandler::SendPacket_AC_REFUSE_LOGIN(this, 0x77, nullptr, "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+                "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 283, 5000);
+    return;
+  }
+  if (in_Result != 1) {
+    CUserSessionObjectPacketHandler::SendPacket_AC_REFUSE_LOGIN(this, 0x77, nullptr, "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+                "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 290, 5000);
+    CEnterTraceLog::m_cpSelf->WriteTraceFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+                "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 291, m_SessionID, m_AID, "fail: login async work");
+    return;
+  }
+  if (in_AuthData.m_Result != 3 && in_AuthData.m_Result != 0x6A) {
+    CUserSessionObjectPacketHandler::SendPacket_AC_REFUSE_LOGIN(
+        this, static_cast<unsigned char>(in_AuthData.m_Result), in_AuthData.m_BlockDate.c_str(), "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+                "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 298, 5000);
+    CEnterTraceLog::m_cpSelf->WriteTraceFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+                "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 299, m_SessionID, m_AID, "fail: id/pwd mismatch.");
+    return;
+  }
+  const SUserInfo* pUserInfo = static_cast<const SUserInfo*>(in_pUserInfo);
+  m_AID = in_AuthData.m_AID;
+  SetID(in_ID);
+  m_Sex = pUserInfo->m_Sex;
+  SetEmail(pUserInfo->m_Email);
+  SetPersonalNumber(pUserInfo->m_PersonalNumber);
+  m_Grade = pUserInfo->m_Grade;
+  if (!CConnectionIPRestriction::m_cpSelf->IsPermitted(GetID(), GetIPAddr())) {
+    CUserSessionObjectPacketHandler::SendPacket_AC_REFUSE_LOGIN(this, 0x77, nullptr, "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+                "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 315, 5000);
+    CEnterTraceLog::m_cpSelf->WriteTraceFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+                "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 316, m_SessionID, m_AID, "fail: connection ip restriction user");
+    return;
+  }
+  std::pair<bool, SUserData> ret = CUserList::m_cpSelf->fn_00352(m_AID);
+  if (ret.first == true) {
+    if (ret.second.m_nSID > 0) {
+      PACKET_HA_DISCONNECT packet;
+      packet.PacketType = 0x290D;
+      packet.AID = m_AID;
+      packet.Reason = 2;
+      CCharacterServer::m_cpSelf->Send(ret.second.m_nSID, &packet, 7);
+    } else {
+      CUserList::m_cpSelf->fn_00349(m_AID);
+    }
+    PACKET_AC_DUPLICATE_LOGIN packet;
+    packet.PacketType = 0x81;
+    packet.Reason = 2;
+    if (m_ProcessStep.m_Step == 1) {
+      m_cpStream->Send(reinterpret_cast<const char*>(&packet), 3);
+    }
+    Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+                "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 348, 5000);
+    CEnterTraceLog::m_cpSelf->WriteTraceFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+                "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 350, m_SessionID, m_AID, "fail: duplicate login attempt.");
+    return;
+  }
+  if (in_AuthData.m_GOTPFlag != 0) {
+    m_State = 2;
+    PACKET_AC_GOOGLE_OTP packet;
+    packet.PacketType = 0xA73;
+    if (m_ProcessStep.m_Step == 1) {
+      m_cpStream->Send(reinterpret_cast<const char*>(&packet), 2);
+    }
+    m_ExpireTime = timeGetTime() + 300000;
+    CEnterTraceLog::m_cpSelf->WriteTraceFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+                "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 369, m_SessionID, m_AID, "google otp user found and request client");
+    return;
+  }
+  m_State = 4;
+  fn_00898();
+}
 
 // OFFSET: 0x00417135
 // FUNCTION: fn_00889
