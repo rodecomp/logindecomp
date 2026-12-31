@@ -1,3 +1,5 @@
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CEnterTraceLog.h"
+
 #include <memory>
 #include <set>
 #include <tuple>
@@ -5,6 +7,11 @@
 
 class NStreamObject {
 public:
+  /* 0000 */ char unknown_0000[0x140FC];
+  /* 140FC */ int m_pendingRecv;
+  /* 14100 */ int m_pendingSend;
+
+  void CloseSync(const char* in_pSourceFileName, int in_SourceLineNum);
   bool Send(const char* in_pBuffer, const int in_Bytes);
 };
 
@@ -71,6 +78,7 @@ public:
   virtual int GetDisconnectReqCnt() = 0;
 
   void MessageProcess();
+  void CloseProcess();
   bool Send(const char* in_pBuffer, const int in_Bytes);
 };
 
@@ -88,6 +96,40 @@ void CAdminSessionObject::MessageProcess() {
   }
 }
 
+// OFFSET: 0x00412C9E
+// FUNCTION: fn_00691
+void CAdminSessionObject::CloseProcess() {
+  switch (m_ProcessStep.m_Step) {
+  case 2:
+    m_Scheduler.m_Tasks.clear();
+    m_cpStreamObject->CloseSync(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+        "accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminsessionobject.cpp", 0xB6);
+    m_ProcessStep.m_Step = 3;
+    m_ProcessStep.m_StepTime = timeGetTime();
+    break;
+  case 3:
+    if (m_cpStreamObject->m_pendingSend + m_cpStreamObject->m_pendingRecv <= 0) {
+      m_ProcessStep.m_Step = 4;
+      m_ProcessStep.m_StepTime = timeGetTime();
+    } else if (m_ProcessStep.m_StepTime + 10000 < timeGetTime()) {
+      CEnterTraceLog::m_cpSelf->WriteFmt(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+        "accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminsessionobject.cpp", 0xC4,
+        "IOCP\xBF\xA1 \xC0\xA7\xC0\xD3\xB5\xC8 \xC0\xDB\xBE\xF7\xC0\xCC \xB8\xB6\xB9\xAB\xB8\xAE \xB5\xC7\xC1\xF6 \xBE\xCA\xBE\xD2\xB4\xD9(%d)",
+        m_cpStreamObject->m_pendingSend + m_cpStreamObject->m_pendingRecv);
+      m_ProcessStep.m_Step = 4;
+      m_ProcessStep.m_StepTime = timeGetTime();
+    }
+    break;
+  case 4:
+    if (timeGetTime() - m_ProcessStep.m_StepTime >= 3000) {
+      m_ProcessStep.m_Step = 0;
+      m_ProcessStep.m_StepTime = timeGetTime();
+    }
+    break;
+  }
+}
 
 // OFFSET: 0x00412D7A
 // FUNCTION: fn_00692
