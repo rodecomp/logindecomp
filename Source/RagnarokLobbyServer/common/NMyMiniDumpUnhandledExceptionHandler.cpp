@@ -27,9 +27,11 @@ typedef BOOL(WINAPI* MINIDUMPWRITEDUMP)(
   CONST PMINIDUMP_CALLBACK_INFORMATION CallbackParam
 );
 
+namespace {
 struct DumpFileSortComp {
   bool operator()(const std::string in_LHS, const std::string in_RHS) const;
 };
+}
 
 // GLOBAL: gl_00093
 NMyMiniDumpUnhandledExceptionHandler* NMyMiniDumpUnhandledExceptionHandler::m_cpSelf = nullptr;
