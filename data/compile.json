@@ -107,6 +107,7 @@
   "ThirdParty/lua-5.1.4/src/lobject.c": 0,
   "ThirdParty/lua-5.1.4/src/loslib.c": 0,
   "ThirdParty/lua-5.1.4/src/lparser.c": 0,
+  "ThirdParty/lua-5.1.4/src/lstate.c": 0,
   "ThirdParty/lua-5.1.4/src/lstrlib.c": 0,
   "ThirdParty/lua-5.1.4/src/ltm.c": 0,
   "ThirdParty/lua-5.1.4/src/lvm.c": 0,
