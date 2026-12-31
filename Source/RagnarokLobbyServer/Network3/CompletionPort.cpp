@@ -181,3 +181,48 @@ unsigned int WINAPI MemberThreadProc(void* lpParam) {
   return 0;
 }
 
+// OFFSET: 0x00441ABE
+// FUNCTION: fn_02005
+void CCompletionPort::WorkerThread(void* in_pParam) {
+  delete static_cast<int*>(in_pParam);
+  InterlockedIncrement(&m_lWorkerThreadNum);
+  InterlockedIncrement(&m_lWorkingThreadNum);
+
+  DWORD dwTransferredBytes;
+  CStream* pStream;
+  OVERLAPPED* pOverlapped;
+  while (true) {
+    InterlockedDecrement(&m_lWorkingThreadNum);
+    BOOL bResult = GetQueuedCompletionStatus(m_hCompletionPort, &dwTransferredBytes, reinterpret_cast<PULONG_PTR>(&pStream), &pOverlapped, INFINITE);
+    DWORD dwLastError = GetLastError();
+    InterlockedIncrement(&m_lWorkingThreadNum);
+
+    if (bResult == FALSE) {
+      if (pOverlapped == nullptr) {
+        CCriticalErrorLog::GetObj()->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\completionport.cpp", 154, "%s - ov null, GQCS fail gle %d", "CCompletionPort::WorkerThread", dwLastError);
+        continue;
+      }
+
+      if (pStream->m_bLog) {
+        unsigned long ip = pStream->m_IP;
+        char address[100];
+        memset(address, 0, sizeof(address));
+        CNetwork::m_cpSelf->IPToString(ip, address);
+        CCriticalErrorLog::GetObj()->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\completionport.cpp", 166, "%s closed %s/%s GLE: %d wsagle: %u", address, "CCompletionPort::WorkerThread", "GetQueuedCompletionStatus returned false", dwLastError, WSAGetLastError());
+      }
+      pStream->Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\completionport.cpp", 170, 0);
+      InterlockedDecrement(&pStream->m_lRefCount);
+      continue;
+    }
+
+    if (dwTransferredBytes == 0 && pStream == nullptr) {
+      delete reinterpret_cast<CompletionOverlapped*>(pOverlapped);
+      break;
+    }
+    pStream->HandleIo(pOverlapped, dwTransferredBytes);
+  }
+
+  InterlockedDecrement(&m_lWorkingThreadNum);
+  InterlockedDecrement(&m_lWorkerThreadNum);
+}
+
