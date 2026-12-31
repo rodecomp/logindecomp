@@ -18,6 +18,7 @@ public:
   int GetDataSize();
   unsigned int GetUsedSize() const;
   void Init();
+  bool Put(const char* in_data, const int in_size);
   bool Remove(const unsigned int in_size);
 };
 

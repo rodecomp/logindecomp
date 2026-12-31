@@ -58,6 +58,43 @@ void NLinearPacketQueue::Init() {
   m_end = m_size;
 }
 
+// OFFSET: 0x00425A27
+// FUNCTION: fn_01356
+bool NLinearPacketQueue::Put(const char* in_data, const int in_size) {
+  NSyncObject sync(m_CS);
+  bool success = false;
+  if (m_front == m_rear) {
+    if (m_size - 1 >= in_size) {
+      memcpy_s(m_buffer, m_size - 1, in_data, in_size);
+      m_end = m_size;
+      m_front = 1;
+      m_rear = in_size + 1;
+      success = true;
+    }
+  } else if ((m_rear < m_end ? m_rear + 1 : 1) != m_front) {
+    if (m_front < m_rear) {
+      if (m_end - m_rear >= in_size) {
+        memcpy_s(m_buffer + (m_rear - 1), m_end - m_rear, in_data, in_size);
+        m_rear += in_size;
+        success = true;
+      } else if (static_cast<int>(m_front - 2) >= in_size) {
+        memcpy_s(m_buffer, m_front - 2, in_data, in_size);
+        m_end = m_rear - 1;
+        m_rear = in_size + 1;
+        success = true;
+      }
+    } else if (m_front > m_rear) {
+      int available = m_front - m_rear - 1;
+      if (available >= in_size) {
+        memcpy_s(m_buffer + (m_rear - 1), available, in_data, in_size);
+        m_rear += in_size;
+        success = true;
+      }
+    }
+  }
+  return success;
+}
+
 // OFFSET: 0x00425B0D
 // FUNCTION: fn_01357
 bool NLinearPacketQueue::Remove(const unsigned int in_size) {
