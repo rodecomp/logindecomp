@@ -86,6 +86,15 @@ void CAdminServer::Receive(const unsigned int in_Msg, const unsigned int in_wPar
   m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
 }
 
+// OFFSET: 0x00411AB8
+// FUNCTION: fn_00629
+bool CAdminServer::Start() {
+  if (!m_cpAcceptThread->Start()) {
+    return false;
+  }
+  return true;
+}
+
 // OFFSET: 0x00411AC6
 // FUNCTION: fn_00630
 void CAdminServer::Stop() {

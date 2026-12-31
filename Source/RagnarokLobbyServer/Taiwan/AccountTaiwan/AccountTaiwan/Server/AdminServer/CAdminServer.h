@@ -22,6 +22,7 @@ public:
 
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
   virtual ~CAdminServer();
+  virtual bool Start();
   virtual void Stop();
 
   void Destroy();
