@@ -248,7 +248,7 @@ std::string Value::asString() const {
   case objectValue:
     throw std::runtime_error("Type is not convertible to string");
   default:
-    return std::string();
+    return "";
   }
 }
 
