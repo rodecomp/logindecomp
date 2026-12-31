@@ -196,6 +196,51 @@ CResult CAccountConfig::LoadDBPasswords() {
   return CResult(CResultSource{true, "good"});
 }
 
+// OFFSET: 0x004063AF
+// FUNCTION: fn_00204
+bool CAccountConfig::LoadLua() {
+  NLuaState luaState;
+  if (!luaState.m_bOK) {
+    return false;
+  }
+
+  fn_01213(luaState.m_pState);
+
+  fn_01176(luaState.m_pState, fn_00213, 0);
+  fn_01195(luaState.m_pState, -10002, "AddPermistionIP");
+  fn_01176(luaState.m_pState, fn_00212, 0);
+  fn_01195(luaState.m_pState, -10002, "AddConnectionIPRestriction");
+  fn_01176(luaState.m_pState, fn_00216, 0);
+  fn_01195(luaState.m_pState, -10002, "SetGoogleOTPURL");
+  fn_01176(luaState.m_pState, fn_00215, 0);
+  fn_01195(luaState.m_pState, -10002, "AdminServer_ListenIPandPort");
+  fn_01176(luaState.m_pState, fn_00214, 0);
+  fn_01195(luaState.m_pState, -10002, "AdminServer_AddPermistionIP");
+
+  if (fn_01239(luaState.m_pState, "AccountConfig.lua") != 0 || fn_01174(luaState.m_pState, 0, 0, 0) != 0) {
+    MessageBoxA(nullptr, fn_01205(luaState.m_pState, -1, nullptr), "CAccountConfig", 0);
+    return false;
+  }
+
+  fn_01159(luaState.m_pState, -10002, "main");
+  if (fn_01174(luaState.m_pState, 0, 2, 0) != 0) {
+    MessageBoxA(nullptr, fn_01205(luaState.m_pState, -1, nullptr), "CAccountConfig", 0);
+    return false;
+  }
+
+  if (!fn_01167(luaState.m_pState, -1)) {
+    MessageBoxA(nullptr, "second return value is not string...", "CAccountConfig", 0);
+    return false;
+  }
+
+  if (fn_01202(luaState.m_pState, -2)) {
+    return true;
+  }
+
+  std::string strMessage = fn_00190(std::string("error found :", 13), std::string(fn_01205(luaState.m_pState, -1, nullptr)));
+  MessageBoxA(nullptr, strMessage.c_str(), "CAccountConfig", 0);
+  return false;
+}
 
 // OFFSET: 0x004065D2
 // FUNCTION: fn_00205
@@ -288,6 +333,20 @@ int fn_00215(lua_State* L) {
   CAdminServerConfig::GetObj()->SetListen(NIPAddr(pszIP), nPort);
   fn_01175(L, 1);
   fn_01183(L, "good");
+  return 2;
+}
+// OFFSET: 0x00406A05
+// FUNCTION: fn_00216
+int fn_00216(lua_State* L) {
+  if (!fn_01167(L, -1)) {
+    fn_01175(L, 0);
+    fn_01183(L, GetFormatString("argument 1st is must string"));
+  } else {
+    const char* pszURL = fn_01205(L, -1, nullptr);
+    CAccountConfig::m_cpSelf->SetGoogleOTPURL(pszURL);
+    fn_01175(L, 1);
+    fn_01183(L, "good");
+  }
   return 2;
 }
 
