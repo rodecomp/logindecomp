@@ -237,6 +237,16 @@ void IPRestrictionTreeOps::FreeNode(IPRestrictionNode* node) {
   std::_Deallocate<8>(node, 0x34);
 }
 
+// OFFSET: 0x004083B0
+// FUNCTION: fn_00291
+void IPRestrictionTreeOps::EraseSubtree(IPRestrictionNode* rootnode) {
+  for (IPRestrictionNode* pnode = rootnode; !pnode->isnil; rootnode = pnode) {
+    EraseSubtree(pnode->right);
+    pnode = pnode->left;
+    rootnode->value.~IPRestrictionMapValue();
+    std::_Deallocate<8>(rootnode, 0x34);
+  }
+}
 
 // OFFSET: 0x004083F0
 // FUNCTION: fn_00292
@@ -245,6 +255,19 @@ void IPRestrictionTreeOps::Deallocate(IPRestrictionNode* node) {
   alloc.deallocate(node, 1);
 }
 
+// OFFSET: 0x00408403
+// FUNCTION: fn_00293
+void IPRestrictionVectorOps::Tidy() {
+  if (first != nullptr) {
+    for (NIPAddr* p = first; p != last; ++p) {
+      p->~NIPAddr();
+    }
+    std::_Deallocate<8>(first, (reinterpret_cast<char*>(end) - reinterpret_cast<char*>(first)) & ~7u);
+    first = nullptr;
+    last = nullptr;
+    end = nullptr;
+  }
+}
 
 // OFFSET: 0x004084C6
 // FUNCTION: fn_00296
@@ -269,4 +292,14 @@ void IPRestrictionTreeOps::EraseRange(IPRestrictionIterator* out, IPRestrictionI
   }
 }
 
+// OFFSET: 0x00408529
+// FUNCTION: fn_00298
+void IPRestrictionTreeOps::EraseNode(IPRestrictionIterator* out, IPRestrictionIterator where) {
+  IPRestrictionIterator successor = where;
+  successor.fn_00238();
+  IPRestrictionNode* erased = fn_00252(where);
+  erased->value.~IPRestrictionMapValue();
+  std::_Deallocate<8>(erased, 0x34);
+  *out = successor;
+}
 
