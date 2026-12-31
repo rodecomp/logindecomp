@@ -79,6 +79,13 @@ typedef struct lua_TValue {
     i_o->tt = LUA_TBOOLEAN; \
   }
 
+#define sethvalue(L, obj, x) \
+  { \
+    TValue* i_o = (obj); \
+    i_o->value.gc = cast(GCObject*, (x)); \
+    i_o->tt = LUA_TTABLE; \
+  }
+
 #define setthvalue(L, obj, x) \
   { \
     TValue* i_o = (obj); \
@@ -94,6 +101,7 @@ typedef struct lua_TValue {
     o1->tt = o2->tt; \
   }
 
+#define setobjs2s setobj
 #define setobj2s setobj
 
 typedef TValue* StkId;
@@ -213,6 +221,10 @@ typedef struct Table {
   /* 0018 */ GCObject* gclist;
   /* 001C */ int sizearray;
 } Table;
+
+#define luaO_nilobject (&luaO_nilobject_)
+
+extern const TValue luaO_nilobject_;
 
 LUAI_FUNC int luaO_int2fb(unsigned int x);
 LUAI_FUNC int luaO_fb2int(int x);

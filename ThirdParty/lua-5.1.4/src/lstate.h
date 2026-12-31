@@ -49,9 +49,13 @@ typedef struct global_State {
   /* 0058 */ lua_CFunction panic;
   /* 0060 */ TValue l_registry;
   /* 0070 */ struct lua_State* mainthread;
+  /* 0078 */ UpVal uvhead;
+  /* 0098 */ struct Table* mt[NUM_TAGS];
 } global_State;
 
 #define G(L) (L->l_G)
+#define gt(L) (&L->l_gt)
+#define registry(L) (&G(L)->l_registry)
 
 struct lua_State {
   CommonHeader;

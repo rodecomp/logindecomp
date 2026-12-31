@@ -12,6 +12,11 @@ typedef void* (*lua_Alloc)(void* ud, void* ptr, size_t osize, size_t nsize);
 
 #define LUA_MULTRET (-1)
 
+#define LUA_REGISTRYINDEX (-10000)
+#define LUA_ENVIRONINDEX (-10001)
+#define LUA_GLOBALSINDEX (-10002)
+#define lua_upvalueindex(i) (LUA_GLOBALSINDEX - (i))
+
 #define LUA_TNONE (-1)
 #define LUA_TNIL 0
 #define LUA_TBOOLEAN 1
@@ -60,12 +65,18 @@ LUA_API lua_Hook lua_gethook(lua_State* L);
 LUA_API int lua_gethookmask(lua_State* L);
 LUA_API int lua_gethookcount(lua_State* L);
 LUA_API void lua_xmove(lua_State* from, lua_State* to, int n);
+LUA_API int lua_gettop(lua_State* L);
 LUA_API void lua_settop(lua_State* L, int idx);
+LUA_API void lua_insert(lua_State* L, int idx);
+LUA_API int lua_iscfunction(lua_State* L, int idx);
 LUA_API void lua_pushnil(lua_State* L);
 LUA_API void lua_pushnumber(lua_State* L, lua_Number n);
 LUA_API void lua_pushinteger(lua_State* L, lua_Integer n);
 LUA_API void lua_pushboolean(lua_State* L, int b);
 LUA_API void lua_pushlightuserdata(lua_State* L, void* p);
 LUA_API int lua_pushthread(lua_State* L);
+LUA_API int lua_getmetatable(lua_State* L, int objindex);
+LUA_API void lua_getfenv(lua_State* L, int idx);
 LUA_API int lua_status(lua_State* L);
+LUA_API lua_CFunction lua_atpanic(lua_State* L, lua_CFunction panicf);
 LUA_API void lua_setlevel(lua_State* from, lua_State* to);

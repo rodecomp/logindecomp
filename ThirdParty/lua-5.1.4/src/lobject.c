@@ -7,6 +7,9 @@
 #include "llimits.h"
 #include "lobject.h"
 
+// GLOBAL: gl_00097
+const TValue luaO_nilobject_ = {{NULL}, LUA_TNIL};
+
 // OFFSET: 0x0042F6D9
 // FUNCTION: fn_01393
 int luaO_int2fb(unsigned int x) {
