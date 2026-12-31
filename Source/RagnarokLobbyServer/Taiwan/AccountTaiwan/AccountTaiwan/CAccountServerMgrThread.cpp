@@ -91,3 +91,37 @@ void CListAlloc::fn_00429(ListNode* in_pPtr, const unsigned int in_Count) {
   std::_Deallocate<8>(in_pPtr, in_Count * sizeof(ListNode));
 }
 
+// OFFSET: 0x0040BD97
+// FUNCTION: fn_00425
+unsigned int CAccountServerMgr::ThreadFunction() {
+  std::tuple<bool, std::string, std::string, int> result = Startup();
+  bool bQuit = false;
+  if (!std::get<0>(result)) {
+    MessageBoxA(nullptr, GetResultString(result), "Stratup1st Error", MB_OK);
+  } else {
+    NOutputTextMgr::m_cpSelf->Insert("server start...");
+    do {
+      if (WaitForSingleObject(this->m_MessageQueue.GetSemaphoreHandle(), 0) == WAIT_OBJECT_0) {
+        std::tuple<bool, const unsigned int, const unsigned int, const unsigned int> msg = this->m_MessageQueue.Get();
+        if (std::get<0>(msg) == true && std::get<1>(msg) == MSG_THREAD_QUIT) {
+          bQuit = true;
+        }
+      } else {
+        DWORD dwStart = timeGetTime();
+        InterlockedExchange(&g_dwTickCount, static_cast<LONG>(GetTickCount()));
+        CServerMgr::m_cpSelf->Process();
+        CAsyncWorkMgr::m_cpSelf->Process(1000);
+        CAsyncDBLogMgr::m_cpSelf->Process(1000);
+        CUserVerify::m_cpSelf->fn_00374();
+        timeGetTime();
+        DWORD dwEnd = timeGetTime();
+        DWORD dwElapsed = dwStart - dwEnd;
+        if (dwElapsed < 10) {
+          Sleep(10 - dwElapsed);
+        }
+      }
+    } while (!bQuit);
+    CleanupAll();
+  }
+  return 0;
+}
