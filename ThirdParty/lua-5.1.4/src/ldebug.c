@@ -142,6 +142,26 @@ int currentpc(lua_State* L, CallInfo* ci) {
   }
 }
 
+// OFFSET: 0x00430120
+// FUNCTION: fn_01420
+const char* findlocal(lua_State* L, CallInfo* ci, int n) {
+  Proto* fp = getluaproto(ci);
+  if (fp) {
+    int pc = currentpc(L, ci);
+    const char* name = luaF_getlocalname(fp, n, pc);
+    if (name) {
+      return name;
+    }
+  }
+  {
+    StkId limit = (ci == L->ci) ? L->top : (ci + 1)->func;
+    if (limit - ci->base < n || n <= 0) {
+      return NULL;
+    } else {
+      return "(*temporary)";
+    }
+  }
+}
 
 
 // OFFSET: 0x00430268
@@ -150,6 +170,19 @@ Proto* getluaproto(CallInfo* ci) {
   return (isLua(ci) ? ci_func(ci)->l.p : NULL);
 }
 
+// OFFSET: 0x0043037F
+// FUNCTION: fn_01425
+void info_tailcall(lua_Debug* ar) {
+  ar->currentline = -1;
+  ar->linedefined = -1;
+  ar->lastlinedefined = -1;
+  ar->namewhat = "";
+  ar->name = "";
+  ar->source = "=(tail call)";
+  ar->what = "tail";
+  luaO_chunkid(ar->short_src, ar->source, LUA_IDSIZE);
+  ar->nups = 0;
+}
 
 // OFFSET: 0x004303C2
 // FUNCTION: fn_01426
