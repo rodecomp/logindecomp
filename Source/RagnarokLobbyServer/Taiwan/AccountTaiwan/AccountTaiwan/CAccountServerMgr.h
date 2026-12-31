@@ -5,6 +5,12 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NThread.h"
 
+extern const char* g_LoginDSN;
+extern const char* g_UserCountLogDSN;
+extern const char* g_ConnectLogDSN;
+extern const char* g_GlobalDSN;
+extern const char* g_BSSAgencyDSN;
+
 class CAccountServerMgr : public NThread, public NInter, public NObject {
 public:
   enum {

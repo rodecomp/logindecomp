@@ -31,6 +31,11 @@ public:
   }
 
   bool Create();
+  std::string GetBSSAgencyDBPasswd() const;
+  std::string GetGlobalInfoDBPasswd() const;
+  std::string GetLogDBPasswd() const;
+  std::string GetWUCSDBPasswd() const;
+  std::string GetLoginDBPasswd() const;
   std::string GetGoogleOTPURL() const;
   void SetGoogleOTPURL(const std::string in_URL);
 };

@@ -1,7 +1,23 @@
 #include "CAccountServerMgr.h"
+#include "CAccountConfig.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 
 #include <new>
+
+// GLOBAL: gl_00151
+const char* g_LoginDSN = "nlogin";
+
+// GLOBAL: gl_00152
+const char* g_UserCountLogDSN = "usercountlog";
+
+// GLOBAL: gl_00153
+const char* g_ConnectLogDSN = "connectlog";
+
+// GLOBAL: gl_00154
+const char* g_GlobalDSN = "global";
+
+// GLOBAL: gl_00155
+const char* g_BSSAgencyDSN = "BSSAgency";
 
 // GLOBAL: gl_00052
 CAccountServerMgr* CAccountServerMgr::m_cpSelf = nullptr;
@@ -47,6 +63,36 @@ void CAccountServerMgr::DestroyInstance() {
     delete m_cpSelf;
     m_cpSelf = nullptr;
   }
+}
+
+// OFFSET: 0x0040A869
+// FUNCTION: fn_00413
+std::string CAccountConfig::GetBSSAgencyDBPasswd() const {
+  return m_BSSAgencyDBPasswd;
+}
+
+// OFFSET: 0x0040A8A5
+// FUNCTION: fn_00414
+std::string CAccountConfig::GetGlobalInfoDBPasswd() const {
+  return m_GlobalInfoDBPasswd;
+}
+
+// OFFSET: 0x0040A8E1
+// FUNCTION: fn_00415
+std::string CAccountConfig::GetLogDBPasswd() const {
+  return m_LogDBPasswd;
+}
+
+// OFFSET: 0x0040A91D
+// FUNCTION: fn_00416
+std::string CAccountConfig::GetWUCSDBPasswd() const {
+  return m_WUCSDBPasswd;
+}
+
+// OFFSET: 0x0040A959
+// FUNCTION: fn_00417
+std::string CAccountConfig::GetLoginDBPasswd() const {
+  return m_LoginDBPasswd;
 }
 
 // OFFSET: 0x0040A995
