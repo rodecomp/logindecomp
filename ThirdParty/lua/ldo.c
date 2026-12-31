@@ -5,6 +5,7 @@
 #include "ldo.h"
 #include "lobject.h"
 #include "lstate.h"
+#include "ltm.h"
 
 #define LUA_SIGNATURE "\033Lua"
 #define LUA_MULTRET (-1)
@@ -145,6 +146,8 @@ LUAI_FUNC TValue *fn_01522(lua_State *L, Table *t, TString *key);
 LUAI_FUNC Closure *fn_01475(lua_State *L, int nelems, Table *e);
 LUAI_FUNC UpVal *fn_01477(lua_State *L);
 LUAI_FUNC void fn_01433(lua_State *L, const char *fmt, ...);
+LUAI_FUNC void fn_01434(lua_State *L, const TValue *o, const char *opname);
+LUAI_FUNC const TValue *luaT_gettmbyobj(lua_State *L, const TValue *o, TMS event);
 LUAI_FUNC void fn_01464(lua_State *L);
 LUAI_FUNC void fn_01465(lua_State *L, void *ud);
 LUAI_FUNC int fn_01466(lua_State *L, const char *msg);
@@ -530,4 +533,61 @@ static void resetstack(lua_State *L, int status) {
   fn_01464(L);
   L->errfunc = 0;
   L->errorJmp = NULL;
+}
+
+// OFFSET: 0x0043178F
+// FUNCTION: fn_01464
+void fn_01464(lua_State *L) {
+  if (L->size_ci > LUAI_MAXCALLS) {
+    int inuse = cast_int(L->ci - L->base_ci);
+    if (inuse + 1 < LUAI_MAXCALLS)
+      luaD_reallocCI(L, LUAI_MAXCALLS);
+  }
+}
+
+// OFFSET: 0x004317BF
+// FUNCTION: fn_01465
+void fn_01465(lua_State *L, void *ud) {
+  StkId firstArg = cast(StkId, ud);
+  CallInfo *ci = L->ci;
+  if (L->status == 0) {
+    if (luaD_precall(L, firstArg - 1, LUA_MULTRET) != PCRLUA)
+      return;
+  }
+  else {
+    L->status = 0;
+    if (!f_isLua(ci)) {
+      if (luaD_poscall(L, firstArg))
+        L->top = L->ci->top;
+    }
+    else
+      L->base = L->ci->base;
+  }
+  fn_01549(L, cast_int(L->ci - L->base_ci));
+}
+
+// OFFSET: 0x0043182D
+// FUNCTION: fn_01466
+int fn_01466(lua_State *L, const char *msg) {
+  L->top = L->ci->base;
+  setsvalue2s(L, L->top, luaS_newlstr(L, msg, strlen(msg)));
+  incr_top(L);
+  lua_unlock(L);
+  return LUA_ERRRUN;
+}
+
+// OFFSET: 0x00431882
+// FUNCTION: fn_01467
+StkId fn_01467(lua_State *L, StkId func) {
+  const TValue *tm = luaT_gettmbyobj(L, func, TM_CALL);
+  StkId p;
+  ptrdiff_t funcr = savestack(L, func);
+  if (!ttisfunction(tm))
+    fn_01434(L, func, "call");
+  for (p = L->top; p > func; p--)
+    setobjs2s(L, p, p - 1);
+  incr_top(L);
+  func = restorestack(L, funcr);
+  setobj2s(L, func, tm);
+  return func;
 }
