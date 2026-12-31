@@ -47,7 +47,6 @@ public:
   bool Create(unsigned int in_Count);
   ~NODBCSessionMgr() override;
   void Destroy();
-  std::tuple<bool, std::string, std::string, int> fn_01040(const std::string in_Name, const std::string in_ConnectionStr, const unsigned int in_Count);
   void ProcessMessage();
   NODBCSessionObject* GetSession(const std::string in_Name);
   void PutSession(NODBCSessionObject* in_Object);

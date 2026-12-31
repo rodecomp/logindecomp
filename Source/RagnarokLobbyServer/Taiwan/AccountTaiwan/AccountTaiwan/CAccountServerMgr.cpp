@@ -156,7 +156,7 @@ std::pair<bool, std::string> CAccountServerMgr::Startup3rd() {
 
   std::string loginConnectionStr = std::string("FILEDSN=.\\", sizeof("FILEDSN=.\\") - 1) + std::string("nlogin.dsn", sizeof("nlogin.dsn") - 1)
     + std::string(";PWD=", sizeof(";PWD=") - 1) + CAccountConfig::m_cpSelf->GetLoginDBPasswd() + std::string(";", sizeof(";") - 1);
-  std::tuple<bool, std::string, std::string, int> loginResult = NODBCSessionMgr::GetObj()->fn_01040(
+  std::tuple<bool, std::string, std::string, int> loginResult = NODBCSessionMgr::GetObj()->AddSession(
     g_LoginDSN, loginConnectionStr, CAsyncWorkMgr::m_cpSelf->m_ThreadNum + 2);
   if (!std::get<0>(loginResult)) {
     return std::make_pair(false, std::get<1>(loginResult));
@@ -168,7 +168,7 @@ std::pair<bool, std::string> CAccountServerMgr::Startup3rd() {
 
   std::string userCountLogConnectionStr = std::string("FILEDSN=.\\", sizeof("FILEDSN=.\\") - 1) + std::string("usercountlog.dsn", sizeof("usercountlog.dsn") - 1)
     + std::string(";PWD=", sizeof(";PWD=") - 1) + CAccountConfig::m_cpSelf->GetWUCSDBPasswd() + std::string(";", sizeof(";") - 1);
-  std::tuple<bool, std::string, std::string, int> userCountLogResult = NODBCSessionMgr::GetObj()->fn_01040(
+  std::tuple<bool, std::string, std::string, int> userCountLogResult = NODBCSessionMgr::GetObj()->AddSession(
     g_UserCountLogDSN, userCountLogConnectionStr, CAsyncDBLogMgr::m_cpSelf->m_ThreadNum + 2);
   if (!std::get<0>(userCountLogResult)) {
     return std::make_pair(false, std::get<1>(userCountLogResult));
@@ -176,7 +176,7 @@ std::pair<bool, std::string> CAccountServerMgr::Startup3rd() {
 
   std::string connectLogConnectionStr = std::string("FILEDSN=.\\", sizeof("FILEDSN=.\\") - 1) + std::string("log.dsn", sizeof("log.dsn") - 1)
     + std::string(";PWD=", sizeof(";PWD=") - 1) + CAccountConfig::m_cpSelf->GetLogDBPasswd() + std::string(";", sizeof(";") - 1);
-  std::tuple<bool, std::string, std::string, int> connectLogResult = NODBCSessionMgr::GetObj()->fn_01040(
+  std::tuple<bool, std::string, std::string, int> connectLogResult = NODBCSessionMgr::GetObj()->AddSession(
     g_ConnectLogDSN, connectLogConnectionStr, CAsyncDBLogMgr::m_cpSelf->m_ThreadNum + 2);
   if (!std::get<0>(connectLogResult)) {
     return std::make_pair(false, std::get<1>(connectLogResult));
@@ -188,7 +188,7 @@ std::pair<bool, std::string> CAccountServerMgr::Startup3rd() {
 
   std::string bssConnectionStr = std::string("FILEDSN=.\\", sizeof("FILEDSN=.\\") - 1) + std::string("bss.dsn", sizeof("bss.dsn") - 1)
     + std::string(";PWD=", sizeof(";PWD=") - 1) + CAccountConfig::m_cpSelf->GetBSSAgencyDBPasswd() + std::string(";", sizeof(";") - 1);
-  std::tuple<bool, std::string, std::string, int> bssResult = NODBCSessionMgr::GetObj()->fn_01040(
+  std::tuple<bool, std::string, std::string, int> bssResult = NODBCSessionMgr::GetObj()->AddSession(
     g_BSSAgencyDSN, bssConnectionStr, 3);
   if (!std::get<0>(bssResult)) {
     return std::make_pair(false, GetResultString(bssResult));
@@ -222,7 +222,7 @@ std::pair<bool, std::string> CAccountServerMgr::Startup3rd() {
 std::tuple<bool, std::string, std::string, int> CAccountServerMgr::Startup1st() {
   std::string connectionStr = std::string("FILEDSN=.\\", sizeof("FILEDSN=.\\") - 1) + std::string("globalinfo.dsn", sizeof("globalinfo.dsn") - 1)
     + std::string(";PWD=", sizeof(";PWD=") - 1) + CAccountConfig::m_cpSelf->GetGlobalInfoDBPasswd() + std::string(";", sizeof(";") - 1);
-  std::tuple<bool, std::string, std::string, int> result = NODBCSessionMgr::GetObj()->fn_01040(g_GlobalDSN, connectionStr, 4);
+  std::tuple<bool, std::string, std::string, int> result = NODBCSessionMgr::GetObj()->AddSession(g_GlobalDSN, connectionStr, 4);
   if (!std::get<0>(result)) {
     return result;
   }
