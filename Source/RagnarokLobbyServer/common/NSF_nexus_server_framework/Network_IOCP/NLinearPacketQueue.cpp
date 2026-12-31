@@ -77,11 +77,14 @@ bool NLinearPacketQueue::Put(const char* in_data, const int in_size) {
         memcpy_s(m_buffer + (m_rear - 1), m_end - m_rear, in_data, in_size);
         m_rear += in_size;
         success = true;
-      } else if (static_cast<int>(m_front - 2) >= in_size) {
-        memcpy_s(m_buffer, m_front - 2, in_data, in_size);
-        m_end = m_rear - 1;
-        m_rear = in_size + 1;
-        success = true;
+      } else {
+        int available = m_front - 2;
+        if (available >= in_size) {
+          memcpy_s(m_buffer, available, in_data, in_size);
+          m_end = m_rear - 1;
+          m_rear = in_size + 1;
+          success = true;
+        }
       }
     } else if (m_front > m_rear) {
       int available = m_front - m_rear - 1;
