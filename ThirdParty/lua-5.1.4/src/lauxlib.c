@@ -439,12 +439,16 @@ LUALIB_API int luaL_loadfile(lua_State* L, const char* filename) {
       c = getc(lf.f);
     }
   }
-  if (c == LUA_SIGNATURE[0] && filename) {
+  // GLOBAL: gl_00235
+  static char fileSignature[] = LUA_SIGNATURE;
+  if (c == fileSignature[0] && filename) {
     lf.f = freopen(filename, "rb", lf.f);
     if (lf.f == NULL) {
       return fn_01216(L, "reopen", fnameindex);
     }
-    while ((c = getc(lf.f)) != EOF && c != LUA_SIGNATURE[0]) {
+    // GLOBAL: gl_00236
+    static char reopenSignature[] = LUA_SIGNATURE;
+    while ((c = getc(lf.f)) != EOF && c != reopenSignature[0]) {
     }
     lf.extraline = 0;
   }
