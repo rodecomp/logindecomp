@@ -105,8 +105,7 @@ MyString* MyString::InitFromPtr(const char* s) {
   return this;
 }
 
-// OFFSET: 0x00401DA7
-// FUNCTION: fn_03278
+// FOLDED: fn_03278
 void MyString::Destroy() {
   this->_Tidy_deallocate();
 }
