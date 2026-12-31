@@ -282,17 +282,23 @@ void CCharacterSessionObjectPacketHandler::OnHA_LOGON(const PACKET_HA_LOGON* in_
   this->m_cpCharacterSessionObject->m_UserCount = in_pPacket->userCount;
   SUserData* pUser = CUserList::GetObj()->fn_00351(in_pPacket->AID);
   if (pUser == nullptr) {
-    PACKET_AH_LOGON_NOTEXIST sendPacket = {0x2907, in_pPacket->AID};
+    PACKET_AH_LOGON_NOTEXIST sendPacket = {};
+    sendPacket.PacketType = 0x2907;
+    sendPacket.AID = in_pPacket->AID;
     this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
     return;
   }
   if (in_pPacket->AuthCode != pUser->m_nAuthCode) {
-    PACKET_AH_LOGON_NOTEXIST sendPacket = {0x2907, in_pPacket->AID};
+    PACKET_AH_LOGON_NOTEXIST sendPacket = {};
+    sendPacket.PacketType = 0x2907;
+    sendPacket.AID = in_pPacket->AID;
     this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
     return;
   }
   if (pUser->m_bIsConnected != 0 && pUser->m_nSID != this->m_cpCharacterSessionObject->m_SID) {
-    PACKET_AH_LOGON_NOTEXIST sendPacket = {0x2907, in_pPacket->AID};
+    PACKET_AH_LOGON_NOTEXIST sendPacket = {};
+    sendPacket.PacketType = 0x2907;
+    sendPacket.AID = in_pPacket->AID;
     this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
     return;
   }
