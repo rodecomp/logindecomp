@@ -33,6 +33,8 @@ LUAI_FUNC void luaD_growstack(lua_State* L, int n);
     i_o->tt = LUA_TFUNCTION; \
   }
 
+#define restorestack(L, n) ((TValue*)((char*)L->stack + (n)))
+
 int currentpc(lua_State* L, CallInfo* ci);
 int currentline(lua_State* L, CallInfo* ci);
 void collectvalidlines(lua_State* L, Closure* f);
@@ -403,6 +405,22 @@ const char* findlocal(lua_State* L, CallInfo* ci, int n) {
 }
 
 
+// OFFSET: 0x004301EA
+// FUNCTION: fn_01422
+const char* getfuncname(lua_State* L, CallInfo* ci, const char** name) {
+  Instruction i;
+  if ((isLua(ci) && ci->tailcalls > 0) || !isLua(ci - 1)) {
+    return NULL;
+  }
+  ci--;
+  i = ci_func(ci)->l.p->code[currentpc(L, ci)];
+  if (GET_OPCODE(i) == OP_CALL || GET_OPCODE(i) == OP_TAILCALL || GET_OPCODE(i) == OP_TFORLOOP) {
+    return getobjname(L, ci, GETARG_A(i), name);
+  } else {
+    return NULL;
+  }
+}
+
 // OFFSET: 0x00430268
 // FUNCTION: fn_01423
 Proto* getluaproto(CallInfo* ci) {
@@ -535,6 +553,23 @@ LUA_API int fn_01438(lua_State* L, const char* what, lua_Debug* ar) {
   }
   lua_unlock(L);
   return status;
+}
+
+// OFFSET: 0x00430493
+// FUNCTION: fn_01431
+void luaG_errormsg(lua_State* L) {
+  if (L->errfunc != 0) {
+    StkId errfunc = restorestack(L, L->errfunc);
+    if (!ttisfunction(errfunc)) {
+      luaD_throw(L, LUA_ERRERR);
+    }
+    setobjs2s(L, L->top, L->top - 1);
+    setobjs2s(L, L->top - 1, errfunc);
+    luaD_checkstack(L, 1);
+    L->top++;
+    luaD_call(L, L->top - 2, 1);
+  }
+  luaD_throw(L, LUA_ERRRUN);
 }
 
 // INLINED
