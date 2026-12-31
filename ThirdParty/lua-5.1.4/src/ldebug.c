@@ -35,16 +35,16 @@ LUAI_FUNC void luaD_growstack(lua_State* L, int n);
 
 #define restorestack(L, n) ((TValue*)((char*)L->stack + (n)))
 
-int currentpc(lua_State* L, CallInfo* ci);
-int currentline(lua_State* L, CallInfo* ci);
-void collectvalidlines(lua_State* L, Closure* f);
-const char* kname(Proto* p, int c);
-const char* getobjname(lua_State* L, CallInfo* ci, int reg, const char** name);
-const char* getfuncname(lua_State* L, CallInfo* ci, const char** name);
+static int currentpc(lua_State* L, CallInfo* ci);
+static int currentline(lua_State* L, CallInfo* ci);
+static void collectvalidlines(lua_State* L, Closure* f);
+static const char* kname(Proto* p, int c);
+static const char* getobjname(lua_State* L, CallInfo* ci, int reg, const char** name);
+static const char* getfuncname(lua_State* L, CallInfo* ci, const char** name);
 LUAI_FUNC void luaD_throw(lua_State* L, int errcode);
 LUAI_FUNC void luaD_call(lua_State* L, StkId func, int nResults);
 void luaG_errormsg(lua_State* L);
-Proto* getluaproto(CallInfo* ci);
+static Proto* getluaproto(CallInfo* ci);
 
 // OFFSET: 0x004307E1
 // FUNCTION: fn_01441
@@ -159,7 +159,7 @@ static int checkArgMode(const Proto* pt, int r, enum OpArgMask mode) {
 
 // OFFSET: 0x0043085D
 // FUNCTION: fn_01443
-Instruction symbexec(const Proto* pt, int lastpc, int reg) {
+static Instruction symbexec(const Proto* pt, int lastpc, int reg) {
   int pc;
   int last;
   last = pt->sizecode - 1;
@@ -343,7 +343,7 @@ int fn_01428(const Proto* pt) {
 
 // OFFSET: 0x00430013
 // FUNCTION: fn_01417
-void collectvalidlines(lua_State* L, Closure* f) {
+static void collectvalidlines(lua_State* L, Closure* f) {
   if (f == NULL || f->c.isC) {
     setnilvalue(L->top);
   } else {
@@ -361,7 +361,7 @@ void collectvalidlines(lua_State* L, Closure* f) {
 
 // OFFSET: 0x004300AB
 // FUNCTION: fn_01418
-int currentline(lua_State* L, CallInfo* ci) {
+static int currentline(lua_State* L, CallInfo* ci) {
   int pc = currentpc(L, ci);
   if (pc < 0) {
     return -1;
@@ -372,7 +372,7 @@ int currentline(lua_State* L, CallInfo* ci) {
 
 // OFFSET: 0x004300E1
 // FUNCTION: fn_01419
-int currentpc(lua_State* L, CallInfo* ci) {
+static int currentpc(lua_State* L, CallInfo* ci) {
   if (!isLua(ci)) {
     return -1;
   } else {
@@ -385,7 +385,7 @@ int currentpc(lua_State* L, CallInfo* ci) {
 
 // OFFSET: 0x00430120
 // FUNCTION: fn_01420
-const char* findlocal(lua_State* L, CallInfo* ci, int n) {
+static const char* findlocal(lua_State* L, CallInfo* ci, int n) {
   Proto* fp = getluaproto(ci);
   if (fp) {
     int pc = currentpc(L, ci);
@@ -407,7 +407,7 @@ const char* findlocal(lua_State* L, CallInfo* ci, int n) {
 
 // OFFSET: 0x004301EA
 // FUNCTION: fn_01422
-const char* getfuncname(lua_State* L, CallInfo* ci, const char** name) {
+static const char* getfuncname(lua_State* L, CallInfo* ci, const char** name) {
   Instruction i;
   if ((isLua(ci) && ci->tailcalls > 0) || !isLua(ci - 1)) {
     return NULL;
@@ -423,13 +423,13 @@ const char* getfuncname(lua_State* L, CallInfo* ci, const char** name) {
 
 // OFFSET: 0x00430268
 // FUNCTION: fn_01423
-Proto* getluaproto(CallInfo* ci) {
+static Proto* getluaproto(CallInfo* ci) {
   return (isLua(ci) ? ci_func(ci)->l.p : NULL);
 }
 
 // OFFSET: 0x0043037F
 // FUNCTION: fn_01425
-void info_tailcall(lua_Debug* ar) {
+static void info_tailcall(lua_Debug* ar) {
   ar->currentline = -1;
   ar->linedefined = -1;
   ar->lastlinedefined = -1;
@@ -443,7 +443,7 @@ void info_tailcall(lua_Debug* ar) {
 
 // OFFSET: 0x00430180
 // FUNCTION: fn_01421
-void funcinfo(lua_Debug* ar, Closure* cl) {
+static void funcinfo(lua_Debug* ar, Closure* cl) {
   if (cl->c.isC) {
     ar->source = "=[C]";
     ar->linedefined = -1;
@@ -460,7 +460,7 @@ void funcinfo(lua_Debug* ar, Closure* cl) {
 
 // OFFSET: 0x004303C2
 // FUNCTION: fn_01426
-const char* kname(Proto* p, int c) {
+static const char* kname(Proto* p, int c) {
   if (ISK(c) && ttisstring(&p->k[INDEXK(c)])) {
     return svalue(&p->k[INDEXK(c)]);
   } else {
@@ -667,7 +667,7 @@ LUA_API const char* fn_01439(lua_State* L, const lua_Debug* ar, int n) {
 
 // OFFSET: 0x00430288
 // FUNCTION: fn_01424
-const char* getobjname(lua_State* L, CallInfo* ci, int reg, const char** name) {
+static const char* getobjname(lua_State* L, CallInfo* ci, int reg, const char** name) {
   Proto* p;
   Instruction i;
   while (isLua(ci)) {
