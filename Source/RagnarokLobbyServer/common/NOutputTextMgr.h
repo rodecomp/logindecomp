@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <map>
+#include <string>
 #include <vector>
 
 class NOutputTextMgr {
@@ -24,6 +25,9 @@ public:
     return m_bOK;
   }
   unsigned int GetMaxLineCnt();
+  std::string GetNote(unsigned int in_Line);
+  void Insert(std::string in_Text);
+  static void InsertFmt(NOutputTextMgr* in_Mgr, const char* in_Fmt, ...);
 };
 
 static_assert(sizeof(NOutputTextMgr) == 0x2C, "");

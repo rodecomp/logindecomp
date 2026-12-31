@@ -1,6 +1,8 @@
 #include "NOutputTextMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NSyncObject.h"
 
+#include <cstdio>
+#include <cstring>
 #include <new>
 
 // GLOBAL: gl_00027
@@ -56,3 +58,16 @@ unsigned int NOutputTextMgr::GetMaxLineCnt() {
   NSyncObject sync(m_CS);
   return m_LineCnt;
 }
+
+// OFFSET: 0x0041F7B8
+// FUNCTION: fn_01076
+std::string NOutputTextMgr::GetNote(unsigned int in_Line) {
+  NSyncObject sync(m_CS);
+  std::map<unsigned int, std::vector<char>>::iterator it = m_Note.find(in_Line);
+  if (it == m_Note.end()) {
+    return std::string("");
+  }
+  return std::string(it->second.begin(), it->second.end());
+}
+
+
