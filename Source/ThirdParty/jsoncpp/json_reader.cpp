@@ -628,8 +628,9 @@ bool Reader::recoverFromError(TokenType skipUntilToken) {
 // OFFSET: 0x00404003
 // FUNCTION: fn_00133
 Value& Reader::currentValue() {
-  Nodes::iterator it = nodes_.end();
-  return **--it;
+  Nodes::iterator end = nodes_.end();
+  const Nodes::const_iterator last = --end;
+  return **last;
 }
 
 // OFFSET: 0x00404065
