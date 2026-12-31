@@ -4,14 +4,48 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionHandler.h"
 #include <stdio.h>
 #include <time.h>
+#include <new>
 
 // GLOBAL: gl_00106
 const char* CConnectDBLogWork::m_Name = "ConnectDBLogWork";
+
+struct MyConnectDBLogWork : CConnectDBLogWork {
+  CConnectDBLogWork* Delete(unsigned char flag);
+};
+
+struct MyAsyncWork : NAsyncWork {
+  NAsyncWork* Delete(unsigned char flag);
+};
+
+struct MyRecycleObject : NRecycleObject {
+  NRecycleObject* Delete(unsigned char flag) noexcept;
+};
 
 // OFFSET: 0x0040DEAB
 // FUNCTION: fn_00505
 CConnectDBLogWork::CConnectDBLogWork() : NAsyncWork(m_Name) {
 }
+
+// OFFSET: 0x0040E0B4
+// FUNCTION: fn_00511
+CConnectDBLogWork* MyConnectDBLogWork::Delete(unsigned char flag) {
+  this->CConnectDBLogWork::~CConnectDBLogWork();
+  if (flag & 1) {
+    ::operator delete(this, sizeof(CConnectDBLogWork));
+  }
+  return this;
+}
+
+// OFFSET: 0x0040E0D6
+// FUNCTION: fn_00512
+NAsyncWork* MyAsyncWork::Delete(unsigned char flag) {
+  this->NAsyncWork::~NAsyncWork();
+  if (flag & 1) {
+    ::operator delete(this, sizeof(NAsyncWork));
+  }
+  return this;
+}
+
 
 // OFFSET: 0x0040E152
 // FUNCTION: fn_00514
