@@ -226,29 +226,31 @@ bool NStreamObject::OnSend(unsigned int in_bytes) {
 // OFFSET: 0x0042545A
 // FUNCTION: fn_01338
 bool NStreamObject::fn_01338(const SOCKET in_socket) {
-  NSyncObject sync(m_CS);
   DWORD received;
   DWORD flags;
-  bool result = false;
+  NSyncObject sync(m_CS);
   const ULONG_PTR key = ++g_lastStreamCompletionKey;
   m_completionKey = key;
   m_socket = in_socket;
-  if (CreateIoCompletionPort(reinterpret_cast<HANDLE>(in_socket), GetNetworkMgr()->GetCompletionPort(), key, 0) != nullptr && m_pendingRecv == 0) {
+  bool attached = false;
+  if (!CreateIoCompletionPort(reinterpret_cast<HANDLE>(m_socket), GetNetworkMgr()->GetCompletionPort(), key, 0)) {
+    m_socket = INVALID_SOCKET;
+  } else if (m_pendingRecv != 0) {
+    m_socket = INVALID_SOCKET;
+  } else {
     Operation& recv = m_recv;
     received = 0;
     flags = 0;
     int error;
     if (WSARecv(m_socket, &recv.buffer, 1, &received, &flags, &recv.overlapped, nullptr) == SOCKET_ERROR && (error = WSAGetLastError()) != WSA_IO_PENDING) {
       m_error = error;
+      m_socket = INVALID_SOCKET;
     } else {
       ++m_pendingRecv;
-      result = true;
+      attached = true;
     }
   }
-  if (!result) {
-    m_socket = INVALID_SOCKET;
-  }
-  return result;
+  return attached;
 }
 
 // OFFSET: 0x00425513
@@ -273,6 +275,7 @@ bool NStreamObject::Send(const char* in_data, const int in_size) {
 // OFFSET: 0x00425598
 // FUNCTION: fn_01340
 bool NStreamObject::SendData() {
+  Operation& send = m_send;
   if (m_pendingSend > 0) {
     return true;
   }
@@ -287,7 +290,6 @@ bool NStreamObject::SendData() {
   }
 
   memcpy_s(m_send.data, sizeof(m_send.data), data, bytes);
-  Operation& send = m_send;
   send.bytes = bytes;
   send.buffer.buf = m_send.data;
   send.buffer.len = bytes;
