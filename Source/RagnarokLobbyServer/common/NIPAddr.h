@@ -18,3 +18,5 @@ public:
     return m_IPAddr;
   }
 };
+
+const char* fn_01133(const NIPAddr in_IP);
