@@ -100,6 +100,65 @@ public:
 
 static_assert(sizeof(CAdminSessionObjectMgr) == 0x44, "");
 
+struct AdminServerStreamOperationPacketLengthDeleter : CAdminServerStreamOperationPacketLength {
+  CAdminServerStreamOperationPacketLength* Delete(unsigned char in_Flags) noexcept;
+};
+
+struct StreamOperationPacketLengthDeleter : NStreamOperationPacketLength {
+  NStreamOperationPacketLength* Delete(unsigned char in_Flags);
+};
+
+struct AdminServerNObjectDeleter : NObject {
+  void* Delete(unsigned char in_Flags) noexcept;
+};
+
+struct SessionKeyLess {
+  bool operator()(const __int64& in_Left, const __int64& in_Right) const;
+};
+
+typedef std::pair<const __int64, CAdminSessionObject*> SessionValue;
+typedef std::_Tree_node<SessionValue, void*> SessionTreeNode;
+typedef std::_Tmap_traits<__int64, CAdminSessionObject*, SessionKeyLess, std::allocator<SessionValue>, false> SessionMapTraits;
+
+struct SessionTreeBase {
+  /* 0000 */ SessionTreeNode* head;
+  /* 0004 */ unsigned int size;
+  ~SessionTreeBase();
+};
+
+struct SessionTree : SessionTreeBase {
+  ~SessionTree();
+};
+
+struct SessionMap : SessionTree {
+  ~SessionMap();
+};
+
+struct SessionVectorLayout {
+  /* 0000 */ CAdminSessionObject** first;
+  /* 0004 */ CAdminSessionObject** last;
+  /* 0008 */ CAdminSessionObject** end;
+  ~SessionVectorLayout();
+};
+
+struct SessionMapCtor : std::_Tree<SessionMapTraits> {
+  SessionMapCtor();
+};
+
+struct SessionTreeOps : std::_Tree<SessionMapTraits> {
+  using _Mybase = std::_Tree<SessionMapTraits>;
+  using _Nodeptr = SessionTreeNode*;
+  using _Alnode = typename _Mybase::_Alnode;
+  using _Alnode_traits = typename _Mybase::_Alnode_traits;
+  using _Pairib = typename _Mybase::_Pairib;
+  using iterator = typename _Mybase::iterator;
+
+  SessionTreeNode* _Buynode(const SessionValue& in_Val);
+  iterator _Insert_at(bool _Addleft, _Nodeptr _Wherenode, SessionValue&& _Val, std::_Not_a_node_tag _Node);
+  _Pairib _Insert_nohint(bool _Leftish, SessionValue&& _Val, std::_Not_a_node_tag _Newnode);
+  _Nodeptr _Lbound(const __int64& in_Keyval) const;
+};
+
 // GLOBAL: gl_00113
 CAdminServer* CAdminServer::m_cpSelf = nullptr;
 
@@ -295,3 +354,195 @@ bool CAdminServer::Start() {
 void CAdminServer::Stop() {
   m_cpAcceptThread->End();
 }
+
+// OFFSET: 0x00410E3A
+// FUNCTION: fn_00600
+CAdminServerStreamOperationPacketLength* AdminServerStreamOperationPacketLengthDeleter::Delete(unsigned char in_Flags) noexcept {
+  this->CAdminServerStreamOperationPacketLength::~CAdminServerStreamOperationPacketLength();
+  if (in_Flags & 1) {
+    ::operator delete(this, sizeof(CAdminServerStreamOperationPacketLength));
+  }
+  return this;
+}
+
+// OFFSET: 0x00410E98
+// FUNCTION: fn_00602
+NStreamOperationPacketLength* StreamOperationPacketLengthDeleter::Delete(unsigned char in_Flags) {
+  this->NStreamOperationPacketLength::~NStreamOperationPacketLength();
+  if (in_Flags & 1) {
+    ::operator delete(this, sizeof(NStreamOperationPacketLength));
+  }
+  return this;
+}
+
+// OFFSET: 0x004114BB
+// FUNCTION: fn_00616
+bool SessionKeyLess::operator()(const __int64& in_Left, const __int64& in_Right) const {
+  return in_Left < in_Right;
+}
+
+// OFFSET: 0x004111C6
+// FUNCTION: fn_00607
+SessionTreeNode* SessionTreeOps::_Lbound(const __int64& in_Keyval) const {
+  SessionTreeNode* where = this->_Get_data()._Myhead;
+  SessionTreeNode* node = where->_Parent;
+  while (!node->_Isnil) {
+    if (this->_Compare(this->_Key(node), in_Keyval)) {
+      node = node->_Right;
+    } else {
+      where = node;
+      node = node->_Left;
+    }
+  }
+  return where;
+}
+
+// OFFSET: 0x00410EBB
+// FUNCTION: fn_00603
+SessionTreeNode* SessionTreeOps::_Buynode(const SessionValue& in_Val) {
+  SessionTreeNode* node = this->_Buynode0();
+  node->_Color = _Red;
+  node->_Isnil = false;
+  try {
+    _Alnode_traits::construct(this->_Getal(), &node->_Myval, in_Val);
+  } catch (...) {
+    this->_Freenode0(node);
+    throw;
+  }
+  return node;
+}
+
+// OFFSET: 0x00410FDB
+// FUNCTION: fn_00605
+SessionTreeOps::iterator SessionTreeOps::_Insert_at(bool _Addleft, _Nodeptr _Wherenode, SessionValue&& _Val, std::_Not_a_node_tag _Node) {
+  auto& data = this->_Get_data();
+  if (this->max_size() - 1 <= data._Mysize) {
+    this->_Destroy_if_node(_Node);
+    std::_Xlength_error("map/set<T> too long");
+  }
+  SessionTreeNode* newnode = this->_Buy_if_not_node(_Node, std::forward<SessionValue>(_Val));
+  ++data._Mysize;
+  newnode->_Parent = _Wherenode;
+  if (_Wherenode == data._Myhead) {
+    data._Root() = newnode;
+    data._Lmost() = newnode;
+    data._Rmost() = newnode;
+  } else if (_Addleft) {
+    _Wherenode->_Left = newnode;
+    if (_Wherenode == data._Lmost()) {
+      data._Lmost() = newnode;
+    }
+  } else {
+    _Wherenode->_Right = newnode;
+    if (_Wherenode == data._Rmost()) {
+      data._Rmost() = newnode;
+    }
+  }
+  for (SessionTreeNode* pnode = newnode; pnode->_Parent->_Color == _Red;) {
+    if (pnode->_Parent == pnode->_Parent->_Parent->_Left) {
+      _Wherenode = pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == _Red) {
+        pnode->_Parent->_Color = _Black;
+        _Wherenode->_Color = _Black;
+        pnode->_Parent->_Parent->_Color = _Red;
+        pnode = pnode->_Parent->_Parent;
+      } else {
+        if (pnode == pnode->_Parent->_Right) {
+          pnode = pnode->_Parent;
+          data._Lrotate(pnode);
+        }
+        pnode->_Parent->_Color = _Black;
+        pnode->_Parent->_Parent->_Color = _Red;
+        data._Rrotate(pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == _Red) {
+        pnode->_Parent->_Color = _Black;
+        _Wherenode->_Color = _Black;
+        pnode->_Parent->_Parent->_Color = _Red;
+        pnode = pnode->_Parent->_Parent;
+      } else {
+        if (pnode == pnode->_Parent->_Left) {
+          pnode = pnode->_Parent;
+          data._Rrotate(pnode);
+        }
+        pnode->_Parent->_Color = _Black;
+        pnode->_Parent->_Parent->_Color = _Red;
+        data._Lrotate(pnode->_Parent->_Parent);
+      }
+    }
+  }
+  data._Root()->_Color = _Black;
+  return iterator(newnode, &data);
+}
+
+// OFFSET: 0x004110FD
+// FUNCTION: fn_00606
+SessionTreeOps::_Pairib SessionTreeOps::_Insert_nohint(bool _Leftish, SessionValue&& _Val, std::_Not_a_node_tag _Newnode) {
+  auto& data = this->_Get_data();
+  try {
+    SessionTreeNode* wherenode = data._Myhead;
+    SessionTreeNode* trynode = wherenode->_Parent;
+    bool addleft = true;
+    while (!trynode->_Isnil) {
+      wherenode = trynode;
+      if (_Leftish) {
+        addleft = !this->_Getcomp()(this->_Key(trynode), this->_Kfn(_Val));
+      } else {
+        addleft = this->_Getcomp()(this->_Kfn(_Val), this->_Key(trynode));
+      }
+      trynode = addleft ? trynode->_Left : trynode->_Right;
+    }
+    if (this->_Multi) {
+      return _Pairib(_Insert_at(addleft, wherenode, std::forward<SessionValue>(_Val), _Newnode), true);
+    }
+    iterator where(wherenode, &data);
+    if (!addleft) {
+    } else if (where == begin()) {
+      return _Pairib(_Insert_at(true, wherenode, std::forward<SessionValue>(_Val), _Newnode), true);
+    } else {
+      --where;
+    }
+    if (this->_Getcomp()(this->_Kfn(*where), this->_Kfn(_Val))) {
+      return _Pairib(_Insert_at(addleft, wherenode, std::forward<SessionValue>(_Val), _Newnode), true);
+    }
+    this->_Destroy_if_node(_Newnode);
+    return _Pairib(where, false);
+  } catch (...) {
+    this->_Destroy_if_node(_Newnode);
+    throw;
+  }
+}
+
+// OFFSET: 0x00411224
+// FUNCTION: fn_00609
+SessionMapCtor::SessionMapCtor() : std::_Tree<SessionMapTraits>(SessionKeyLess()) {
+}
+
+// OFFSET: 0x00411380
+// FUNCTION: fn_00612
+inline SessionTreeBase::~SessionTreeBase() {
+  std::allocator<SessionTreeNode> alloc;
+  alloc.deallocate(head, 1);
+}
+
+// OFFSET: 0x00411327
+// FUNCTION: fn_00611
+SessionTree::~SessionTree() {
+  std::map<__int64, CAdminSessionObject*>* container = reinterpret_cast<std::map<__int64, CAdminSessionObject*>*>(this);
+  container->erase(container->begin(), container->end());
+}
+
+// OFFSET: 0x004113BA
+// FUNCTION: fn_00613
+SessionMap::~SessionMap() {
+}
+
+// OFFSET: 0x004113F6
+// FUNCTION: fn_00614
+SessionVectorLayout::~SessionVectorLayout() {
+  typedef std::vector<CAdminSessionObject*> SessionVector;
+  reinterpret_cast<SessionVector*>(this)->~SessionVector();
+}
+
