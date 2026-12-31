@@ -16,7 +16,17 @@ NNetworkWorkThread::~NNetworkWorkThread() {
   NMessageMgr::m_cpSelf->Remove(this->GetMyID(), this);
 }
 
+// OFFSET: 0x0043B740
+// FUNCTION: fn_01781
+void* NNetworkWorkThread::ScalarDeletingDestructor_NInter(unsigned char flags) {
+  return reinterpret_cast<NNetworkWorkThread*>(reinterpret_cast<char*>(this) - sizeof(NThread))->ScalarDeletingDestructor(flags);
+}
 
+// OFFSET: 0x0043B748
+// FUNCTION: fn_01782
+void* NNetworkWorkThread::ScalarDeletingDestructor_NObject(unsigned char flags) {
+  return reinterpret_cast<NNetworkWorkThread*>(reinterpret_cast<char*>(this) - (sizeof(NThread) + sizeof(NInter)))->ScalarDeletingDestructor(flags);
+}
 
 // OFFSET: 0x0043B750
 // FUNCTION: fn_01783
