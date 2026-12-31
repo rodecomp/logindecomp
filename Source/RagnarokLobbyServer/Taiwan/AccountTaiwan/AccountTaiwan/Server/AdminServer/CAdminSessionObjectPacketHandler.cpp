@@ -130,3 +130,23 @@ int CAdminSessionObjectPacketHandler::OnProcess() {
   m_LastPacketTime = timeGetTime();
   return 1;
 }
+// OFFSET: 0x0041343D
+// FUNCTION: fn_00720
+void CAdminSessionObjectPacketHandler::OnIdPacket(const int in_PacketSize, const char* in_pPacket) {
+  std::string packet(in_pPacket + 8, in_pPacket + in_PacketSize);
+  char key[] = "id=";
+  std::string::size_type pos = packet.find(key, 0);
+  if (pos == std::string::npos) {
+    CCriticalErrorLog::GetObj()->WriteFmt(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+        "accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminsessionobjectpackethandler.cpp",
+        104, "not found id");
+    this->field_0008->AddDisconnectReqCnt(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+        "accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminsessionobjectpackethandler.cpp",
+        105);
+  } else {
+    std::string id(packet.c_str() + pos + 3, packet.c_str() + packet.size());
+    CAsyncWorkMgr::GetObj()->fn_00530(this->field_0008->m_IdentityKey, id);
+  }
+}
