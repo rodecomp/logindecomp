@@ -20,3 +20,5 @@ public:
 };
 
 const char* fn_01133(const NIPAddr in_IP);
+
+const char* NIPAddrcnv(const NIPAddr in_IPAddr);
