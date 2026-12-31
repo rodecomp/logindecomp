@@ -331,6 +331,12 @@ Instruction symbexec(const Proto* pt, int lastpc, int reg) {
 #undef checkreg
 #undef check
 
+// OFFSET: 0x00430422
+// FUNCTION: fn_01428
+int fn_01428(const Proto* pt) {
+  return (symbexec(pt, pt->sizecode, NO_REG) != 0);
+}
+
 // OFFSET: 0x00430013
 // FUNCTION: fn_01417
 void collectvalidlines(lua_State* L, Closure* f) {
@@ -415,6 +421,23 @@ void info_tailcall(lua_Debug* ar) {
   ar->nups = 0;
 }
 
+// OFFSET: 0x00430180
+// FUNCTION: fn_01421
+void funcinfo(lua_Debug* ar, Closure* cl) {
+  if (cl->c.isC) {
+    ar->source = "=[C]";
+    ar->linedefined = -1;
+    ar->lastlinedefined = -1;
+    ar->what = "C";
+  } else {
+    ar->source = getstr(cl->l.p->source);
+    ar->linedefined = cl->l.p->linedefined;
+    ar->lastlinedefined = cl->l.p->lastlinedefined;
+    ar->what = (ar->linedefined == 0) ? "main" : "Lua";
+  }
+  luaO_chunkid(ar->short_src, ar->source, LUA_IDSIZE);
+}
+
 // OFFSET: 0x004303C2
 // FUNCTION: fn_01426
 const char* kname(Proto* p, int c) {
@@ -423,6 +446,20 @@ const char* kname(Proto* p, int c) {
   } else {
     return "?";
   }
+}
+
+// OFFSET: 0x0043080D
+// FUNCTION: fn_01442
+LUA_API const char* lua_setlocal(lua_State* L, const lua_Debug* ar, int n) {
+  CallInfo* ci = L->base_ci + ar->i_ci;
+  const char* name = findlocal(L, ci, n);
+  lua_lock(L);
+  if (name) {
+    setobjs2s(L, ci->base + (n - 1), L->top - 1);
+  }
+  L->top--;
+  lua_unlock(L);
+  return name;
 }
 
 // OFFSET: 0x0043073E
