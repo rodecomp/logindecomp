@@ -75,7 +75,7 @@ bool CConnectDBLogWork::Execute() {
   char id[24] = {};
   _snprintf_s(id, sizeof(id), _TRUNCATE, "%s", m_ID.c_str());
   char ipAddr[18] = {};
-  _snprintf_s(ipAddr, sizeof(ipAddr), _TRUNCATE, "%s", fn_01133(m_IPAddr));
+  _snprintf_s(ipAddr, sizeof(ipAddr), _TRUNCATE, "%s", NIPAddrcnv(m_IPAddr));
 
   SQLLEN textLength = SQL_NTS;
   SQLLEN numberLength = 0;
@@ -90,7 +90,7 @@ bool CConnectDBLogWork::Execute() {
     CCriticalErrorLog::GetObj()->WriteFmt(
         "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\"
         "asyncdblog\\work\\cconnectdblogwork.cpp",
-        58, "%s", session.fn_01325().c_str());
+        58, "%s", session.GetErrorString().c_str());
     session.Disconnect();
   }
   return false;
