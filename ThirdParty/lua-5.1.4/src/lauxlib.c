@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include "lua.h"
 #include "lauxlib.h"
 
@@ -41,6 +42,18 @@ const char* getS(lua_State* L, void* ud, size_t* size) {
   *size = ls->size;
   ls->size = 0;
   return ls->s;
+}
+
+// OFFSET: 0x004226F1
+// FUNCTION: fn_01219
+void* l_alloc(void* ud, void* ptr, size_t osize, size_t nsize) {
+  (void)ud;
+  (void)osize;
+  if (nsize == 0) {
+    free(ptr);
+    return NULL;
+  }
+  return realloc(ptr, nsize);
 }
 
 // OFFSET: 0x0042287F
