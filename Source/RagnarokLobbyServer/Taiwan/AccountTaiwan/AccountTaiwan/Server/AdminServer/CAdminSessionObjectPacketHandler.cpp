@@ -80,7 +80,8 @@ int CAdminSessionObjectPacketHandler::Process() {
 // OFFSET: 0x0041343D
 // FUNCTION: fn_00720
 void CAdminSessionObjectPacketHandler::OnUserKick(const int in_PacketSize, const char* in_pPacket) {
-  std::string packet(in_pPacket + 8, in_pPacket + in_PacketSize);
+  const unsigned char* data = reinterpret_cast<const unsigned char*>(in_pPacket);
+  std::string packet(data + 8, data + in_PacketSize);
   char key[] = "id=";
   std::string::size_type pos = packet.find(key, 0);
   if (pos == std::string::npos) {
@@ -93,8 +94,8 @@ void CAdminSessionObjectPacketHandler::OnUserKick(const int in_PacketSize, const
         "accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminsessionobjectpackethandler.cpp",
         105);
   } else {
-    std::string id(packet.c_str() + pos + 3, packet.c_str() + packet.size());
-    CAsyncWorkMgr::GetObj()->RequestUserKick(m_cpSession->m_IdentityKey, id);
+    std::string id(packet.begin() + pos + strlen(key), packet.end());
+    CAsyncWorkMgr::GetObj()->RequestUserKick(m_cpSession->GetIdentityKey(), id);
   }
 }
 

@@ -46,6 +46,10 @@ public:
   /* 00A0 */ unsigned long m_LastSendTime;
 
   CAdminSessionObject();
+  // INLINED
+  unsigned int GetIdentityKey() const {
+    return m_IdentityKey;
+  }
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
   virtual ~CAdminSessionObject();
   virtual void AddDisconnectReqCnt(const char* in_pSourceFileName, const int in_SourceLineNum);
