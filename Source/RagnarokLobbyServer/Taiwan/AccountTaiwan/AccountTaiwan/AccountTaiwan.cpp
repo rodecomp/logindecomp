@@ -29,6 +29,31 @@ DWORD GetDWORDIP(const char* ip) {
   return MAKELONG(MAKEWORD(d, c), MAKEWORD(b, a));
 }
 
+// OFFSET: 0x00404FB4
+// FUNCTION: fn_00179
+std::string GetShortFileName(const char* filePath) {
+  char buf[MAX_PATH];
+  memset(buf, 0, sizeof(buf));
+  _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%s", filePath);
+
+  char* p = buf;
+  int count = 0;
+  while (strchr(p, '\\') != NULL) {
+    ++count;
+    p = strchr(p, '\\') + 1;
+  }
+
+  if (count >= 4) {
+    p = buf;
+    for (int i = 1; i <= count - 3; ++i) {
+      p = strchr(p, '\\') + 1;
+    }
+    _snprintf_s(buf, sizeof(buf), "%s", p);
+  }
+
+  return buf;
+}
+
 // OFFSET: 0x0040520A
 // FUNCTION: fn_00182
 bool IsPrivateIPAddr(DWORD dwIP) {
