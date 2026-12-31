@@ -63,7 +63,7 @@ LUAI_FUNC void luaD_call(lua_State* L, StkId func, int nResults);
 LUAI_FUNC void luaD_growstack(lua_State* L, int n);
 LUAI_FUNC void luaV_concat(lua_State* L, int total, int last);
 LUAI_FUNC Table* fn_01517(lua_State* L, int narray, int nhash);
-LUAI_FUNC void fn_01431(lua_State* L);
+LUAI_FUNC void luaG_errormsg(lua_State* L);
 LUAI_FUNC void luaC_step(lua_State* L);
 LUAI_FUNC void luaC_fullgc(lua_State* L);
 LUAI_FUNC TString* luaS_newlstr(lua_State* L, const char* str, size_t l);
@@ -701,7 +701,7 @@ LUA_API void lua_createtable(lua_State* L, int narray, int nrec) {
 // OFFSET: 0x00421733
 // FUNCTION: fn_01156
 LUA_API int lua_error(lua_State* L) {
-  fn_01431(L);
+  luaG_errormsg(L);
   return 0;
 }
 
@@ -733,18 +733,18 @@ LUA_API int lua_gc(lua_State* L, int what, int data) {
       break;
     }
     case LUA_GCSTEP: {
-      lu_mem lim = g->totalbytes - cast(lu_mem, data) * 1024;
-      if (g->totalbytes < cast(lu_mem, data) * 1024) {
-        lim = 0;
+      lu_mem a = cast(lu_mem, data) << 10;
+      if (a <= g->totalbytes) {
+        g->GCthreshold = g->totalbytes - a;
+      } else {
+        g->GCthreshold = 0;
       }
-      g->GCthreshold = lim;
-      while (lim <= g->totalbytes) {
+      while (g->GCthreshold <= g->totalbytes) {
         luaC_step(L);
         if (g->gcstate == GCSpause) {
           res = 1;
           break;
         }
-        lim = g->GCthreshold;
       }
       break;
     }
