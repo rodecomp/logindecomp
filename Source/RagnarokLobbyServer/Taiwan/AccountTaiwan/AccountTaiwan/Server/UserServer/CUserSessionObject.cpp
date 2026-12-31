@@ -237,7 +237,7 @@ void CUserSessionObject::OnLoginResponse(const int in_Result, const std::string 
   SetEmail(pUserInfo->m_Email);
   SetPersonalNumber(pUserInfo->m_PersonalNumber);
   m_Grade = pUserInfo->m_Grade;
-  if (!CConnectionIPRestriction::m_cpSelf->IsPermitted(GetID(), GetIPAddr())) {
+  if (!CConnectionIPRestriction::GetObj()->IsPermitted(GetID(), GetIPAddr())) {
     CUserSessionObjectPacketHandler::SendPacket_AC_REFUSE_LOGIN(this, 0x77, nullptr, "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
                 "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 315, 5000);
     CEnterTraceLog::m_cpSelf->WriteTraceFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
