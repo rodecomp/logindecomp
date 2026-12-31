@@ -26,9 +26,11 @@ LUAI_FUNC int fn_01508(const TValue *key);
 LUAI_FUNC const TValue *luaH_get(Table *t, const TValue *key);
 LUAI_FUNC void fn_01526(lua_State *L, Table *t, const TValue *ek);
 LUAI_FUNC void fn_01527(lua_State *L, Table *t, int nasize, int nhsize);
-static void setarrayvector(lua_State *L, Table *t, int size);
-static void setnodevector(lua_State *L, Table *t, int size);
+void setarrayvector(lua_State *L, Table *t, int size);
+void setnodevector(lua_State *L, Table *t, int size);
 TValue *newkey(lua_State *L, Table *t, const TValue *key);
+LUAI_FUNC TValue *fn_01520(lua_State *L, Table *t, const TValue *key);
+LUAI_FUNC TValue *fn_01521(lua_State *L, Table *t, int key);
 
 #define MAXBITS 26
 #define MAXASIZE (1 << MAXBITS)
@@ -294,3 +296,45 @@ TValue *fn_01522(lua_State *L, Table *t, TString *key) {
 
 
 
+// OFFSET: 0x00433102
+// FUNCTION: fn_01519
+void fn_01519(lua_State *L, Table *t, int nasize) {
+  fn_01527(L, t, nasize, t->node == dummynode ? 0 : sizenode(t));
+}
+
+
+
+// OFFSET: 0x00433651
+// FUNCTION: fn_01528
+void setarrayvector(lua_State *L, Table *t, int size) {
+  int i;
+  luaM_reallocvector(L, t->array, t->sizearray, size, TValue);
+  for (i = t->sizearray; i < size; i++)
+    setnilvalue(&t->array[i]);
+  t->sizearray = size;
+}
+
+// OFFSET: 0x004336B6
+// FUNCTION: fn_01529
+void setnodevector(lua_State *L, Table *t, int size) {
+  int i;
+  int lsize;
+  if (size == 0) {
+    t->node = dummynode;
+    lsize = 0;
+  } else {
+    lsize = ceillog2(size);
+    if (lsize > MAXBITS)
+      fn_01433(L, "table overflow");
+    size = twoto(lsize);
+    t->node = luaM_newvector(L, size, Node);
+    for (i = 0; i < size; i++) {
+      Node *n = gnode(t, i);
+      gnext(n) = NULL;
+      setnilvalue(gkey(n));
+      setnilvalue(gval(n));
+    }
+  }
+  t->lsizenode = cast_byte(lsize);
+  t->lastfree = gnode(t, size);
+}
