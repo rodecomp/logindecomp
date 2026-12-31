@@ -32,6 +32,7 @@ public:
   SQLRETURN ExecDirect(const std::string in_strQuery);
   SQLRETURN Fetch();
   std::string fn_01325();
+  std::string GetErrorString();
   void LogError(const char* in_File, int in_Line, int in_Option);
 };
 

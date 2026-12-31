@@ -101,6 +101,27 @@ SQLRETURN NODBCSessionHandler::Fetch() {
   return SQLFetch(m_hstmt);
 }
 
+// OFFSET: 0x00424BD8
+// FUNCTION: fn_01325
+std::string NODBCSessionHandler::GetErrorString() {
+  if (m_hstmt == SQL_NULL_HSTMT) {
+    return "odbc statement handler null";
+  }
+
+  SQLCHAR state[64] = {};
+  SQLCHAR message[1024] = {};
+  SQLINTEGER nativeError = 0;
+  std::string error;
+  for (int record = 1; record < 10; ++record) {
+    SQLRETURN result = SQLGetDiagRec(SQL_HANDLE_STMT, m_hstmt, record, state, &nativeError, message, sizeof(message), nullptr);
+    if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+      break;
+    }
+    error += std::string(reinterpret_cast<const char*>(message));
+  }
+  return error.empty() ? std::string("unknown") : error;
+}
+
 // OFFSET: 0x00424DBE
 // FUNCTION: fn_01326
 void NODBCSessionHandler::LogError(const char* in_File, int in_Line, int in_Option) {
