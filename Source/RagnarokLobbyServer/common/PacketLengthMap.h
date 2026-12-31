@@ -12,9 +12,12 @@ public:
 
   /* 0000 */ std::map<int, PacketLength> m_packetLengths;
 
+  PacketLengthMap();
   ~PacketLengthMap();
   void RegisterPacket(int header, int length, int minimumLength, int flags);
   void RegisterServerPackets();
+  void RegisterClientPackets();
+  void RegisterInitialClientPackets();
 };
 
 static_assert(sizeof(PacketLengthMap::PacketLength) == 0xC, "");
