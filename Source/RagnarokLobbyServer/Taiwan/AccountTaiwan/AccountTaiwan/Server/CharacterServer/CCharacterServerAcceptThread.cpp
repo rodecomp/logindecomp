@@ -21,6 +21,16 @@ CCharacterServerAcceptThread::~CCharacterServerAcceptThread() {
   NMessageMgr::m_cpSelf->Remove(GetMyID(), this);
 }
 
+// OFFSET: 0x0041406D
+// FUNCTION: fn_00744
+void* CCharacterServerAcceptThread::ScalarDeletingDestructor(unsigned char flags) {
+  this->CCharacterServerAcceptThread::~CCharacterServerAcceptThread();
+  if (flags & 1) {
+    ::operator delete(this, sizeof(CCharacterServerAcceptThread));
+  }
+  return this;
+}
+
 // OFFSET: 0x00414092
 // FUNCTION: fn_00745
 bool CCharacterServerAcceptThread::Create() {

@@ -23,6 +23,7 @@ public:
 
   CCharacterServerAcceptThread(const unsigned int in_ParentID, const NIPAddr in_IPAddr, const int in_Port);
   virtual ~CCharacterServerAcceptThread();
+  void* ScalarDeletingDestructor(unsigned char flags);
   virtual unsigned int ThreadFunction();
   virtual void PostThreadQuitMessage();
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
