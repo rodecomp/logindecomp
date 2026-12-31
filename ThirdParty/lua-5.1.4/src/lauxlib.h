@@ -12,6 +12,11 @@
 #define LUAL_BUFFERSIZE BUFSIZ
 #endif
 
+typedef struct luaL_Reg {
+  /* 0000 */ const char* name;
+  /* 0004 */ lua_CFunction func;
+} luaL_Reg;
+
 typedef struct luaL_Buffer {
   /* 0000 */ char* p;
   /* 0004 */ int lvl;
