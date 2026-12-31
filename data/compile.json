@@ -115,6 +115,7 @@
   "ThirdParty/lua-5.1.4/src/lstate.c": 0,
   "ThirdParty/lua-5.1.4/src/lstrlib.c": 0,
   "ThirdParty/lua-5.1.4/src/ltm.c": 0,
+  "ThirdParty/lua-5.1.4/src/lundump.c": 0,
   "ThirdParty/lua-5.1.4/src/lvm.c": 0,
   "ThirdParty/lua-5.1.4/src/lzio.c": 0,
   "ThirdParty/lua/ldo.c": 0,

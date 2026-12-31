@@ -2,6 +2,7 @@
 #include "lua.h"
 #include "lobject.h"
 #include "lstate.h"
+#include "lundump.h"
 
 typedef struct {
   /* 0000 */ lua_State *L;
@@ -128,4 +129,20 @@ void DumpFunction(const Proto *f, const TString *p, DumpState *D) {
   DumpCode(f, D);
   DumpConstants(f, D);
   DumpDebug(f, D);
+}
+
+// OFFSET: 0x00433AC6
+// FUNCTION: fn_01538
+int luaU_dump(lua_State *L, const Proto *f, lua_Writer writer, void *data, int strip) {
+  DumpState D;
+  char h[LUAC_HEADERSIZE];
+  D.L = L;
+  D.writer = writer;
+  D.data = data;
+  D.strip = strip;
+  D.status = 0;
+  luaU_header(h);
+  DumpBlock(h, LUAC_HEADERSIZE, &D);
+  DumpFunction(f, NULL, &D);
+  return D.status;
 }

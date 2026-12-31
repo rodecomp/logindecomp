@@ -8,8 +8,10 @@ typedef struct lua_State lua_State;
 
 typedef int (*lua_CFunction)(lua_State* L);
 typedef const char* (*lua_Reader)(lua_State* L, void* ud, size_t* sz);
+typedef int (*lua_Writer)(lua_State* L, const void* p, size_t sz, void* ud);
 typedef void* (*lua_Alloc)(void* ud, void* ptr, size_t osize, size_t nsize);
 
+#define LUA_SIGNATURE "\033Lua"
 #define LUA_MULTRET (-1)
 
 #define LUA_REGISTRYINDEX (-10000)
@@ -88,10 +90,12 @@ LUA_API void lua_pushinteger(lua_State* L, lua_Integer n);
 LUA_API void lua_pushboolean(lua_State* L, int b);
 LUA_API void lua_pushlightuserdata(lua_State* L, void* p);
 LUA_API int lua_pushthread(lua_State* L);
+LUA_API void lua_rawgeti(lua_State* L, int idx, int n);
 LUA_API int lua_getmetatable(lua_State* L, int objindex);
 LUA_API void lua_getfenv(lua_State* L, int idx);
 LUA_API int lua_setmetatable(lua_State* L, int objindex);
 LUA_API int lua_setfenv(lua_State* L, int idx);
+LUA_API int lua_dump(lua_State* L, lua_Writer writer, void* data);
 LUA_API int lua_status(lua_State* L);
 LUA_API lua_CFunction lua_atpanic(lua_State* L, lua_CFunction panicf);
 LUA_API void lua_setlevel(lua_State* from, lua_State* to);

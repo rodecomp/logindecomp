@@ -3,6 +3,7 @@
 #include "lobject.h"
 #include "lstate.h"
 #include "ltm.h"
+#include "lundump.h"
 #include "lvm.h"
 
 #define api_incr_top(L) \
@@ -34,6 +35,7 @@
 #define iswhite(x) test2bits((x)->gch.marked, WHITE0BIT, WHITE1BIT)
 #define isblack(x) testbit((x)->gch.marked, BLACKBIT)
 
+LUAI_FUNC const TValue* luaH_getnum(Table* t, int key);
 LUAI_FUNC void luaC_barrierf(lua_State* L, GCObject* o, GCObject* v);
 LUAI_FUNC void luaC_barrierback(lua_State* L, Table* t);
 
@@ -490,4 +492,33 @@ LUA_API void lua_xmove(lua_State* from, lua_State* to, int n) {
     setobj2s(to, to->top++, from->top + i);
   }
   lua_unlock(to);
+}
+
+// OFFSET: 0x00421700
+// FUNCTION: fn_01155
+LUA_API int lua_dump(lua_State* L, lua_Writer writer, void* data) {
+  int status;
+  TValue* o;
+  lua_lock(L);
+  api_checknelems(L, 1);
+  o = L->top - 1;
+  if (isLfunction(o)) {
+    status = luaU_dump(L, clvalue(o)->l.p, writer, data, 0);
+  } else {
+    status = 1;
+  }
+  lua_unlock(L);
+  return status;
+}
+
+// OFFSET: 0x00421ECC
+// FUNCTION: fn_01189
+LUA_API void lua_rawgeti(lua_State* L, int idx, int n) {
+  TValue* o;
+  lua_lock(L);
+  o = index2adr(L, idx);
+  api_check(L, ttistable(o));
+  setobj2s(L, L->top, luaH_getnum(hvalue(o), n));
+  api_incr_top(L);
+  lua_unlock(L);
 }
