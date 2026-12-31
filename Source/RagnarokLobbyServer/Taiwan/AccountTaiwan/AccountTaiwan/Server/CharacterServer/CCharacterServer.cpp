@@ -4,10 +4,16 @@
 #include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountConfig.h"
 #include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CEnterTraceLog.h"
 #include "RagnarokLobbyServer/common/CServerInfoList.h"
+#include "RagnarokLobbyServer/common/NOutputTextMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObjectPoolInter.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NPacketHandler.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObject.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObjectMgr.h"
 
 #include <new>
+#include <vector>
 
 class NStreamOperationPacketLength {
 public:
@@ -61,6 +67,7 @@ public:
   virtual NRecycleObject* Get();
   virtual void Put(NRecycleObject* in_pObject);
   virtual ~CCharacterSessionObjectMgr();
+  virtual CCharacterSessionObject* GetSession();
 
   // INLINED
   bool isOK() const {
@@ -70,20 +77,40 @@ public:
 
 static_assert(sizeof(CCharacterSessionObjectMgr) == 0x44, "");
 
-class CCharacterSessionObject {
+class CCharacterSessionObjectPacketHandler : public NPacketHandler {
 public:
-  /* 0000 */ char unknown_0000[0x50];
+  /* 0008 */ CCharacterSessionObject* m_cpCharacterSessionObject;
+  /* 000C */ unsigned long m_LastPacketTime;
+
+  CCharacterSessionObjectPacketHandler();
+  virtual ~CCharacterSessionObjectPacketHandler();
+  virtual unsigned int GetObjectID();
+  virtual int Process();
+};
+
+class CCharacterSessionObject : public NInter, public NRecycleObject, public NObject {
+public:
+  /* 0028 */ char unknown_0028[0x28];
   /* 0050 */ int m_SID;
-  /* 0054 */ char unknown_0054[0x58];
+  /* 0054 */ CCharacterSessionObjectPacketHandler m_PacketHandler;
+  /* 0064 */ NStreamObject* m_cpStream;
+  /* 0068 */ char unknown_0068[0x44];
   /* 00AC */ NIPAddr m_IPAddr;
+  /* 00B4 */ char unknown_00B4[0x8];
+  /* 00BC */ unsigned int m_SessionID;
+  /* 00C0 */ char unknown_00C0[0x4];
 
   // INLINED
   int GetSID() const {
     return m_SID;
   }
   NIPAddr GetIPAddr();
+  void fn_00788(NStreamObject* in_cpStream, const unsigned long in_IP, const int in_SID, const std::string in_ServerName);
+  bool Process();
   bool fn_00794(const void* in_pData, const unsigned int in_Len);
 };
+
+static_assert(sizeof(CCharacterSessionObject) == 0xC4, "");
 
 #pragma pack(push, 1)
 struct PACKET_AH_DISCONNECT {
@@ -210,6 +237,17 @@ void CCharacterServer::DestroyInstance() {
 // FUNCTION: fn_00734
 NIPAddr CCharacterSessionObject::GetIPAddr() {
   return m_IPAddr;
+}
+
+// OFFSET: 0x00413B4E
+// FUNCTION: fn_00735
+void CCharacterServer::ProcessMessage() {
+  if (WaitForSingleObject(m_MessageQueue.GetSemaphoreHandle(), 0) == WAIT_OBJECT_0) {
+    auto ret = m_MessageQueue.Get();
+    if (std::get<0>(ret) == true && std::get<1>(ret) == MSG_ACCEPT) {
+      fn_00736(static_cast<SOCKET>(std::get<2>(ret)), std::get<3>(ret));
+    }
+  }
 }
 
 // OFFSET: 0x00413E6E
