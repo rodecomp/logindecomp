@@ -66,6 +66,13 @@ LUALIB_API const char* luaL_findtable(lua_State* L, int idx, const char* fname, 
 LUALIB_API int luaL_newmetatable(lua_State* L, const char* tname);
 LUALIB_API void luaL_register(lua_State* L, const char* libname, const luaL_Reg* l);
 
+// GLOBAL: gl_00226
+static char pathSeparator[] = LUA_PATHSEP;
+// GLOBAL: gl_00227
+static char pathTerminator[] = LUA_PATHSEP;
+// GLOBAL: gl_00228
+static char ignoreMark[] = LUA_IGMARK;
+
 // GLOBAL: gl_00212
 static const int sentinel_ = 0;
 
@@ -188,9 +195,9 @@ static __forceinline int readable(const char* filename) {
 // INLINED
 static __forceinline const char* pushnexttemplate(lua_State* L, const char* path) {
   const char* l;
-  while (*path == *LUA_PATHSEP) path++;
+  while (*path == *pathSeparator) path++;
   if (*path == '\0') return NULL;
-  l = strchr(path, *LUA_PATHSEP);
+  l = strchr(path, *pathTerminator);
   if (l == NULL) l = path + strlen(path);
   fn_01180(L, path, l - path);
   return l;
@@ -206,7 +213,9 @@ static const char* findfile(lua_State* L, const char* name, const char* pname) {
   if (path == NULL) {
     fn_01234(L, "'package.%s' must be a string", pname);
   }
-  lua_pushliteral(L, "");
+  // GLOBAL: gl_00234
+  static char empty_path_message[1];
+  lua_pushliteral(L, empty_path_message);
   while ((path = pushnexttemplate(L, path)) != NULL) {
     const char* filename;
     filename = fn_01237(L, lua_tostring(L, -1), LUA_PATH_MARK, name);
@@ -240,7 +249,7 @@ static int loader_Lua(lua_State* L) {
 // FUNCTION: fn_01773
 static const char* mkfuncname(lua_State* L, const char* modname) {
   const char* funcname;
-  const char* mark = strchr(modname, *LUA_IGMARK);
+  const char* mark = strchr(modname, *ignoreMark);
   if (mark) modname = mark + 1;
   funcname = fn_01237(L, modname, ".", LUA_OFSEP);
   funcname = fn_01177(L, LUA_POF "%s", funcname);
@@ -314,7 +323,9 @@ static int ll_require(lua_State* L) {
   if (!lua_istable(L, -1)) {
     fn_01234(L, "'package.loaders' must be a table");
   }
-  lua_pushliteral(L, "");
+  // GLOBAL: gl_00233
+  static char empty_loader_message[1];
+  lua_pushliteral(L, empty_loader_message);
   for (i = 1;; i++) {
     lua_rawgeti(L, -2, i);
     if (lua_isnil(L, -1)) {
