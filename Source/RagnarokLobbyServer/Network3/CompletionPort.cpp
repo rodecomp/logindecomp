@@ -12,7 +12,7 @@ public:
   /* 0004 */ HANDLE m_hCompletionPort;
   /* 0008 */ CCriticalSection m_cs;
   /* 0020 */ volatile LONG m_lWorkingThreadNum;
-  /* 0024 */ volatile LONG m_lWorkerThreadNum;
+  /* 0024 */ LONG m_lWorkerThreadNum;
   /* 0028 */ int m_nWorkerThreadNum;
 
   CCompletionPort();
