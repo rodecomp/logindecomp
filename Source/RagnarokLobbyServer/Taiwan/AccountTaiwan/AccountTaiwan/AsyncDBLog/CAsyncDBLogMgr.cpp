@@ -125,7 +125,7 @@ MyString* MyString::InitFromRange(const char* first, const char* last, const std
   return this;
 }
 
-struct StringVector {
+struct StringVector : StringAlloc {
   std::string* first;
   std::string* last;
   std::string* end_cap;
@@ -133,7 +133,7 @@ struct StringVector {
   void Tidy();
   void ChangeArray(std::string* newvec, unsigned int newsize, unsigned int newcapacity);
   unsigned int CalculateGrowth(unsigned int newsize) const;
-  static std::string* MoveStrings(std::string* first, std::string* last, std::string* dest);
+  static std::string* MoveStrings(std::string* first, std::string* last, std::string* dest, const StringAlloc& alloc);
   std::string* EmplaceReallocate(std::string* where, std::string* value);
 };
 
@@ -179,7 +179,7 @@ unsigned int StringVector::CalculateGrowth(unsigned int newsize) const {
 }
 
 // INLINED
-std::string* StringVector::MoveStrings(std::string* first, std::string* last, std::string* dest) {
+std::string* StringVector::MoveStrings(std::string* first, std::string* last, std::string* dest, const StringAlloc& alloc) {
   while (first != last) {
     new (dest) std::string(std::move(*first));
     dest += 1;
@@ -187,6 +187,7 @@ std::string* StringVector::MoveStrings(std::string* first, std::string* last, st
   }
   return dest;
 }
+
 
 
 struct MyDBLogMgr : CAsyncDBLogMgr {
@@ -552,4 +553,3 @@ TreeNode* Tree::CopyNodes(TreeNode* rootnode, TreeNode* wherenode, const Tree* r
   }
   return newroot;
 }
-
