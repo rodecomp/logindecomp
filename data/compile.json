@@ -27,6 +27,7 @@
  ],
  "units": {
   "Source/RagnarokLobbyServer/Network3/CompletionPort.cpp": 0,
+  "Source/RagnarokLobbyServer/Network3/Stream.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AccountTaiwan.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AsyncWork/CAsyncWorkMgr.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AsyncWork/CAsyncWorkRecycleObjectPoolMgr.cpp": 0,
@@ -55,6 +56,7 @@
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/NThread.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NLinearPacketQueue.cpp": 0,
   "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NPacketHandler.cpp": 0,
-  "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionObject.cpp": 0
+  "Source/RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionObject.cpp": 0,
+  "ThirdParty/lua-5.1.4/src/lcode.c": 0
  }
 }
