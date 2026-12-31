@@ -4,6 +4,11 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionHandler.h"
 #include <stdio.h>
 #include <time.h>
+#include <new>
+
+struct MyPeakConcurrentUserDBLogWork : CPeakConcurrentUserDBLogWork {
+  CPeakConcurrentUserDBLogWork* Delete(unsigned char flag);
+};
 
 // GLOBAL: gl_00107
 const char* CPeakConcurrentUserDBLogWork::m_Name = "PeakConcurrentUserDBLogWork";
@@ -16,6 +21,16 @@ CPeakConcurrentUserDBLogWork::CPeakConcurrentUserDBLogWork() : NAsyncWork(m_Name
 // OFFSET: 0x0040E3F4
 // FUNCTION: fn_00519
 CPeakConcurrentUserDBLogWork::~CPeakConcurrentUserDBLogWork() {
+}
+
+// OFFSET: 0x0040E448
+// FUNCTION: fn_00520
+CPeakConcurrentUserDBLogWork* MyPeakConcurrentUserDBLogWork::Delete(unsigned char flag) {
+  this->CPeakConcurrentUserDBLogWork::~CPeakConcurrentUserDBLogWork();
+  if (flag & 1) {
+    ::operator delete(this, sizeof(CPeakConcurrentUserDBLogWork));
+  }
+  return this;
 }
 
 // OFFSET: 0x0040E46A
