@@ -8,6 +8,9 @@
 #include "lstate.h"
 #include "lapi.h"
 
+#define LUA_ERRRUN 2
+#define LUA_ERRERR 5
+
 LUAI_FUNC Table* fn_01517(lua_State* L, int narray, int nhash);
 LUAI_FUNC TValue* fn_01521(lua_State* L, Table* t, int key);
 LUAI_FUNC const char* luaF_getlocalname(const Proto* func, int local_number, int pc);
@@ -20,7 +23,23 @@ LUAI_FUNC void luaD_growstack(lua_State* L, int n);
     } \
   }
 
+#define setclvalue(L, obj, x) \
+  { \
+    TValue* i_o = (obj); \
+    i_o->value.gc = cast(GCObject*, (x)); \
+    i_o->tt = LUA_TFUNCTION; \
+  }
+
 int currentpc(lua_State* L, CallInfo* ci);
+int currentline(lua_State* L, CallInfo* ci);
+void collectvalidlines(lua_State* L, Closure* f);
+const char* kname(Proto* p, int c);
+const char* getobjname(lua_State* L, CallInfo* ci, int reg, const char** name);
+const char* getfuncname(lua_State* L, CallInfo* ci, const char** name);
+LUAI_FUNC Instruction fn_01443(Proto* p, int lastpc, int reg);
+LUAI_FUNC void luaD_throw(lua_State* L, int errcode);
+LUAI_FUNC void luaD_call(lua_State* L, StkId func, int nResults);
+void luaG_errormsg(lua_State* L);
 Proto* getluaproto(CallInfo* ci);
 
 // OFFSET: 0x004307E1
@@ -206,4 +225,64 @@ LUA_API const char* fn_01439(lua_State* L, const lua_Debug* ar, int n) {
   lua_unlock(L);
   return name;
 }
+
+
+
+
+// OFFSET: 0x00430288
+// FUNCTION: fn_01424
+const char* getobjname(lua_State* L, CallInfo* ci, int reg, const char** name) {
+  Proto* p;
+  Instruction i;
+  while (isLua(ci)) {
+    int pc;
+    p = ci_func(ci)->l.p;
+    pc = currentpc(L, ci);
+    *name = luaF_getlocalname(p, reg + 1, pc);
+    if (*name) {
+      return "local";
+    }
+    i = fn_01443(p, pc, reg);
+    switch (GET_OPCODE(i)) {
+      case OP_MOVE: {
+        int a = GETARG_A(i);
+        int b = GETARG_B(i);
+        if (b < a) {
+          reg = b;
+          break;
+        }
+        return NULL;
+      }
+      case OP_GETUPVAL: {
+        *name = (p->upvalues) ? getstr(p->upvalues[GETARG_B(i)]) : "?";
+        return "upvalue";
+      }
+      case OP_GETGLOBAL: {
+        *name = svalue(&p->k[GETARG_Bx(i)]);
+        return "global";
+      }
+      case OP_GETTABLE: {
+        *name = kname(p, GETARG_C(i));
+        return "field";
+      }
+      case OP_SELF: {
+        *name = kname(p, GETARG_C(i));
+        return "method";
+      }
+      default: {
+        return NULL;
+      }
+    }
+  }
+  return NULL;
+}
+
+
+
+
+
+
+
+
+
 
