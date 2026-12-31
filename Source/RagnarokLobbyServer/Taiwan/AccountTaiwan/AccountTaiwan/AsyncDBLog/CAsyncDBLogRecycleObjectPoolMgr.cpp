@@ -117,3 +117,11 @@ NRecycleObject* NRecycleObjectPool<T>::Get() {
 template NRecycleObject* NRecycleObjectPool<CConnectDBLogWork>::Get();
 template NRecycleObject* NRecycleObjectPool<CPeakConcurrentUserDBLogWork>::Get();
 
+// OFFSET: 0x0040D628
+// FUNCTION: fn_00474
+bool CAsyncDBLogRecycleObjectPoolMgr::Create() {
+  if (!m_PoolMap.insert(std::pair<const char*, NRecycleObjectPoolInter*>(CPeakConcurrentUserDBLogWork::m_Name, new (std::nothrow) NRecycleObjectPool<CPeakConcurrentUserDBLogWork>(100))).second) {
+    return false;
+  }
+  return m_PoolMap.insert(std::pair<const char*, NRecycleObjectPoolInter*>(CConnectDBLogWork::m_Name, new (std::nothrow) NRecycleObjectPool<CConnectDBLogWork>(100))).second;
+}
