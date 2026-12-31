@@ -8,7 +8,7 @@
 
 class NFileLog {
 public:
-  void fn_00955(const char* in_pSourceFileName, const int in_SourceLineNum, const char* in_pMessage, ...);
+  void WriteFmt(const char* in_pSourceFileName, const int in_SourceLineNum, const char* in_pMessage, ...);
 };
 
 class CCriticalErrorLog : public NFileLog {
@@ -79,7 +79,7 @@ public:
     return m_cpSelf;
   }
 
-  void fn_00375(const unsigned int in_AID, const int in_VerifyTime);
+  void UpdateUserVerify(const unsigned int in_AID, const int in_VerifyTime);
 };
 
 class CCharacterServerInfo {
@@ -91,7 +91,7 @@ public:
     return m_cpSelf;
   }
 
-  void fn_00245(const int in_SID, const int in_UserCount);
+  void SetUserCount(const int in_SID, const int in_UserCount);
 };
 
 class CAsyncDBLogMgr {
@@ -103,7 +103,7 @@ public:
     return m_cpSelf;
   }
 
-  void fn_00442(const unsigned char in_Type, const unsigned int in_AID, const std::string in_ID, const NIPAddr in_IP);
+  void AddConnectDBLog(const unsigned char in_Type, const unsigned int in_AID, const std::string in_ID, const NIPAddr in_IP);
 };
 
 class CBSSAuthTokenMgr {
@@ -256,7 +256,7 @@ void CCharacterSessionObjectPacketHandler::DispatchPacket(const unsigned short i
   case 0x2adc:
     break;
   default:
-    CCriticalErrorLog::GetObj()->fn_00955(
+    CCriticalErrorLog::GetObj()->WriteFmt(
         "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
         "taiwan\\accounttaiwan\\accounttaiwan\\server\\characterserver\\ccharactersessionobjectpackethandler.cpp",
         0x108, "unknown packet found header:%d", in_Header);
@@ -270,7 +270,7 @@ void CCharacterSessionObjectPacketHandler::OnHA_CHAR_EXIT(const PACKET_HA_CHAR_E
   std::pair<bool, SUserData> ret = CUserList::GetObj()->fn_00352(in_pPacket->AID);
   if (ret.first == true) {
     const SUserData& user = ret.second;
-    CAsyncDBLogMgr::GetObj()->fn_00442(0, user.m_nAID, user.m_szID, NIPAddr(user.m_dwIP));
+    CAsyncDBLogMgr::GetObj()->AddConnectDBLog(0, user.m_nAID, user.m_szID, NIPAddr(user.m_dwIP));
     CBSSAuthTokenMgr::GetObj()->fn_00582(ret.second.m_nAID, "");
     CUserList::GetObj()->fn_00349(in_pPacket->AID);
   }
@@ -279,7 +279,7 @@ void CCharacterSessionObjectPacketHandler::OnHA_CHAR_EXIT(const PACKET_HA_CHAR_E
 // OFFSET: 0x00415442
 // FUNCTION: fn_00812
 void CCharacterSessionObjectPacketHandler::OnHA_LOGON(const PACKET_HA_LOGON* in_pPacket) {
-  CCharacterServerInfo::GetObj()->fn_00245(in_pPacket->SID, in_pPacket->userCount);
+  CCharacterServerInfo::GetObj()->SetUserCount(in_pPacket->SID, in_pPacket->userCount);
   this->m_cpCharacterSessionObject->m_UserCount = in_pPacket->userCount;
   SUserData* pUser = CUserList::GetObj()->fn_00351(in_pPacket->AID);
   if (pUser == nullptr) {
@@ -303,7 +303,7 @@ void CCharacterSessionObjectPacketHandler::OnHA_LOGON(const PACKET_HA_LOGON* in_
     this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
     return;
   }
-  CUserVerify::GetObj()->fn_00375(in_pPacket->AID, 1200000);
+  CUserVerify::GetObj()->UpdateUserVerify(in_pPacket->AID, 1200000);
   pUser->m_bIsConnected = 1;
   pUser->m_nSID = this->m_cpCharacterSessionObject->m_SID;
   PACKET_AH_LOGON_EXIST sendPacket;
@@ -321,7 +321,7 @@ void CCharacterSessionObjectPacketHandler::OnHA_LOGON(const PACKET_HA_LOGON* in_
 // OFFSET: 0x004155D7
 // FUNCTION: fn_00813
 void CCharacterSessionObjectPacketHandler::OnHA_PCINFOUPDATE(const PACKET_HA_PCINFOUPDATE* in_pPacket) {
-  CUserVerify::GetObj()->fn_00375(in_pPacket->AID, 1200000);
+  CUserVerify::GetObj()->UpdateUserVerify(in_pPacket->AID, 1200000);
   SUserData* pUser = CUserList::GetObj()->fn_00351(in_pPacket->AID);
   if (pUser == nullptr || pUser->m_bIsConnected == 0 || pUser->m_nSID != this->m_cpCharacterSessionObject->m_SID) {
     PACKET_AH_DISCONNECT sendPacket;
@@ -352,7 +352,7 @@ int CCharacterSessionObjectPacketHandler::Process() {
       }
       packetSize = *reinterpret_cast<const unsigned short*>(pPacket + 2);
       if (packetSize < std::get<1>(info) || packetSize > std::get<2>(info)) {
-        CEnterTraceLog::GetObj()->fn_00955(
+        CEnterTraceLog::GetObj()->WriteFmt(
             "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
             "taiwan\\accounttaiwan\\accounttaiwan\\server\\characterserver\\ccharactersessionobjectpackethandler.cpp",
             0x58, "variable packet size minimum guarantee. header(%d) packetSize(%d) min(%d) max(%d)", header, packetSize, std::get<1>(info),
