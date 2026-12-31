@@ -22,7 +22,6 @@
 LUAI_FUNC void *fn_01857(lua_State *L, void *block, size_t osize, size_t nsize);
 LUAI_FUNC void *luaM_toobig(lua_State *L);
 LUAI_FUNC void fn_01433(lua_State *L, const char *fmt, ...);
-LUAI_FUNC int fn_01508(const TValue *key);
 LUAI_FUNC const TValue *luaH_get(Table *t, const TValue *key);
 LUAI_FUNC void fn_01526(lua_State *L, Table *t, const TValue *ek);
 LUAI_FUNC void fn_01527(lua_State *L, Table *t, int nasize, int nhsize);
@@ -32,6 +31,13 @@ TValue *newkey(lua_State *L, Table *t, const TValue *key);
 LUAI_FUNC TValue *fn_01520(lua_State *L, Table *t, const TValue *key);
 LUAI_FUNC TValue *fn_01521(lua_State *L, Table *t, int key);
 
+#define setnvalue(obj,x) \
+  { \
+    TValue *i_o = (obj); \
+    i_o->value.n = (x); \
+    i_o->tt = LUA_TNUMBER; \
+  }
+#define setobj2s setobj
 #define setobj2t setobj
 
 #define MAXBITS 26
@@ -389,4 +395,82 @@ void fn_01527(lua_State *L, Table *t, int nasize, int nhsize) {
   }
   if (nold != dummynode)
     luaM_freearray(L, nold, twoto(oldhsize), Node);
+}
+
+// OFFSET: 0x00433033
+// FUNCTION: fn_01518
+int fn_01518(lua_State *L, Table *t, StkId key) {
+  int i = findindex(L, t, key);
+  for (i++; i < t->sizearray; i++) {
+    if (!ttisnil(&t->array[i])) {
+      setnvalue(key, cast_num(i + 1));
+      setobj2s(L, key + 1, &t->array[i]);
+      return 1;
+    }
+  }
+  for (i -= t->sizearray; i < sizenode(t); i++) {
+    if (!ttisnil(gval(gnode(t, i)))) {
+      setobj2s(L, key, key2tval(gnode(t, i)));
+      setobj2s(L, key + 1, gval(gnode(t, i)));
+      return 1;
+    }
+  }
+  return 0;
+}
+
+// INLINED
+static __forceinline int computesizes(int nums[], int *narray) {
+  int i;
+  int twotoi;
+  int a = 0;
+  int na = 0;
+  int n = 0;
+  for (i = 0, twotoi = 1; twotoi / 2 < *narray; i++, twotoi *= 2) {
+    if (nums[i] > 0) {
+      a += nums[i];
+      if (a > twotoi / 2) {
+        n = twotoi;
+        na = a;
+      }
+    }
+    if (a == *narray)
+      break;
+  }
+  *narray = n;
+  return na;
+}
+
+// INLINED
+static __forceinline int numusehash(const Table *t, int *nums, int *pnasize) {
+  int totaluse = 0;
+  int ause = 0;
+  int i = sizenode(t);
+  while (i--) {
+    Node *n = &t->node[i];
+    if (!ttisnil(gval(n))) {
+      ause += countint(key2tval(n), nums);
+      totaluse++;
+    }
+  }
+  *pnasize += ause;
+  return totaluse;
+}
+
+// OFFSET: 0x004333DC
+// FUNCTION: fn_01526
+void fn_01526(lua_State *L, Table *t, const TValue *ek) {
+  int nasize;
+  int na;
+  int nums[MAXBITS + 1];
+  int i;
+  int totaluse;
+  for (i = 0; i <= MAXBITS; i++)
+    nums[i] = 0;
+  nasize = numusearray(t, nums);
+  totaluse = nasize;
+  totaluse += numusehash(t, nums, &nasize);
+  nasize += countint(ek, nums);
+  totaluse++;
+  na = computesizes(nums, &nasize);
+  fn_01527(L, t, nasize, totaluse - na);
 }
