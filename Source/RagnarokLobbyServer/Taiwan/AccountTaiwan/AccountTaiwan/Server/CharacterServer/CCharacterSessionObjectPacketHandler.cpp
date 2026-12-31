@@ -1,0 +1,302 @@
+#include <cstring>
+#include <string>
+#include <tuple>
+#include <utility>
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NLinearPacketQueue.h"
+#include <timeapi.h>
+
+class NFileLog {
+public:
+  void fn_00955(const char* in_pSourceFileName, const int in_SourceLineNum, const char* in_pMessage, ...);
+};
+
+class CCriticalErrorLog : public NFileLog {
+public:
+  static CCriticalErrorLog* m_cpSelf;
+
+  // INLINED
+  static CCriticalErrorLog* GetObj() {
+    return m_cpSelf;
+  }
+};
+
+class CEnterTraceLog : public NFileLog {
+public:
+  static CEnterTraceLog* m_cpSelf;
+
+  // INLINED
+  static CEnterTraceLog* GetObj() {
+    return m_cpSelf;
+  }
+};
+
+class NIPAddr {
+public:
+  /* 0004 */ unsigned long m_IP;
+
+  virtual ~NIPAddr();
+
+  NIPAddr(const unsigned long in_IP);
+};
+
+struct SUserData {
+  /* 0000 */ int m_nSex;
+  /* 0004 */ unsigned int m_nAuthCode;
+  /* 0008 */ unsigned int m_nAID;
+  /* 000C */ char m_szID[24];
+  /* 0024 */ char m_szPersonalNum[25];
+  /* 003D */ char m_szEmail[40];
+  /* 0068 */ int m_nTotalUsingTime;
+  /* 006C */ unsigned long m_dwIP;
+  /* 0070 */ int m_nSID;
+  /* 0074 */ int m_bIsConnected;
+  /* 0078 */ char unknown_0078[4];
+  /* 007C */ unsigned short m_nUnknown_007C;
+  /* 007E */ char unknown_007E[0x1A];
+};
+
+class CUserList {
+public:
+  static CUserList* m_cpSelf;
+
+  // INLINED
+  static CUserList* GetObj() {
+    return m_cpSelf;
+  }
+
+  SUserData* fn_00351(const unsigned int in_AID);
+  std::pair<bool, SUserData> fn_00352(const unsigned int in_AID);
+  void fn_00349(const unsigned int in_AID);
+};
+
+class CUserVerify {
+public:
+  static CUserVerify* m_cpSelf;
+
+  // INLINED
+  static CUserVerify* GetObj() {
+    return m_cpSelf;
+  }
+
+  void fn_00375(const unsigned int in_AID, const int in_VerifyTime);
+};
+
+class CCharacterServerInfo {
+public:
+  static CCharacterServerInfo* m_cpSelf;
+
+  // INLINED
+  static CCharacterServerInfo* GetObj() {
+    return m_cpSelf;
+  }
+
+  void fn_00245(const int in_SID, const int in_UserCount);
+};
+
+class CAsyncDBLogMgr {
+public:
+  static CAsyncDBLogMgr* m_cpSelf;
+
+  // INLINED
+  static CAsyncDBLogMgr* GetObj() {
+    return m_cpSelf;
+  }
+
+  void fn_00442(const unsigned char in_Type, const unsigned int in_AID, const std::string in_ID, const NIPAddr in_IP);
+};
+
+class CBSSAuthTokenMgr {
+public:
+  static CBSSAuthTokenMgr* m_cpSelf;
+
+  // INLINED
+  static CBSSAuthTokenMgr* GetObj() {
+    return m_cpSelf;
+  }
+
+  void fn_00582(const unsigned int in_AID, const char* in_pToken);
+};
+
+class CCharacterServerPacketLengthMgr {
+public:
+  static CCharacterServerPacketLengthMgr* m_cpSelf;
+
+  // INLINED
+  static CCharacterServerPacketLengthMgr* GetObj() {
+    return m_cpSelf;
+  }
+
+  std::tuple<int, unsigned int, unsigned int> fn_00756(const int in_Header);
+};
+
+class CCharacterSessionObject {
+public:
+  /* 0004 */ char unknown_0004[0x24];
+  /* 0028 */ int m_UserCount;
+  /* 002C */ char unknown_002C[0x24];
+  /* 0050 */ int m_SID;
+
+  virtual ~CCharacterSessionObject() = 0;
+  virtual void Slot1() = 0;
+  virtual void AddDisconnectReqCnt(const char* in_pSourceFileName, const int in_SourceLineNum) = 0;
+
+  bool fn_00794(const void* in_pData, const unsigned int in_Len);
+};
+
+#pragma pack(push, 1)
+struct PACKET_HA_LOGON {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned int AID;
+  /* 0006 */ unsigned int AuthCode;
+  /* 000A */ unsigned char Sex;
+  /* 000B */ int userCount;
+  /* 000F */ int SID;
+};
+
+struct PACKET_AH_LOGON_NOTEXIST {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned int AID;
+  /* 0006 */ char ID[24];
+  /* 001E */ char PersonalNumber[24];
+  /* 0036 */ char emailAddress[40];
+  /* 005E */ unsigned int TotalUsingTime;
+};
+
+struct PACKET_AH_LOGON_EXIST {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned int AID;
+  /* 0006 */ char ID[24];
+  /* 001E */ char PersonalNumber[24];
+  /* 0036 */ char emailAddress[40];
+  /* 005E */ unsigned int TotalUsingTime;
+  /* 0062 */ unsigned short unknown_0062;
+};
+
+struct PACKET_HA_CHAR_EXIT {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned int TotalUsingTime;
+  /* 0006 */ unsigned int AID;
+};
+
+struct PACKET_HA_PCINFOUPDATE {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned int AID;
+};
+
+struct PACKET_AH_DISCONNECT {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned int AID;
+  /* 0006 */ unsigned char reason;
+};
+#pragma pack(pop)
+
+class NPacketHandler {
+public:
+  /* 0004 */ NLinearPacketQueue* m_recvQueue;
+
+  virtual unsigned int GetObjectId() = 0;
+  virtual int OnProcess() = 0;
+};
+
+class CCharacterSessionObjectPacketHandler : public NPacketHandler {
+public:
+  /* 0008 */ CCharacterSessionObject* m_cpCharacterSessionObject;
+  /* 000C */ unsigned long m_LastPacketTime;
+
+  virtual int OnProcess();
+
+  void DispatchPacket(const unsigned short in_Header, const int in_PacketSize, const char* in_pPacket);
+  void OnHA_CHAR_EXIT(const PACKET_HA_CHAR_EXIT* in_pPacket);
+  void OnHA_LOGON(const PACKET_HA_LOGON* in_pPacket);
+  void OnHA_PCINFOUPDATE(const PACKET_HA_PCINFOUPDATE* in_pPacket);
+};
+
+// OFFSET: 0x00415333
+// FUNCTION: fn_00810
+void CCharacterSessionObjectPacketHandler::DispatchPacket(const unsigned short in_Header, const int in_PacketSize, const char* in_pPacket) {
+  switch (in_Header) {
+  case 0x2905:
+    this->OnHA_LOGON(reinterpret_cast<const PACKET_HA_LOGON*>(in_pPacket));
+    break;
+  case 0x290c:
+    this->OnHA_CHAR_EXIT(reinterpret_cast<const PACKET_HA_CHAR_EXIT*>(in_pPacket));
+    break;
+  case 0x2932:
+    this->OnHA_PCINFOUPDATE(reinterpret_cast<const PACKET_HA_PCINFOUPDATE*>(in_pPacket));
+    break;
+  case 0x297f:
+  case 0x29b8:
+  case 0x2adc:
+    break;
+  default:
+    CCriticalErrorLog::GetObj()->fn_00955(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
+        "taiwan\\accounttaiwan\\accounttaiwan\\server\\characterserver\\ccharactersessionobjectpackethandler.cpp",
+        0x108, "unknown packet found header:%d", in_Header);
+    break;
+  }
+}
+
+
+
+// OFFSET: 0x004155D7
+// FUNCTION: fn_00813
+void CCharacterSessionObjectPacketHandler::OnHA_PCINFOUPDATE(const PACKET_HA_PCINFOUPDATE* in_pPacket) {
+  CUserVerify::GetObj()->fn_00375(in_pPacket->AID, 1200000);
+  SUserData* pUser = CUserList::GetObj()->fn_00351(in_pPacket->AID);
+  if (pUser == nullptr || pUser->m_bIsConnected == 0 || pUser->m_nSID != this->m_cpCharacterSessionObject->m_SID) {
+    PACKET_AH_DISCONNECT sendPacket;
+    sendPacket.PacketType = 0x290d;
+    sendPacket.AID = in_pPacket->AID;
+    sendPacket.reason = 0;
+    this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
+  }
+}
+
+// OFFSET: 0x00415640
+// FUNCTION: fn_00814
+int CCharacterSessionObjectPacketHandler::OnProcess() {
+  for (int cnt = 1; cnt <= 100; ++cnt) {
+    int size = this->m_recvQueue->GetDataSize();
+    if (size < 2) {
+      return 0;
+    }
+    const char* pPacket = this->m_recvQueue->GetData(2);
+    unsigned short header = *reinterpret_cast<const unsigned short*>(pPacket);
+    std::tuple<int, unsigned int, unsigned int> info = CCharacterServerPacketLengthMgr::GetObj()->fn_00756(header);
+    unsigned short packetSize = 0;
+    if (std::get<0>(info) == 1) {
+      packetSize = static_cast<unsigned short>(std::get<1>(info));
+    } else if (std::get<0>(info) == 0) {
+      if (size < 4) {
+        return 0;
+      }
+      packetSize = *reinterpret_cast<const unsigned short*>(pPacket + 2);
+      if (packetSize < std::get<1>(info) || packetSize > std::get<2>(info)) {
+        CEnterTraceLog::GetObj()->fn_00955(
+            "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
+            "taiwan\\accounttaiwan\\accounttaiwan\\server\\characterserver\\ccharactersessionobjectpackethandler.cpp",
+            0x58, "variable packet size minimum guarantee. header(%d) packetSize(%d) min(%d) max(%d)", header, packetSize, std::get<1>(info),
+            std::get<2>(info));
+        this->m_cpCharacterSessionObject->AddDisconnectReqCnt(
+            "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
+            "taiwan\\accounttaiwan\\accounttaiwan\\server\\characterserver\\ccharactersessionobjectpackethandler.cpp",
+            0x5d);
+        return -1;
+      }
+    } else {
+      this->m_cpCharacterSessionObject->AddDisconnectReqCnt(
+          "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
+          "taiwan\\accounttaiwan\\accounttaiwan\\server\\characterserver\\ccharactersessionobjectpackethandler.cpp",
+          0x64);
+      return -1;
+    }
+    if (packetSize > size) {
+      return 0;
+    }
+    this->DispatchPacket(header, packetSize, pPacket);
+    this->m_recvQueue->Remove(packetSize);
+    this->m_LastPacketTime = timeGetTime();
+  }
+  return 1;
+}
