@@ -28,5 +28,14 @@ CStringModulatorPseudoRandom::~CStringModulatorPseudoRandom() {
 }
 }
 
+// OFFSET: 0x00421195
+// FUNCTION: fn_01139
+NStringCrypt::NStringCrypt(unsigned long in_Seed, unsigned long in_Multiplier, unsigned long in_Adder, std::string in_RadixTable)
+  : m_Seed(in_Seed), m_Multiplier(in_Multiplier), m_Adder(in_Adder), m_RadixTable(in_RadixTable) {
+}
 
+// OFFSET: 0x004211F5
+// FUNCTION: fn_01141
+NStringCrypt::~NStringCrypt() {
+}
 
