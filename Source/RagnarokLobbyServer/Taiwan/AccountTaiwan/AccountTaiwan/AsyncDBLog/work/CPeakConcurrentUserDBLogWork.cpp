@@ -63,7 +63,7 @@ bool CPeakConcurrentUserDBLogWork::Execute() {
     CCriticalErrorLog::GetObj()->WriteFmt(
         "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\"
         "asyncdblog\\work\\cpeakconcurrentuserdblogwork.cpp",
-        57, "%s", session.fn_01325().c_str());
+        57, "%s", session.GetErrorString().c_str());
     session.Disconnect();
   }
   return false;
