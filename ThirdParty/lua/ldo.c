@@ -143,8 +143,8 @@ LUAI_FUNC void *luaM_toobig(lua_State *L);
 LUAI_FUNC Table *fn_01517(lua_State *L, int narray, int nhash);
 LUAI_FUNC TValue *fn_01521(lua_State *L, Table *t, int key);
 LUAI_FUNC TValue *fn_01522(lua_State *L, Table *t, TString *key);
-LUAI_FUNC Closure *fn_01475(lua_State *L, int nelems, Table *e);
-LUAI_FUNC UpVal *fn_01477(lua_State *L);
+LUAI_FUNC Closure *luaF_newLclosure(lua_State *L, int nelems, Table *e);
+LUAI_FUNC UpVal *luaF_newupval(lua_State *L);
 LUAI_FUNC void fn_01433(lua_State *L, const char *fmt, ...);
 LUAI_FUNC void fn_01434(lua_State *L, const TValue *o, const char *opname);
 LUAI_FUNC const TValue *luaT_gettmbyobj(lua_State *L, const TValue *o, TMS event);
@@ -152,10 +152,10 @@ LUAI_FUNC void fn_01464(lua_State *L);
 LUAI_FUNC void fn_01465(lua_State *L, void *ud);
 LUAI_FUNC int fn_01466(lua_State *L, const char *msg);
 LUAI_FUNC StkId fn_01467(lua_State *L, StkId func);
-LUAI_FUNC void fn_01468(lua_State *L, StkId level);
-LUAI_FUNC Proto *fn_01915(lua_State *L, ZIO *z, Mbuffer *buff, const char *name);
+LUAI_FUNC void luaF_close(lua_State *L, StkId level);
+LUAI_FUNC Proto *luaY_parser(lua_State *L, ZIO *z, Mbuffer *buff, const char *name);
 LUAI_FUNC Proto *fn_01945(lua_State *L, ZIO *z, Mbuffer *buff, const char *name);
-LUAI_FUNC void fn_01549(lua_State *L, int nexeccalls);
+LUAI_FUNC void luaV_execute(lua_State *L, int nexeccalls);
 
 static StkId adjust_varargs(lua_State *L, Proto *p, int actual);
 static StkId callrethooks(lua_State *L, StkId firstResult);
@@ -231,11 +231,11 @@ void f_parser(lua_State *L, void *ud) {
   struct SParser *p = cast(struct SParser *, ud);
   int c = luaZ_lookahead(p->z);
   luaC_checkGC(L);
-  tf = ((c == signature[0]) ? fn_01945 : fn_01915)(L, p->z, &p->buff, p->name);
-  cl = fn_01475(L, tf->nups, hvalue(gt(L)));
+  tf = ((c == signature[0]) ? fn_01945 : luaY_parser)(L, p->z, &p->buff, p->name);
+  cl = luaF_newLclosure(L, tf->nups, hvalue(gt(L)));
   cl->l.p = tf;
   for (i = 0; i < tf->nups; i++)
-    cl->l.upvals[i] = fn_01477(L);
+    cl->l.upvals[i] = luaF_newupval(L);
   setclvalue(L, L->top, cl);
   incr_top(L);
 }
@@ -263,7 +263,7 @@ void luaD_call(lua_State *L, StkId func, int nResults) {
       luaD_throw(L, LUA_ERRERR);
   }
   if (luaD_precall(L, func, nResults) == PCRLUA)
-    fn_01549(L, 1);
+    luaV_execute(L, 1);
   L->nCcalls--;
   luaC_checkGC(L);
 }
@@ -315,7 +315,7 @@ int luaD_pcall(lua_State *L, Pfunc func, void *u, ptrdiff_t old_top, ptrdiff_t e
   status = luaD_rawrunprotected(L, func, u);
   if (status != 0) {
     StkId oldtop = restorestack(L, old_top);
-    fn_01468(L, oldtop);
+    luaF_close(L, oldtop);
     luaD_seterrorobj(L, status, oldtop);
     L->nCcalls = oldnCcalls;
     L->ci = restoreci(L, old_ci);
@@ -545,7 +545,7 @@ int lua_yield(lua_State *L, int nresults) {
 static void resetstack(lua_State *L, int status) {
   L->ci = L->base_ci;
   L->base = L->ci->base;
-  fn_01468(L, L->base);
+  luaF_close(L, L->base);
   luaD_seterrorobj(L, status, L->base);
   L->nCcalls = L->baseCcalls;
   L->allowhook = 1;
@@ -582,7 +582,7 @@ void fn_01465(lua_State *L, void *ud) {
     else
       L->base = L->ci->base;
   }
-  fn_01549(L, cast_int(L->ci - L->base_ci));
+  luaV_execute(L, cast_int(L->ci - L->base_ci));
 }
 
 // OFFSET: 0x0043182D
