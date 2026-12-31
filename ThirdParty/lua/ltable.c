@@ -294,6 +294,29 @@ TValue *fn_01522(lua_State *L, Table *t, TString *key) {
   }
 }
 
+// OFFSET: 0x00432D21
+// FUNCTION: fn_01510
+int findindex(lua_State *L, Table *t, TValue *key) {
+  int i;
+  if (ttisnil(key))
+    return -1;
+  i = arrayindex(key);
+  if (1 <= i && i <= t->sizearray)
+    return i - 1;
+  else {
+    Node *n = mainposition(t, key);
+    do {
+      if (luaO_rawequalObj(key2tval(n), key) ||
+          (ttype(gkey(n)) == LUA_TDEADKEY && iscollectable(key) &&
+           gcvalue(gkey(n)) == gcvalue(key)))
+        return cast_int(n - gnode(t, 0)) + t->sizearray;
+      else
+        n = gnext(n);
+    } while (n);
+    fn_01433(L, "invalid key to 'next'");
+    return 0;
+  }
+}
 
 
 // OFFSET: 0x00433102
