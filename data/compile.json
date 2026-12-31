@@ -51,6 +51,7 @@
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/UserServer/CUserSessionObjectPacketHandler.cpp": 0,
   "Source/RagnarokLobbyServer/common/CCriticalErrorLog.cpp": 0,
   "Source/RagnarokLobbyServer/common/CServerInfoList.cpp": 0,
+  "Source/RagnarokLobbyServer/common/Exception.cpp": 0,
   "Source/RagnarokLobbyServer/common/NFileLog.cpp": 0,
   "Source/RagnarokLobbyServer/common/NIPAddr.cpp": 0,
   "Source/RagnarokLobbyServer/common/NOutputTextMgr.cpp": 0,
