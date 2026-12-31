@@ -1,0 +1,35 @@
+#pragma once
+
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NInter.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageQueue.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NThread.h"
+
+class CAccountServerMgr : public NThread, public NInter, public NObject {
+public:
+  enum {
+    MSG_THREAD_QUIT = 0x60001,
+  };
+
+  static CAccountServerMgr* m_cpSelf;
+
+  static bool CreateInstance();
+  static void DestroyInstance();
+
+  /* 0038 */ NMessageQueue m_MessageQueue;
+  /* 0070 */ bool m_bOK;
+
+  CAccountServerMgr();
+  virtual ~CAccountServerMgr();
+  virtual unsigned int ThreadFunction();
+  virtual void PostThreadQuitMessage();
+  virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
+
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+  bool Start();
+};
+
+static_assert(sizeof(CAccountServerMgr) == 0x74, "");
