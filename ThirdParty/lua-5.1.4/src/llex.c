@@ -114,9 +114,9 @@ static __inline const char* txtToken(LexState* ls, int token) {
 void fn_01864(LexState* ls, const char* msg, int token) {
   char buff[MAXSRC];
   luaO_chunkid(buff, getstr(ls->source), MAXSRC);
-  msg = fn_01395(ls->L, "%s:%d: %s", buff, ls->linenumber, msg);
+  msg = luaO_pushfstring(ls->L, "%s:%d: %s", buff, ls->linenumber, msg);
   if (token) {
-    fn_01395(ls->L, "%s near '%s'", msg, txtToken(ls, token));
+    luaO_pushfstring(ls->L, "%s near '%s'", msg, txtToken(ls, token));
   }
   luaD_throw(ls->L, LUA_ERRSYNTAX);
 }

@@ -276,7 +276,7 @@ int testnext(LexState* ls, int token) {
 // OFFSET: 0x0043E68E
 // FUNCTION: fn_01896
 void error_expected(LexState* ls, int token) {
-  fn_01869(ls, fn_01395(ls->L, "'%s' expected", fn_01870(ls, token)));
+  fn_01869(ls, luaO_pushfstring(ls->L, "'%s' expected", fn_01870(ls, token)));
 }
 
 // OFFSET: 0x0043E0FB
@@ -329,8 +329,8 @@ void enterlevel(LexState* ls) {
 void errorlimit(FuncState* fs, int limit, const char* what) {
   const char* msg;
   int line = fs->f->linedefined;
-  if (line == 0) msg = fn_01395(fs->L, "main function has more than %d %s", limit, what);
-  else msg = fn_01395(fs->L, "function at line %d has more than %d %s", line, limit, what);
+  if (line == 0) msg = luaO_pushfstring(fs->L, "main function has more than %d %s", limit, what);
+  else msg = luaO_pushfstring(fs->L, "function at line %d has more than %d %s", line, limit, what);
   fn_01864(fs->ls, msg, 0);
 }
 
