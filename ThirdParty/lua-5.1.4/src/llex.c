@@ -44,7 +44,6 @@ LUAI_FUNC void luaC_step(lua_State* L);
 LUAI_FUNC void luaD_throw(lua_State* L, int errcode);
 LUAI_FUNC TString* luaS_newlstr(lua_State* L, const char* str, size_t l);
 LUAI_FUNC TValue* fn_01522(lua_State* L, Table* t, TString* key);
-LUAI_FUNC const char* fn_01395(lua_State* L, const char* fmt, ...);
 
 LUAI_FUNC void fn_01864(LexState* ls, const char* msg, int token);
 LUAI_FUNC void fn_01869(LexState* ls, const char* msg);
@@ -91,7 +90,7 @@ void fn_01863(lua_State* L) {
 const char* fn_01870(LexState* ls, int token) {
   if (token < FIRST_RESERVED) {
     lua_assert(token == cast(unsigned char, token));
-    return iscntrl(token) ? fn_01395(ls->L, "char(%d)", token) : fn_01395(ls->L, "%c", token);
+    return iscntrl(token) ? luaO_pushfstring(ls->L, "char(%d)", token) : luaO_pushfstring(ls->L, "%c", token);
   } else {
     return luaX_tokens[token - FIRST_RESERVED];
   }

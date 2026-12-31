@@ -735,7 +735,7 @@ static int gmatch(lua_State* L) {
 // OFFSET: 0x00438660
 // FUNCTION: fn_01683
 static int gfind_nodef(lua_State* L) {
-  return fn_01234(L, "'string.gfind' was renamed to 'string.gmatch'");
+  return luaL_error(L, "'string.gfind' was renamed to 'string.gmatch'");
 }
 
 // OFFSET: 0x00438AAB

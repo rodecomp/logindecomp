@@ -50,8 +50,8 @@ int pushresult(lua_State* L, int ok, const char* filename) {
 // OFFSET: 0x004372FE
 // FUNCTION: fn_01639
 void fileerror(lua_State* L, int arg, const char* filename) {
-  fn_01177(L, "%s: %s", filename, strerror(errno));
-  fn_01223(L, arg, fn_01205(L, -1, NULL));
+  lua_pushfstring(L, "%s: %s", filename, strerror(errno));
+  luaL_argerror(L, arg, lua_tolstring(L, -1, NULL));
 }
 
 // OFFSET: 0x00436DC4

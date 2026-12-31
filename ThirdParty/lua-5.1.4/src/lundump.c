@@ -10,7 +10,6 @@ typedef struct LoadState {
   /* 000C */ const char* name;
 } LoadState;
 
-LUAI_FUNC const char* fn_01395(lua_State*, const char*, ...);
 LUAI_FUNC char* fn_01403(lua_State*, Mbuffer*, size_t);
 LUAI_FUNC int fn_01428(const Proto*);
 LUAI_FUNC void luaD_growstack(lua_State*, int);
@@ -29,7 +28,7 @@ static Proto* LoadFunction(LoadState* S, TString* parent);
 // OFFSET: 0x00440373
 // FUNCTION: fn_01943
 static void error(LoadState* S, const char* why) {
-  fn_01395(S->L, "%s: %s in precompiled chunk", S->name, why);
+  luaO_pushfstring(S->L, "%s: %s in precompiled chunk", S->name, why);
   luaD_throw(S->L, LUA_ERRSYNTAX);
 }
 

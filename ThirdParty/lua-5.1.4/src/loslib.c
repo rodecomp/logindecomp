@@ -104,11 +104,11 @@ static __forceinline int getboolfield(lua_State* L, const char* key) {
 // FUNCTION: fn_01667
 static int getfield(lua_State* L, const char* key, int def) {
   int res;
-  fn_01159(L, -1, key);
+  lua_getfield(L, -1, key);
   if (lua_isnumber(L, -1)) {
     res = (int)fn_01204(L, -1);
   } else if (def < 0) {
-    return fn_01234(L, "field '%s' missing in date table", key);
+    return luaL_error(L, "field '%s' missing in date table", key);
   } else {
     res = def;
   }

@@ -129,13 +129,12 @@ LUAI_FUNC void fn_01869(LexState*, const char*);
 LUAI_FUNC void fn_01864(LexState*, const char*, int);
 LUAI_FUNC const char* fn_01870(LexState*, int);
 LUAI_FUNC TString* fn_01866(LexState*, const char*, size_t);
-LUAI_FUNC const char* fn_01395(lua_State*, const char*, ...);
 LUAI_FUNC int luaO_int2fb(unsigned int);
 LUAI_FUNC void* luaM_growaux_(lua_State*, void*, int*, size_t, int, const char*);
 LUAI_FUNC void* fn_01857(lua_State*, void*, size_t, size_t);
 LUAI_FUNC void* luaM_toobig(lua_State*);
 LUAI_FUNC void luaC_barrierf(lua_State*, GCObject*, GCObject*);
-LUAI_FUNC void fn_01451(lua_State*, int);
+LUAI_FUNC void luaD_growstack(lua_State*, int);
 LUAI_FUNC Table* fn_01517(lua_State*, int, int);
 LUAI_FUNC Proto* fn_01476(lua_State*);
 LUAI_FUNC TString* luaS_newlstr(lua_State*, const char*, size_t);
@@ -212,7 +211,7 @@ void primaryexp(LexState*, expdesc*);
 
 #define incr_top(L) \
   do { \
-    if (cast(char*, (L)->stack_last) - cast(char*, (L)->top) <= cast(int, sizeof(TValue))) fn_01451(L, 1); \
+    if (cast(char*, (L)->stack_last) - cast(char*, (L)->top) <= cast(int, sizeof(TValue))) luaD_growstack(L, 1); \
     (L)->top++; \
   } while (0)
 
@@ -314,7 +313,7 @@ void checkname(LexState* ls, expdesc* e) {
 void check_match(LexState* ls, int what, int who, int where) {
   if (!testnext(ls, what)) {
     if (where == ls->linenumber) error_expected(ls, what);
-    else fn_01869(ls, fn_01395(ls->L, "'%s' expected (to close '%s' at line %d)",
+    else fn_01869(ls, luaO_pushfstring(ls->L, "'%s' expected (to close '%s' at line %d)",
                                               fn_01870(ls, what), fn_01870(ls, who), where));
   }
 }
