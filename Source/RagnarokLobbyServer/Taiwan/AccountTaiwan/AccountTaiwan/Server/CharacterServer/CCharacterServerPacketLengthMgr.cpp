@@ -1,4 +1,5 @@
 #include "CCharacterServerPacketLengthMgr.h"
+#include "RagnarokLobbyServer/common/PacketLengthMap.h"
 
 #include <new>
 
@@ -44,4 +45,17 @@ void CCharacterServerPacketLengthMgr::DestroyInstance() {
     delete m_cpSelf;
     m_cpSelf = nullptr;
   }
+}
+
+// OFFSET: 0x00414482
+// FUNCTION: fn_00756
+std::tuple<int, unsigned int, unsigned int> CCharacterServerPacketLengthMgr::fn_00756(const int in_Header) {
+  const auto info = g_packetLengthMap.GetPacketLength(in_Header);
+  if (info.first == 1) {
+    return {1, info.second, info.second};
+  }
+  if (info.first == 0) {
+    return {0, info.second, 5120};
+  }
+  return {-1, 0, 0};
 }
