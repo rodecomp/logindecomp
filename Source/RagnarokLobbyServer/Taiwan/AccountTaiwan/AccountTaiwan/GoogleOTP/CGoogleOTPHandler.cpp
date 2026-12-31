@@ -1,7 +1,7 @@
 #include "CGoogleOTPHandler.h"
 #include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountConfig.h"
 #include "RagnarokLobbyServer/common/NUtil.h"
-#include "ThirdParty/jsoncpp/json/reader.h"
+#include "ThirdParty/json/json.h"
 
 #include <stdio.h>
 #include <string>
