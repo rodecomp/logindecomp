@@ -11,4 +11,5 @@ public:
 
   CAdminServerFileLog();
   virtual ~CAdminServerFileLog();
+  void* ScalarDeletingDestructor(unsigned char flags);
 };

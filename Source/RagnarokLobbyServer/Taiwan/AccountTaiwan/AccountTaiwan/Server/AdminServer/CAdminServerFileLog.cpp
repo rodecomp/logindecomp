@@ -15,6 +15,16 @@ CAdminServerFileLog::CAdminServerFileLog() : NFileLog("logs", "Admin", true) {
 CAdminServerFileLog::~CAdminServerFileLog() {
 }
 
+// OFFSET: 0x004123A6
+// FUNCTION: fn_00661
+void* CAdminServerFileLog::ScalarDeletingDestructor(unsigned char flags) {
+  this->CAdminServerFileLog::~CAdminServerFileLog();
+  if (flags & 1) {
+    ::operator delete(this, sizeof(CAdminServerFileLog));
+  }
+  return this;
+}
+
 // OFFSET: 0x004123CB
 // FUNCTION: fn_00662
 bool CAdminServerFileLog::CreateInstance() {
