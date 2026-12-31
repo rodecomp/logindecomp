@@ -36,6 +36,11 @@ public:
   /* 0008 */ unsigned long m_Time;
 
   virtual bool operator()(T* in_cpObject) = 0;
+
+  // INLINED
+  unsigned long GetTime() const {
+    return m_Time;
+  }
 };
 
 template <typename T>
@@ -44,7 +49,7 @@ public:
   struct lcTaskCompare {
     // INLINED
     __forceinline bool operator()(const std::shared_ptr<NSchedulerTask<T>>& in_lhs, const std::shared_ptr<NSchedulerTask<T>>& in_rhs) const {
-      return in_lhs->m_Time < in_rhs->m_Time;
+      return in_lhs->GetTime() < in_rhs->GetTime();
     }
   };
 
@@ -52,6 +57,12 @@ public:
 
   virtual ~NScheduler();
 
+  // FOLDED: fn_00687
+  void AddTask(const std::shared_ptr<NSchedulerTask<T>>& in_Task) {
+    if (in_Task) {
+      m_Tasks.insert(in_Task);
+    }
+  }
   bool Process(T* in_cpObject);
 };
 
@@ -150,16 +161,16 @@ bool NScheduler<CAdminSessionObject>::Process(CAdminSessionObject* in_cpObject) 
     return false;
   }
 
+  bool result = false;
   std::shared_ptr<NSchedulerTask<CAdminSessionObject>> task = *iter;
-  if (task->m_Time > timeGetTime()) {
-    return false;
+  if (task->GetTime() <= timeGetTime()) {
+    this->m_Tasks.erase(iter);
+    if (!(*task)(in_cpObject)) {
+      AddTask(task);
+    }
+    result = true;
   }
-
-  this->m_Tasks.erase(iter);
-  if (!(*task)(in_cpObject)) {
-    this->m_Tasks.insert(task);
-  }
-  return true;
+  return result;
 }
 
 // OFFSET: 0x00412D7A
