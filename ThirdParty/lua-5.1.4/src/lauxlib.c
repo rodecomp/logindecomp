@@ -8,34 +8,17 @@
 #define lua_isnil(L, n) (lua_type(L, (n)) == LUA_TNIL)
 #define lua_istable(L, n) (lua_type(L, (n)) == LUA_TTABLE)
 #define lua_isnoneornil(L, n) (lua_type(L, (n)) <= 0)
-#define lua_pushliteral(L, s) fn_01180(L, s, (sizeof(s) / sizeof(char)) - 1)
-#define lua_tostring(L, i) fn_01205(L, (i), NULL)
+#define lua_pushliteral(L, s) lua_pushlstring(L, s, (sizeof(s) / sizeof(char)) - 1)
+#define lua_tostring(L, i) lua_tolstring(L, (i), NULL)
 #define luaL_typename(L, i) lua_typename(L, lua_type(L, (i)))
-#define luaL_getmetatable(L, n) fn_01159(L, LUA_REGISTRYINDEX, (n))
+#define luaL_getmetatable(L, n) lua_getfield(L, LUA_REGISTRYINDEX, (n))
 
-extern int fn_01152(lua_State* L, int size);
-extern void fn_01153(lua_State* L, int n);
-extern void fn_01154(lua_State* L, int narr, int nrec);
-extern int fn_01156(lua_State* L);
-extern void fn_01159(lua_State* L, int idx, const char* k);
-extern int fn_01169(lua_State* L, lua_Reader reader, void* data, const char* chunkname);
-extern void fn_01176(lua_State* L, lua_CFunction fn, int n);
-extern const char* fn_01177(lua_State* L, const char* fmt, ...);
-extern void fn_01180(lua_State* L, const char* s, size_t len);
-extern void fn_01183(lua_State* L, const char* s);
-extern const char* fn_01186(lua_State* L, const char* fmt, va_list argp);
-extern void fn_01188(lua_State* L, int idx);
-extern void fn_01195(lua_State* L, int idx, const char* k);
-extern void fn_01198(lua_State* L, int idx);
-extern const char* fn_01205(lua_State* L, int idx, size_t* len);
 extern void fn_01214(luaL_Buffer* B);
 extern int fn_01215(luaL_Buffer* B);
 extern int fn_01216(lua_State* L, const char* what, int fnameindex);
-extern int fn_01223(lua_State* L, int narg, const char* extramsg);
 extern lua_Integer fn_01227(lua_State* L, int narg);
 extern const char* fn_01228(lua_State* L, int narg, size_t* len);
 extern lua_Number fn_01229(lua_State* L, int narg);
-extern lua_State* fn_01412(lua_Alloc f, void* ud);
 extern int fn_01438(lua_State* L, const char* what, lua_Debug* ar);
 
 // GLOBAL: gl_00205
@@ -94,18 +77,15 @@ void* l_alloc(void* ud, void* ptr, size_t osize, size_t nsize) {
   return realloc(ptr, nsize);
 }
 
-extern char* fn_01246(luaL_Buffer* B);
-extern const char* fn_01205(lua_State* L, int idx, size_t* len);
 extern int fn_01215(luaL_Buffer* B);
 extern void fn_01214(luaL_Buffer* B);
-extern int fn_01234(lua_State* L, const char* fmt, ...);
 extern int fn_01438(lua_State* L, const char* what, lua_Debug* ar);
 
 // OFFSET: 0x00422715
 // FUNCTION: fn_01220
 LUALIB_API void luaL_addlstring(luaL_Buffer* B, const char* s, size_t l) {
   while (l--) {
-    ((void)((B->p < (B->buffer + LUAL_BUFFERSIZE)) || fn_01246(B)),
+    ((void)((B->p < (B->buffer + LUAL_BUFFERSIZE)) || luaL_prepbuffer(B)),
      (*B->p++ = *s++));
   }
 }
@@ -121,7 +101,7 @@ LUALIB_API void luaL_addstring(luaL_Buffer* B, const char* s) {
 LUALIB_API void luaL_addvalue(luaL_Buffer* B) {
   size_t vl;
   lua_State* L = B->L;
-  const char* s = fn_01205(L, -1, &vl);
+  const char* s = lua_tolstring(L, -1, &vl);
   if (vl <= (size_t)((B->buffer + LUAL_BUFFERSIZE) - B->p)) {
     memcpy(B->p, s, vl);
     B->p += vl;
@@ -140,19 +120,19 @@ LUALIB_API void luaL_addvalue(luaL_Buffer* B) {
 LUALIB_API int luaL_argerror(lua_State* L, int narg, const char* extramsg) {
   lua_Debug ar;
   if (!lua_getstack(L, 0, &ar)) {
-    return fn_01234(L, "bad argument #%d (%s)", narg, extramsg);
+    return luaL_error(L, "bad argument #%d (%s)", narg, extramsg);
   }
   fn_01438(L, "n", &ar);
   if (strcmp(ar.namewhat, "method") == 0) {
     narg--;
     if (narg == 0) {
-      return fn_01234(L, "calling '%s' on bad self (%s)", ar.name, extramsg);
+      return luaL_error(L, "calling '%s' on bad self (%s)", ar.name, extramsg);
     }
   }
   if (ar.name == NULL) {
     ar.name = "?";
   }
-  return fn_01234(L, "bad argument #%d to '%s' (%s)", narg, ar.name, extramsg);
+  return luaL_error(L, "bad argument #%d to '%s' (%s)", narg, ar.name, extramsg);
 }
 
 // OFFSET: 0x0042287F
@@ -170,11 +150,11 @@ LUALIB_API void luaL_where(lua_State* L, int level) {
   if (lua_getstack(L, level, &ar)) {
     fn_01438(L, "Sl", &ar);
     if (ar.currentline > 0) {
-      fn_01177(L, "%s:%d: ", ar.short_src, ar.currentline);
+      lua_pushfstring(L, "%s:%d: ", ar.short_src, ar.currentline);
       return;
     }
   }
-  fn_01180(L, &where_empty_string, 0);
+  lua_pushlstring(L, &where_empty_string, 0);
 }
 
 // OFFSET: 0x00422AFE
@@ -192,8 +172,8 @@ LUALIB_API int luaL_error(lua_State* L, const char* fmt, ...) {
 // OFFSET: 0x004231AF
 // FUNCTION: fn_01249
 LUALIB_API int luaL_typerror(lua_State* L, int narg, const char* tname) {
-  const char* msg = fn_01177(L, "%s expected, got %s", tname, luaL_typename(L, narg));
-  return fn_01223(L, narg, msg);
+  const char* msg = lua_pushfstring(L, "%s expected, got %s", tname, luaL_typename(L, narg));
+  return luaL_argerror(L, narg, msg);
 }
 
 // OFFSET: 0x00423289
@@ -225,7 +205,7 @@ LUALIB_API int luaL_checkoption(lua_State* L, int narg, const char* def, const c
       return i;
     }
   }
-  return fn_01223(L, narg, fn_01177(L, "invalid option '%s'", name));
+  return luaL_argerror(L, narg, lua_pushfstring(L, "invalid option '%s'", name));
 }
 
 // OFFSET: 0x00422F0E
@@ -236,9 +216,9 @@ LUALIB_API int luaL_newmetatable(lua_State* L, const char* tname) {
     return 0;
   }
   lua_pop(L, 1);
-  fn_01154(L, 0, 0);
+  lua_createtable(L, 0, 0);
   lua_pushvalue(L, -1);
-  fn_01195(L, LUA_REGISTRYINDEX, tname);
+  lua_setfield(L, LUA_REGISTRYINDEX, tname);
   return 1;
 }
 
@@ -262,7 +242,7 @@ LUALIB_API void* luaL_checkudata(lua_State* L, int ud, const char* tname) {
 // OFFSET: 0x00422A4E
 // FUNCTION: fn_01231
 LUALIB_API void luaL_checkstack(lua_State* L, int space, const char* mes) {
-  if (!fn_01152(L, space)) {
+  if (!lua_checkstack(L, space)) {
     luaL_error(L, "stack overflow (%s)", mes);
   }
 }
@@ -293,8 +273,8 @@ LUALIB_API int luaL_getmetafield(lua_State* L, int obj, const char* event) {
   if (!lua_getmetatable(L, obj)) {
     return 0;
   }
-  fn_01183(L, event);
-  fn_01188(L, -2);
+  lua_pushstring(L, event);
+  lua_rawget(L, -2);
   if (lua_isnil(L, -1)) {
     lua_pop(L, 2);
     return 0;
@@ -314,14 +294,14 @@ LUALIB_API const char* luaL_findtable(lua_State* L, int idx, const char* fname, 
     if (e == NULL) {
       e = fname + strlen(fname);
     }
-    fn_01180(L, fname, e - fname);
-    fn_01188(L, -2);
+    lua_pushlstring(L, fname, e - fname);
+    lua_rawget(L, -2);
     if (lua_isnil(L, -1)) {
       lua_pop(L, 1);
-      fn_01154(L, 0, (*e == '.' ? 1 : szhint));
-      fn_01180(L, fname, e - fname);
+      lua_createtable(L, 0, (*e == '.' ? 1 : szhint));
+      lua_pushlstring(L, fname, e - fname);
       lua_pushvalue(L, -2);
-      fn_01198(L, -4);
+      lua_settable(L, -4);
     } else if (!lua_istable(L, -1)) {
       lua_pop(L, 2);
       return fname;
@@ -347,14 +327,14 @@ LUALIB_API void luaI_openlib(lua_State* L, const char* libname, const luaL_Reg* 
   if (libname) {
     int size = libsize(l);
     luaL_findtable(L, LUA_REGISTRYINDEX, "_LOADED", 1);
-    fn_01159(L, -1, libname);
+    lua_getfield(L, -1, libname);
     if (!lua_istable(L, -1)) {
       lua_pop(L, 1);
       if (luaL_findtable(L, LUA_GLOBALSINDEX, libname, size) != NULL) {
         luaL_error(L, "name conflict for module '%s'", libname);
       }
       lua_pushvalue(L, -1);
-      fn_01195(L, -3, libname);
+      lua_setfield(L, -3, libname);
     }
     lua_remove(L, -2);
     lua_insert(L, -(nup + 1));
@@ -364,8 +344,8 @@ LUALIB_API void luaI_openlib(lua_State* L, const char* libname, const luaL_Reg* 
     for (i = 0; i < nup; i++) {
       lua_pushvalue(L, -nup);
     }
-    fn_01176(L, l->func, nup);
-    fn_01195(L, -(nup + 2), l->name);
+    lua_pushcclosure(L, l->func, nup);
+    lua_setfield(L, -(nup + 2), l->name);
   }
   lua_pop(L, nup);
 }
@@ -389,7 +369,7 @@ LUALIB_API char* luaL_prepbuffer(luaL_Buffer* B) {
 // FUNCTION: fn_01247
 LUALIB_API void luaL_pushresult(luaL_Buffer* B) {
   fn_01215(B);
-  fn_01153(B->L, B->lvl);
+  lua_concat(B->L, B->lvl);
   B->lvl = 1;
 }
 
@@ -424,7 +404,7 @@ LUALIB_API int luaL_loadfile(lua_State* L, const char* filename) {
     lua_pushliteral(L, "=stdin");
     lf.f = stdin;
   } else {
-    fn_01177(L, "@%s", filename);
+    lua_pushfstring(L, "@%s", filename);
     lf.f = fopen(filename, "r");
     if (lf.f == NULL) {
       return fn_01216(L, "open", fnameindex);
@@ -453,7 +433,7 @@ LUALIB_API int luaL_loadfile(lua_State* L, const char* filename) {
     lf.extraline = 0;
   }
   ungetc(c, lf.f);
-  status = fn_01169(L, getF, &lf, lua_tostring(L, -1));
+  status = lua_load(L, getF, &lf, lua_tostring(L, -1));
   readstatus = ferror(lf.f);
   if (filename) {
     fclose(lf.f);
@@ -472,7 +452,7 @@ LUALIB_API int luaL_loadbuffer(lua_State* L, const char* buff, size_t size, cons
   LoadS ls;
   ls.s = buff;
   ls.size = size;
-  return fn_01169(L, getS, &ls, name);
+  return lua_load(L, getS, &ls, name);
 }
 
 // OFFSET: 0x0042325C
@@ -486,7 +466,7 @@ static int panic(lua_State* L) {
 // OFFSET: 0x00422F66
 // FUNCTION: fn_01241
 LUALIB_API lua_State* luaL_newstate(void) {
-  lua_State* L = fn_01412(l_alloc, NULL);
+  lua_State* L = lua_newstate(l_alloc, NULL);
   if (L) {
     lua_atpanic(L, &panic);
   }
