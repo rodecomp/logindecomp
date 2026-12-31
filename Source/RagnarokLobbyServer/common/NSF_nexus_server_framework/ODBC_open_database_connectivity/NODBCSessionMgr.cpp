@@ -8,6 +8,17 @@
 // GLOBAL: gl_00149
 NODBCSessionMgr* NODBCSessionMgr::m_cpSelf;
 
+// OFFSET: 0x0041E03F
+// FUNCTION: fn_01018
+NODBCSessionMgr::NODBCSessionMgr(LogFunction in_Log)
+  : m_cpThread(nullptr), m_Log(in_Log) {
+  m_bOK = false;
+  InitializeCriticalSection(&m_CS);
+  NMessageMgr::m_cpSelf->Insert(GetMyID(), this);
+  if (Create(10)) {
+    m_bOK = true;
+  }
+}
 
 // OFFSET: 0x0041E512
 // FUNCTION: fn_01032
