@@ -432,55 +432,57 @@ void CRijndael::DefDecryptBlock(char const* in, char* result) {
     throw std::exception(sm_szErrorMsg1);
   }
 
-  int t0 = ((static_cast<unsigned char>(in[0]) << 24) |
-            (static_cast<unsigned char>(in[1]) << 16) |
-            (static_cast<unsigned char>(in[2]) << 8) |
-            static_cast<unsigned char>(in[3])) ^ m_Kd[0][0];
-  int t1 = ((static_cast<unsigned char>(in[4]) << 24) |
-            (static_cast<unsigned char>(in[5]) << 16) |
-            (static_cast<unsigned char>(in[6]) << 8) |
-            static_cast<unsigned char>(in[7])) ^ m_Kd[0][1];
-  int t2 = ((static_cast<unsigned char>(in[8]) << 24) |
-            (static_cast<unsigned char>(in[9]) << 16) |
-            (static_cast<unsigned char>(in[10]) << 8) |
-            static_cast<unsigned char>(in[11])) ^ m_Kd[0][2];
-  int t3 = ((static_cast<unsigned char>(in[12]) << 24) |
-            (static_cast<unsigned char>(in[13]) << 16) |
-            (static_cast<unsigned char>(in[14]) << 8) |
-            static_cast<unsigned char>(in[15])) ^ m_Kd[0][3];
+  int* Kdr = m_Kd[0];
+  int t0 = static_cast<unsigned char>(*in++) << 24;
+  t0 |= static_cast<unsigned char>(*in++) << 16;
+  t0 |= static_cast<unsigned char>(*in++) << 8;
+  (t0 |= static_cast<unsigned char>(*in++)) ^= Kdr[0];
+  int t1 = static_cast<unsigned char>(*in++) << 24;
+  t1 |= static_cast<unsigned char>(*in++) << 16;
+  t1 |= static_cast<unsigned char>(*in++) << 8;
+  (t1 |= static_cast<unsigned char>(*in++)) ^= Kdr[1];
+  int t2 = static_cast<unsigned char>(*in++) << 24;
+  t2 |= static_cast<unsigned char>(*in++) << 16;
+  t2 |= static_cast<unsigned char>(*in++) << 8;
+  (t2 |= static_cast<unsigned char>(*in++)) ^= Kdr[2];
+  int t3 = static_cast<unsigned char>(*in++) << 24;
+  t3 |= static_cast<unsigned char>(*in++) << 16;
+  t3 |= static_cast<unsigned char>(*in++) << 8;
+  (t3 |= static_cast<unsigned char>(*in++)) ^= Kdr[3];
 
   int a0;
   int a1;
   int a2;
   int a3;
-  int iRounds = m_iROUNDS;
-  for (int r = 1; r < iRounds; r++) {
-    a0 = sm_T5[(t0 >> 24) & 0xFF] ^ sm_T6[(t3 >> 16) & 0xFF] ^ sm_T7[(t2 >> 8) & 0xFF] ^ sm_T8[t1 & 0xFF] ^ m_Kd[r][0];
-    a1 = sm_T5[(t1 >> 24) & 0xFF] ^ sm_T6[(t0 >> 16) & 0xFF] ^ sm_T7[(t3 >> 8) & 0xFF] ^ sm_T8[t2 & 0xFF] ^ m_Kd[r][1];
-    a2 = sm_T5[(t2 >> 24) & 0xFF] ^ sm_T6[(t1 >> 16) & 0xFF] ^ sm_T7[(t0 >> 8) & 0xFF] ^ sm_T8[t3 & 0xFF] ^ m_Kd[r][2];
-    a3 = sm_T5[(t3 >> 24) & 0xFF] ^ sm_T6[(t2 >> 16) & 0xFF] ^ sm_T7[(t1 >> 8) & 0xFF] ^ sm_T8[t0 & 0xFF] ^ m_Kd[r][3];
+  for (int r = 1; r < m_iROUNDS; r++) {
+    Kdr = m_Kd[r];
+    a0 = (sm_T5[(t0 >> 24) & 0xFF] ^ sm_T6[(t3 >> 16) & 0xFF] ^ sm_T7[(t2 >> 8) & 0xFF] ^ sm_T8[t1 & 0xFF]) ^ Kdr[0];
+    a1 = (sm_T5[(t1 >> 24) & 0xFF] ^ sm_T6[(t0 >> 16) & 0xFF] ^ sm_T7[(t3 >> 8) & 0xFF] ^ sm_T8[t2 & 0xFF]) ^ Kdr[1];
+    a2 = (sm_T5[(t2 >> 24) & 0xFF] ^ sm_T6[(t1 >> 16) & 0xFF] ^ sm_T7[(t0 >> 8) & 0xFF] ^ sm_T8[t3 & 0xFF]) ^ Kdr[2];
+    a3 = (sm_T5[(t3 >> 24) & 0xFF] ^ sm_T6[(t2 >> 16) & 0xFF] ^ sm_T7[(t1 >> 8) & 0xFF] ^ sm_T8[t0 & 0xFF]) ^ Kdr[3];
     t0 = a0;
     t1 = a1;
     t2 = a2;
     t3 = a3;
   }
 
-  int tt = m_Kd[iRounds][0];
+  Kdr = m_Kd[m_iROUNDS];
+  int tt = Kdr[0];
   result[0] = sm_Si[(t0 >> 24) & 0xFF] ^ (tt >> 24);
   result[1] = sm_Si[(t3 >> 16) & 0xFF] ^ (tt >> 16);
   result[2] = sm_Si[(t2 >> 8) & 0xFF] ^ (tt >> 8);
   result[3] = sm_Si[t1 & 0xFF] ^ tt;
-  tt = m_Kd[iRounds][1];
+  tt = Kdr[1];
   result[4] = sm_Si[(t1 >> 24) & 0xFF] ^ (tt >> 24);
   result[5] = sm_Si[(t0 >> 16) & 0xFF] ^ (tt >> 16);
   result[6] = sm_Si[(t3 >> 8) & 0xFF] ^ (tt >> 8);
   result[7] = sm_Si[t2 & 0xFF] ^ tt;
-  tt = m_Kd[iRounds][2];
+  tt = Kdr[2];
   result[8] = sm_Si[(t2 >> 24) & 0xFF] ^ (tt >> 24);
   result[9] = sm_Si[(t1 >> 16) & 0xFF] ^ (tt >> 16);
   result[10] = sm_Si[(t0 >> 8) & 0xFF] ^ (tt >> 8);
   result[11] = sm_Si[t3 & 0xFF] ^ tt;
-  tt = m_Kd[iRounds][3];
+  tt = Kdr[3];
   result[12] = sm_Si[(t3 >> 24) & 0xFF] ^ (tt >> 24);
   result[13] = sm_Si[(t2 >> 16) & 0xFF] ^ (tt >> 16);
   result[14] = sm_Si[(t1 >> 8) & 0xFF] ^ (tt >> 8);
@@ -505,8 +507,8 @@ void CRijndael::MakeKey(char const* key, char const* chain, int keylength, int b
   m_keylength = keylength;
   m_blockSize = blockSize;
 
-  memmove(m_chain0, chain, m_blockSize);
-  memmove(m_chain, chain, m_blockSize);
+  memcpy(m_chain0, chain, m_blockSize);
+  memcpy(m_chain, chain, m_blockSize);
 
   switch (m_keylength) {
   case 16:
@@ -517,17 +519,18 @@ void CRijndael::MakeKey(char const* key, char const* chain, int keylength, int b
     break;
   default:
     m_iROUNDS = 14;
-    break;
   }
 
   int BC = m_blockSize / 4;
-  for (int i = 0; i <= m_iROUNDS; i++) {
-    for (int j = 0; j < BC; j++) {
+  int i;
+  int j;
+  for (i = 0; i <= m_iROUNDS; i++) {
+    for (j = 0; j < BC; j++) {
       m_Ke[i][j] = 0;
     }
   }
-  for (int i = 0; i <= m_iROUNDS; i++) {
-    for (int j = 0; j < BC; j++) {
+  for (i = 0; i <= m_iROUNDS; i++) {
+    for (j = 0; j < BC; j++) {
       m_Kd[i][j] = 0;
     }
   }
@@ -535,15 +538,17 @@ void CRijndael::MakeKey(char const* key, char const* chain, int keylength, int b
   int ROUND_KEY_COUNT = (m_iROUNDS + 1) * BC;
   int KC = m_keylength / 4;
 
-  for (int i = 0; i < KC; i++) {
-    tk[i] = static_cast<unsigned char>(*key++) << 24;
-    tk[i] |= static_cast<unsigned char>(*key++) << 16;
-    tk[i] |= static_cast<unsigned char>(*key++) << 8;
-    tk[i] |= static_cast<unsigned char>(*key++);
+  int* pi = tk;
+  char const* pc = key;
+  for (i = 0; i < KC; i++) {
+    *pi = static_cast<unsigned char>(*pc++) << 24;
+    *pi |= static_cast<unsigned char>(*pc++) << 16;
+    *pi |= static_cast<unsigned char>(*pc++) << 8;
+    *pi++ |= static_cast<unsigned char>(*pc++);
   }
 
   int t = 0;
-  for (int j = 0; (j < KC) && (t < ROUND_KEY_COUNT); j++, t++) {
+  for (j = 0; (j < KC) && (t < ROUND_KEY_COUNT); j++, t++) {
     m_Ke[t / BC][t % BC] = tk[j];
     m_Kd[m_iROUNDS - (t / BC)][t % BC] = tk[j];
   }
@@ -558,11 +563,11 @@ void CRijndael::MakeKey(char const* key, char const* chain, int keylength, int b
              (sm_S[(tt >> 24) & 0xFF] & 0xFF) ^
              (sm_rcon[rconpointer++] << 24);
     if (KC != 8) {
-      for (int i = 1, j = 0; i < KC; ) {
+      for (i = 1, j = 0; i < KC; ) {
         tk[i++] ^= tk[j++];
       }
     } else {
-      for (int i = 1, j = 0; i < KC / 2; ) {
+      for (i = 1, j = 0; i < KC / 2; ) {
         tk[i++] ^= tk[j++];
       }
       tt = tk[KC / 2 - 1];
@@ -570,18 +575,18 @@ void CRijndael::MakeKey(char const* key, char const* chain, int keylength, int b
                     ((sm_S[(tt >> 8) & 0xFF] & 0xFF) << 8) ^
                     ((sm_S[(tt >> 16) & 0xFF] & 0xFF) << 16) ^
                     (sm_S[(tt >> 24) & 0xFF] << 24);
-      for (int j = KC / 2, i = j + 1; i < KC; ) {
+      for (j = KC / 2, i = j + 1; i < KC; ) {
         tk[i++] ^= tk[j++];
       }
     }
-    for (int j = 0; (j < KC) && (t < ROUND_KEY_COUNT); j++, t++) {
+    for (j = 0; (j < KC) && (t < ROUND_KEY_COUNT); j++, t++) {
       m_Ke[t / BC][t % BC] = tk[j];
       m_Kd[m_iROUNDS - (t / BC)][t % BC] = tk[j];
     }
   }
 
   for (int r = 1; r < m_iROUNDS; r++) {
-    for (int j = 0; j < BC; j++) {
+    for (j = 0; j < BC; j++) {
       tt = m_Kd[r][j];
       m_Kd[r][j] = sm_U1[(tt >> 24) & 0xFF] ^
                    sm_U2[(tt >> 16) & 0xFF] ^
