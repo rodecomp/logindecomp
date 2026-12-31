@@ -425,12 +425,13 @@ void CRijndael::DecryptBlock(char const* in, char* result) {
     memcpy(t, a, 4 * BC);
   }
 
+  int j = 0;
   for (i = 0; i < BC; i++) {
     int tt = m_Kd[m_iROUNDS][i];
-    *result++ = sm_Si[(t[i] >> 24) & 0xFF] ^ (tt >> 24);
-    *result++ = sm_Si[(t[(i + s1) % BC] >> 16) & 0xFF] ^ (tt >> 16);
-    *result++ = sm_Si[(t[(i + s2) % BC] >> 8) & 0xFF] ^ (tt >> 8);
-    *result++ = sm_Si[t[(i + s3) % BC] & 0xFF] ^ tt;
+    result[j++] = sm_Si[(t[i] >> 24) & 0xFF] ^ (tt >> 24);
+    result[j++] = sm_Si[(t[(i + s1) % BC] >> 16) & 0xFF] ^ (tt >> 16);
+    result[j++] = sm_Si[(t[(i + s2) % BC] >> 8) & 0xFF] ^ (tt >> 8);
+    result[j++] = sm_Si[t[(i + s3) % BC] & 0xFF] ^ tt;
   }
 }
 
