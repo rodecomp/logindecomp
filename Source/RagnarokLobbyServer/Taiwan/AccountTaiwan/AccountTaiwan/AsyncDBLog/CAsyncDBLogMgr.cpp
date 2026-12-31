@@ -287,22 +287,22 @@ TreeIterator& TreeIterator::Next() {
   return *this;
 }
 
-struct TreeBase {
+struct JsonTreeBase {
   TreeNode* head;
   unsigned int size;
 
   static TreeNode* BuyHeadNode();
   // INLINED
-  __forceinline TreeBase() : head(nullptr), size(0) {
-    this->head = TreeBase::BuyHeadNode();
+  __forceinline JsonTreeBase() : head(nullptr), size(0) {
+    this->head = JsonTreeBase::BuyHeadNode();
   }
   // INLINED
-  ~TreeBase() {
+  ~JsonTreeBase() {
     std::_Deallocate<8>(this->head, 0x28);
   }
 };
 
-struct Tree : TreeBase {
+struct Tree : JsonTreeBase {
   Tree(const Tree& right, const void* al);
   void Tidy();
   void EraseSubtree(TreeNode* rootnode);
@@ -378,7 +378,7 @@ void Tree::Lrotate(TreeNode* wherenode) {
 
 // OFFSET: 0x00402430
 // FUNCTION: fn_00084
-TreeNode* TreeBase::BuyHeadNode() {
+TreeNode* JsonTreeBase::BuyHeadNode() {
   unsigned int node_size = 0x28;
   TreeNode* pnode = static_cast<TreeNode*>(std::_Allocate<8>(node_size));
   pnode->left = pnode;

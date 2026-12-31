@@ -10,14 +10,14 @@ CCharacterServerInfo* CCharacterServerInfo::m_cpSelf = nullptr;
 typedef std::_Tree_node<std::pair<const int, CCharacterServerInfo::lcData>, void*> TreeNode;
 typedef std::_Tree_val<std::_Tree_simple_types<std::pair<const int, CCharacterServerInfo::lcData>>> TreeVal;
 
-struct TreeBase {
+struct CharacterTreeBase {
   /* 0000 */ TreeNode* head;
   /* 0004 */ unsigned int size;
 
-  ~TreeBase();
+  ~CharacterTreeBase();
 };
 
-struct Tree : TreeBase {
+struct Tree : CharacterTreeBase {
   ~Tree();
 };
 
@@ -124,7 +124,7 @@ void CCharacterServerInfo::SetUserCount(const int in_nSID, const int in_nUserCou
 
 // OFFSET: 0x004071CE
 // FUNCTION: fn_00234
-inline TreeBase::~TreeBase() {
+inline CharacterTreeBase::~CharacterTreeBase() {
   std::allocator<TreeNode> alloc;
   alloc.deallocate(head, 1);
 }
