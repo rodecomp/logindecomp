@@ -127,6 +127,15 @@ LUAI_FUNC void fn_01433(lua_State* L, const char* fmt, ...);
     } \
   }
 
+#define valiswhite(x) (iscollectable(x) && iswhite(gcvalue(x)))
+
+#define luaC_barrier(L, p, v) \
+  { \
+    if (valiswhite(v) && isblack(obj2gco(p))) { \
+      luaC_barrierf(L, obj2gco(p), gcvalue(v)); \
+    } \
+  }
+
 // OFFSET: 0x004214BF
 // FUNCTION: fn_01147
 Table* getcurrenv(lua_State* L) {
@@ -413,6 +422,31 @@ LUA_API void lua_remove(lua_State* L, int idx) {
   lua_unlock(L);
 }
 
+// OFFSET: 0x0042201B
+// FUNCTION: fn_01193
+LUA_API void fn_01193(lua_State* L, int idx) {
+  StkId o;
+  lua_lock(L);
+  api_checknelems(L, 1);
+  if (idx == LUA_ENVIRONINDEX && L->ci == L->base_ci) {
+    fn_01433(L, "no calling environment");
+  }
+  o = index2adr(L, idx);
+  api_checkvalidindex(L, o);
+  if (idx == LUA_ENVIRONINDEX) {
+    Closure* func = curr_func(L);
+    func->c.env = hvalue(L->top - 1);
+    luaC_barrier(L, func, L->top - 1);
+  } else {
+    setobj(L, o, L->top - 1);
+    if (idx < LUA_GLOBALSINDEX) {
+      luaC_barrier(L, curr_func(L), L->top - 1);
+    }
+  }
+  L->top--;
+  lua_unlock(L);
+}
+
 // OFFSET: 0x004220D1
 // FUNCTION: fn_01194
 LUA_API int lua_setfenv(lua_State* L, int idx) {
@@ -504,6 +538,26 @@ LUA_API void lua_settop(lua_State* L, int idx) {
     L->top += idx + 1;
   }
   lua_unlock(L);
+}
+
+// OFFSET: 0x004222A6
+// FUNCTION: fn_01200
+LUA_API const char* fn_01200(lua_State* L, int funcindex, int n) {
+  StkId fi;
+  TValue* val;
+  const char* name;
+  lua_lock(L);
+  api_checknelems(L, 1);
+  fi = index2adr(L, funcindex);
+  api_check(L, ttisfunction(fi));
+  name = aux_upvalue(fi, n, &val);
+  if (name) {
+    L->top--;
+    setobj(L, val, L->top);
+    luaC_barrier(L, gcvalue(fi), L->top);
+  }
+  lua_unlock(L);
+  return name;
 }
 
 // OFFSET: 0x0042231B
