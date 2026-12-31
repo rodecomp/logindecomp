@@ -12,12 +12,12 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NObject.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NRecycleObject.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NScheduler.h"
 
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
-#include <set>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -46,72 +46,6 @@ public:
   void Init();
   void Put(const unsigned int in_Message, const unsigned int in_wParam, const unsigned int in_lParam);
   std::tuple<bool, unsigned int, unsigned int, unsigned int> Get();
-};
-
-template <typename T>
-class NSchedulerTask {
-public:
-  /* 0004 */ unsigned int m_Identity;
-  /* 0008 */ unsigned long m_Time;
-
-  virtual bool operator()(T* in_cpObject) = 0;
-
-  // INLINED
-  unsigned long GetTime() const {
-    return m_Time;
-  }
-};
-
-template <typename T>
-class NScheduler {
-public:
-  struct lcTaskCompare {
-    // INLINED
-    __forceinline bool operator()(const std::shared_ptr<NSchedulerTask<T>>& in_lhs, const std::shared_ptr<NSchedulerTask<T>>& in_rhs) const {
-      return in_lhs->GetTime() < in_rhs->GetTime();
-    }
-  };
-
-  /* 0004 */ std::multiset<std::shared_ptr<NSchedulerTask<T>>, lcTaskCompare> m_Tasks;
-
-  // OFFSET: 0x00416C16
-  // FUNCTION: fn_00872
-  NScheduler() {
-  }
-  // OFFSET: 0x00416D84
-  // FUNCTION: fn_00875
-  virtual ~NScheduler() {
-    m_Tasks.clear();
-  }
-
-  // INLINED
-  void Init() {
-    m_Tasks.clear();
-  }
-  // FOLDED: fn_00687
-  void AddTask(const std::shared_ptr<NSchedulerTask<T>>& in_Task) {
-    if (in_Task) {
-      m_Tasks.insert(in_Task);
-    }
-  }
-  // FOLDED: fn_00689
-  bool fn_00689(T* in_cpObject) {
-    auto iter = m_Tasks.begin();
-    if (iter == m_Tasks.end()) {
-      return false;
-    }
-
-    bool processed = false;
-    std::shared_ptr<NSchedulerTask<T>> task = *iter;
-    if (task->GetTime() <= timeGetTime()) {
-      m_Tasks.erase(iter);
-      if (!(*task)(in_cpObject)) {
-        AddTask(task);
-      }
-      processed = true;
-    }
-    return processed;
-  }
 };
 
 class CCharacterServer {
@@ -363,7 +297,7 @@ void CUserSessionObject::fn_00888(NStreamObject* in_cpStream, const unsigned lon
   this->m_IPAddr.m_IPAddr = in_IPAddr;
   this->m_unknown_0038.ResetField8();
   this->m_unknown_0038.SetSessionObject(this);
-  this->m_unknown_0048.Init();
+  this->m_unknown_0048.Clear();
   this->m_MessageQueue.Init();
   this->m_ProcessStep.m_Step = 1;
   this->m_ProcessStep.m_StepTime = timeGetTime();
@@ -434,7 +368,7 @@ void CUserSessionObject::ProcessMessage() {
 // FUNCTION: fn_00892
 bool CUserSessionObject::Process() {
   ProcessMessage();
-  m_unknown_0048.fn_00689(this);
+  m_unknown_0048.Process(this);
   if (m_ProcessStep.m_Step == 1) {
     if (!IsConnected()) {
       m_unknown_0038.Process();

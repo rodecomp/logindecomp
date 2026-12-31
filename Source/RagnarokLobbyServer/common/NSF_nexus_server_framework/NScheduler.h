@@ -32,10 +32,14 @@ public:
 
   // OFFSET: 0x00412694
   // FUNCTION: fn_00668
+  // OFFSET: 0x00416C16
+  // FUNCTION: fn_00872
   NScheduler() {
   }
   // OFFSET: 0x004127EE
   // FUNCTION: fn_00672
+  // OFFSET: 0x00416D84
+  // FUNCTION: fn_00875
   virtual ~NScheduler() {
     Clear();
   }
