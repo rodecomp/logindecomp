@@ -16,7 +16,8 @@ public:
   virtual ~NRecycleObject() {
   }
 
-  // FOLDED: fn_00623
+  // OFFSET: 0x00411756
+  // FUNCTION: fn_00623
   const std::string GetName() const {
     return m_Name;
   }
