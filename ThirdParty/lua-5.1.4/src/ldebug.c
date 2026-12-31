@@ -430,11 +430,13 @@ static Proto* getluaproto(CallInfo* ci) {
 // OFFSET: 0x0043037F
 // FUNCTION: fn_01425
 static void info_tailcall(lua_Debug* ar) {
+  // GLOBAL: gl_00232
+  static char tailcall_empty_string;
   ar->currentline = -1;
   ar->linedefined = -1;
   ar->lastlinedefined = -1;
-  ar->namewhat = "";
-  ar->name = "";
+  ar->namewhat = &tailcall_empty_string;
+  ar->name = &tailcall_empty_string;
   ar->source = "=(tail call)";
   ar->what = "tail";
   luaO_chunkid(ar->short_src, ar->source, LUA_IDSIZE);
@@ -485,6 +487,8 @@ LUA_API const char* lua_setlocal(lua_State* L, const lua_Debug* ar, int n) {
 // OFFSET: 0x0042FEEE
 // FUNCTION: fn_01415
 static int auxgetinfo(lua_State* L, const char* what, lua_Debug* ar, Closure* f, CallInfo* ci) {
+  // GLOBAL: gl_00257
+  static char auxgetinfo_empty_namewhat;
   int status = 1;
   if (f == NULL) {
     info_tailcall(ar);
@@ -507,7 +511,7 @@ static int auxgetinfo(lua_State* L, const char* what, lua_Debug* ar, Closure* f,
       case 'n': {
         ar->namewhat = (ci) ? getfuncname(L, ci, &ar->name) : NULL;
         if (ar->namewhat == NULL) {
-          ar->namewhat = "";
+          ar->namewhat = &auxgetinfo_empty_namewhat;
           ar->name = NULL;
         }
         break;
