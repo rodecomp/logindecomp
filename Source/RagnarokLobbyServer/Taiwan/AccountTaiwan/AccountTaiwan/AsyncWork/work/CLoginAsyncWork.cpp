@@ -212,13 +212,12 @@ void CLoginAsyncWork::OnResponse() {
 // FUNCTION: fn_00565
 bool CLoginAsyncWork::Execute() {
   m_Result = 1;
-  lCAuthData authData = AuthenticateUser(m_ID, m_Passwd);
-  m_AuthData = authData;
+  m_AuthData = AuthenticateUser(m_ID, m_Passwd);
   if (m_AuthData.m_Result == 3) {
     lCUserInfo userInfo = GetUserInfo(m_AuthData.m_AID);
-    if (userInfo.m_bOK) {
+    if (userInfo.m_bOK == true) {
+      *reinterpret_cast<lCUserInfoData*>(m_UserInfo) = userInfo.m_Data;
       m_Result = 1;
-      std::memcpy(m_UserInfo, &userInfo.m_Data, sizeof(m_UserInfo));
     } else {
       m_Result = 3;
     }
