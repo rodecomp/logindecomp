@@ -26,6 +26,12 @@ LUAI_FUNC void* luaM_toobig(lua_State*);
 
 static Proto* LoadFunction(LoadState* S, TString* parent);
 
+// OFFSET: 0x00440373
+// FUNCTION: fn_01943
+static void error(LoadState* S, const char* why) {
+  fn_01395(S->L, "%s: %s in precompiled chunk", S->name, why);
+  luaD_throw(S->L, LUA_ERRSYNTAX);
+}
 
 // OFFSET: 0x0043FDED
 // FUNCTION: fn_01936
