@@ -36,6 +36,8 @@ public:
 
   NStreamObject(int in_recvSize, int in_sendSize);
   void Init(NPacketHandler* in_handler, NStreamOperationPacketLength* in_packetLength);
+  bool OnSend(unsigned int in_bytes);
+  bool SendData();
 };
 
 static_assert(sizeof(NStreamObject::Operation) == 0xA02C, "");

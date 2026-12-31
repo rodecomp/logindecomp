@@ -73,3 +73,39 @@ void NStreamObject::Init(NPacketHandler* in_handler, NStreamOperationPacketLengt
 void NStreamObject::Init() {
   NSyncObject sync(m_CS);
 }
+
+// OFFSET: 0x0042542F
+// FUNCTION: fn_01337
+bool NStreamObject::OnSend(unsigned int in_bytes) {
+  return m_sendQueue.Remove(in_bytes) && SendData();
+}
+
+// OFFSET: 0x00425598
+// FUNCTION: fn_01340
+bool NStreamObject::SendData() {
+  if (m_pendingSend > 0) {
+    return true;
+  }
+  int size = m_sendQueue.GetDataSize();
+  if (size <= 0) {
+    return true;
+  }
+  unsigned int bytes = min(size, sizeof(m_send.data));
+  char* data = m_sendQueue.GetData(bytes);
+  if (data == nullptr) {
+    return true;
+  }
+
+  memcpy_s(m_send.data, sizeof(m_send.data), data, bytes);
+  Operation& send = m_send;
+  send.bytes = bytes;
+  send.buffer.buf = m_send.data;
+  send.buffer.len = bytes;
+  DWORD sent = 0;
+  if (WSASend(m_socket, &send.buffer, 1, &sent, 0, &send.overlapped, nullptr) == SOCKET_ERROR && WSAGetLastError() != WSA_IO_PENDING) {
+    m_error = WSAGetLastError();
+    return false;
+  }
+  ++m_pendingSend;
+  return true;
+}
