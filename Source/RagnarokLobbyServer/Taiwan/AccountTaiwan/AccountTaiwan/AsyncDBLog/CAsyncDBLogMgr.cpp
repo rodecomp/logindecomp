@@ -184,6 +184,28 @@ std::string* StringVector::MoveStrings(std::string* first, std::string* last, st
 }
 
 
+// OFFSET: 0x00402515
+// FUNCTION: fn_00087
+std::string* StringVector::EmplaceReallocate(std::string* where, std::string* value) {
+  std::string* first = this->first;
+  const unsigned int old_size = static_cast<unsigned int>(this->last - first);
+  if (old_size == 0x0AAAAAAA) {
+    std::_Xlength_error("vector<T> too long");
+  }
+  const unsigned int new_size = old_size + 1;
+  const unsigned int new_capacity = this->CalculateGrowth(new_size);
+  std::string* new_ptr = static_cast<std::string*>(this->Allocate(new_capacity));
+  const unsigned int offset = static_cast<unsigned int>(where - first);
+  new (new_ptr + offset) std::string(std::move(*value));
+  if (where == this->last) {
+    this->MoveStrings(this->first, this->last, new_ptr, *this);
+  } else {
+    this->MoveStrings(this->first, where, new_ptr, *this);
+    this->MoveStrings(where, this->last, new_ptr + offset + 1, *this);
+  }
+  this->ChangeArray(new_ptr, new_size, new_capacity);
+  return this->first + offset;
+}
 
 struct MyDBLogMgr : CAsyncDBLogMgr {
   CAsyncDBLogMgr* Delete(unsigned char flag);
