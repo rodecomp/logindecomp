@@ -43,6 +43,7 @@ public:
   void ProcessMessage();
   NODBCSessionObject* GetSession(const std::string in_Name);
   void PutSession(NODBCSessionObject* in_Object);
+  std::tuple<bool, std::string, std::string, int> AddSession(const std::string in_Name, const std::string in_ConnectionStr, unsigned int in_Count);
   bool Start();
   void Stop();
   void Receive(unsigned int in_Msg, unsigned int in_wParam, unsigned int in_lParam) override;

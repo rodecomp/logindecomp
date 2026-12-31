@@ -171,3 +171,45 @@ void NODBCSessionMgr::PutSession(NODBCSessionObject* in_Object) {
     NMessageMgr::m_cpSelf->Post(m_cpThread->GetMyID(), 0x40001, reinterpret_cast<unsigned int>(in_Object), 0);
   }
 }
+
+// OFFSET: 0x0041E97E
+// FUNCTION: fn_01040
+std::tuple<bool, std::string, std::string, int> NODBCSessionMgr::AddSession(
+    const std::string in_Name, const std::string in_ConnectionStr, unsigned int in_Count) {
+  NSyncObject sync(m_CS);
+  auto inserted = m_SessionMap.insert(std::make_pair(in_Name, lcSession(in_Name, in_ConnectionStr, in_Count)));
+  if (!inserted.second) {
+    return std::tuple<bool, std::string, std::string, int>(false, "m_SessionMap.insert()",
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\"
+      "nsf(nexus server framework)\\odbc(open database connectivity)\\nodbcsessionmgr.cpp", 238);
+  }
+
+  auto& session = inserted.first->second;
+  for (unsigned int i = 1; i <= session.m_Count; ++i) {
+    auto object = new (std::nothrow) NODBCSessionObject(session.m_strName, session.m_strConnectionStr);
+    if (!object) {
+      return std::tuple<bool, std::string, std::string, int>(false, "new( nothrow ) NODBCSessionObject()",
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\"
+      "nsf(nexus server framework)\\odbc(open database connectivity)\\nodbcsessionmgr.cpp", 245);
+    }
+    if (!object->isOK()) {
+      delete object;
+      return std::tuple<bool, std::string, std::string, int>(false, "cpSessionObject->isOK()",
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\"
+      "nsf(nexus server framework)\\odbc(open database connectivity)\\nodbcsessionmgr.cpp", 246);
+    }
+    session.m_Objects.push_back(object);
+  }
+
+  for (auto iter = session.m_Objects.begin(); iter != session.m_Objects.end(); ++iter) {
+    auto object = *iter;
+    auto result = object->Connect();
+    if (!std::get<0>(result)) {
+      return result;
+    }
+    session.m_Available.push_back(object);
+  }
+  return std::tuple<bool, std::string, std::string, int>(true, "good",
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\"
+      "nsf(nexus server framework)\\odbc(open database connectivity)\\nodbcsessionmgr.cpp", 260);
+}
