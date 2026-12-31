@@ -1,6 +1,7 @@
 #include <winsock2.h>
 #include "CServerMgr.h"
 #include "CServer.h"
+#include "AdminServer/CAdminServer.h"
 #include "CharacterServer/CCharacterServer.h"
 #include "UserServer/CUserServer.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
@@ -25,6 +26,24 @@ CServerMgr::CServerMgr() {
 CServerMgr::~CServerMgr() {
   Destroy();
   NMessageMgr::m_cpSelf->Remove(GetMyID(), this);
+}
+
+// OFFSET: 0x00415D3D
+// FUNCTION: fn_00833
+bool CServerMgr::Create() {
+  if (!CUserServer::CreateInstance() || !Insert(CUserServer::m_cpSelf)) {
+    return false;
+  }
+
+  if (!CCharacterServer::CreateInstance() || !Insert(CCharacterServer::m_cpSelf)) {
+    return false;
+  }
+
+  if (!CAdminServer::CreateInstance() || !Insert(CAdminServer::m_cpSelf)) {
+    return false;
+  }
+
+  return true;
 }
 
 // OFFSET: 0x00415D96
