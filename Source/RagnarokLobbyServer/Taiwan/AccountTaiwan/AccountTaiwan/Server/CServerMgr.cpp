@@ -1,5 +1,8 @@
+#include <winsock2.h>
 #include "CServerMgr.h"
 #include "CServer.h"
+#include "CharacterServer/CCharacterServer.h"
+#include "UserServer/CUserServer.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 
 #include <new>
@@ -43,6 +46,14 @@ bool CServerMgr::CreateInstance() {
   }
 
   return true;
+}
+
+// OFFSET: 0x00415E01
+// FUNCTION: fn_00835
+void CServerMgr::Destroy() {
+  m_ServerContainer.clear();
+  CUserServer::DestroyInstance();
+  CCharacterServer::DestroyInstance();
 }
 
 // OFFSET: 0x00415E21
