@@ -128,6 +128,7 @@ struct StringVector : StringAlloc {
   std::string* last;
   std::string* end_cap;
 
+  __declspec(noreturn) static void fn_00071();
   void Tidy();
   void ChangeArray(std::string* newvec, unsigned int newsize, unsigned int newcapacity);
   unsigned int CalculateGrowth(unsigned int newsize) const;
@@ -176,12 +177,12 @@ unsigned int StringVector::CalculateGrowth(unsigned int newsize) const {
 
 // INLINED
 std::string* StringVector::MoveStrings(std::string* first, std::string* last, std::string* dest, const StringAlloc& alloc) {
-  while (first != last) {
-    new (dest) std::string(std::move(*first));
-    dest += 1;
-    first += 1;
+  std::string* out = dest;
+  for (; first != last; ++first) {
+    new (out) std::string(std::move(*first));
+    ++out;
   }
-  return dest;
+  return out;
 }
 
 
@@ -191,7 +192,7 @@ std::string* StringVector::EmplaceReallocate(std::string* where, std::string* va
   std::string* first = this->first;
   const unsigned int old_size = static_cast<unsigned int>(this->last - first);
   if (old_size == 0x0AAAAAAA) {
-    std::_Xlength_error("vector<T> too long");
+    fn_00071();
   }
   const unsigned int new_size = old_size + 1;
   const unsigned int new_capacity = this->CalculateGrowth(new_size);
