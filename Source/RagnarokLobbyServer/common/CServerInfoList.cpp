@@ -35,6 +35,36 @@ CServerInfoList::CServerInfoList()
 CServerInfoList::~CServerInfoList() {
 }
 
+// OFFSET: 0x00424049
+// FUNCTION: fn_01298
+bool CServerInfoList::CreateInstance() {
+  if (m_cpSelf != nullptr) {
+    return false;
+  }
+
+  m_cpSelf = new (std::nothrow) CServerInfoList();
+  if (m_cpSelf == nullptr) {
+    return false;
+  }
+
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = nullptr;
+    return false;
+  }
+
+  ServerInfoResult result = m_cpSelf->fn_01303();
+  if (!std::get<0>(result)) {
+    MessageBoxA(nullptr, GetResultString(result), "serverinfo init fail", 0);
+    if (m_cpSelf != nullptr) {
+      delete m_cpSelf;
+      m_cpSelf = nullptr;
+    }
+    return false;
+  }
+
+  return true;
+}
 
 // OFFSET: 0x00424121
 // FUNCTION: fn_01299
