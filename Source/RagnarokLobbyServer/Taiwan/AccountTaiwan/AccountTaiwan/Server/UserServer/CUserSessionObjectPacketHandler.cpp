@@ -1,6 +1,7 @@
 #include "CUserSessionObjectPacketHandler.h"
 
 #include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CEnterTraceLog.h"
+#include "RagnarokLobbyServer/common/NIPAddr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NLinearPacketQueue.h"
 #include <cstdio>
 #include <tuple>
@@ -22,7 +23,9 @@ public:
   /* 0004 */ char unknown_0004[0x20];
   /* 0024 */ unsigned int m_MyID;
   /* 0028 */ int m_State;
-  /* 002C */ char unknown_002C[0x74];
+  /* 002C */ char unknown_002C[0x60];
+  /* 008C */ NIPAddr m_IPAddr;
+  /* 0094 */ char unknown_0094[0xC];
   /* 00A0 */ unsigned int m_SessionID;
   /* 00A4 */ unsigned int m_AID;
   /* 00A8 */ unsigned int m_AuthCode;
@@ -32,6 +35,7 @@ public:
   virtual ~CUserSessionObject() = 0;
   virtual void Close(const char* file, int line, unsigned long delay) = 0;
 
+  NIPAddr GetIPAddr();
   bool Send(const char* in_pBuf, const int in_Len);
 };
 
@@ -44,6 +48,12 @@ struct PACKET_AC_REFUSE_LOGIN {
 #pragma pack(pop)
 
 static_assert(sizeof(PACKET_AC_REFUSE_LOGIN) == 0x17, "");
+
+// OFFSET: 0x004116EF
+// FUNCTION: fn_00621
+NIPAddr CUserSessionObject::GetIPAddr() {
+  return m_IPAddr;
+}
 
 // OFFSET: 0x00417BAC
 // FUNCTION: fn_00908
