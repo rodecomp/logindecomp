@@ -99,6 +99,7 @@
   "ThirdParty/lua-5.1.4/src/lauxlib.c": 0,
   "ThirdParty/lua-5.1.4/src/lbaselib.c": 0,
   "ThirdParty/lua-5.1.4/src/lcode.c": 0,
+  "ThirdParty/lua-5.1.4/src/ldblib.c": 0,
   "ThirdParty/lua-5.1.4/src/ldebug.c": 0,
   "ThirdParty/lua-5.1.4/src/lobject.c": 0,
   "ThirdParty/lua-5.1.4/src/loslib.c": 0,
