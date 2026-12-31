@@ -1,3 +1,4 @@
+#include <string.h>
 #include "lua.h"
 #include "lapi.h"
 #include "lobject.h"
@@ -5,6 +6,19 @@
 #include "ltm.h"
 #include "lundump.h"
 #include "lvm.h"
+#include "lzio.h"
+
+#define LUA_GCSTOP 0
+#define LUA_GCRESTART 1
+#define LUA_GCCOLLECT 2
+#define LUA_GCCOUNT 3
+#define LUA_GCCOUNTB 4
+#define LUA_GCSTEP 5
+#define LUA_GCSETPAUSE 6
+#define LUA_GCSETSTEPMUL 7
+#define GCSpause 0
+#undef LUAI_MAXCCALLS
+#define LUAI_MAXCCALLS 8000
 
 #define api_incr_top(L) \
   { L->top++; }
@@ -38,6 +52,32 @@
 LUAI_FUNC const TValue* luaH_getnum(Table* t, int key);
 LUAI_FUNC void luaC_barrierf(lua_State* L, GCObject* o, GCObject* v);
 LUAI_FUNC void luaC_barrierback(lua_State* L, Table* t);
+LUAI_FUNC void luaD_call(lua_State* L, StkId func, int nResults);
+LUAI_FUNC void luaD_growstack(lua_State* L, int n);
+LUAI_FUNC void luaV_concat(lua_State* L, int total, int last);
+LUAI_FUNC Table* fn_01517(lua_State* L, int narray, int nhash);
+LUAI_FUNC void fn_01431(lua_State* L);
+LUAI_FUNC void luaC_step(lua_State* L);
+LUAI_FUNC void luaC_fullgc(lua_State* L);
+LUAI_FUNC TString* luaS_newlstr(lua_State* L, const char* str, size_t l);
+LUAI_FUNC void luaV_gettable(lua_State* L, const TValue* t, TValue* key, StkId val);
+LUAI_FUNC int luaV_lessthan(lua_State* L, const TValue* l, const TValue* r);
+LUAI_FUNC int luaD_protectedparser(lua_State* L, ZIO* z, const char* name);
+LUAI_FUNC lua_State* luaE_newthread(lua_State* L);
+
+#define luaC_checkGC(L) \
+  { \
+    if (G(L)->totalbytes >= G(L)->GCthreshold) { \
+      luaC_step(L); \
+    } \
+  }
+
+#define luaD_checkstack(L, n) \
+  { \
+    if ((char*)L->stack_last - (char*)L->top <= (n) * (int)sizeof(TValue)) { \
+      luaD_growstack(L, n); \
+    } \
+  }
 
 #define luaC_objbarrier(L, p, o) \
   { \
@@ -560,4 +600,150 @@ LUA_API void lua_rawgeti(lua_State* L, int idx, int n) {
   setobj2s(L, L->top, luaH_getnum(hvalue(o), n));
   api_incr_top(L);
   lua_unlock(L);
+}
+
+#define setsvalue2s(L, obj, x) \
+  { \
+    TValue* i_o = (obj); \
+    i_o->value.gc = cast(GCObject*, (x)); \
+    i_o->tt = LUA_TSTRING; \
+  }
+
+
+// OFFSET: 0x004215F4
+// FUNCTION: fn_01152
+LUA_API int lua_checkstack(lua_State* L, int size) {
+  int res = 1;
+  lua_lock(L);
+  if (size > LUAI_MAXCCALLS || (L->top - L->base) + size > LUAI_MAXCCALLS) {
+    res = 0;
+  } else if (size > 0) {
+    luaD_checkstack(L, size);
+    if (L->ci->top < L->top + size) {
+      L->ci->top = L->top + size;
+    }
+  }
+  lua_unlock(L);
+  return res;
+}
+
+
+// OFFSET: 0x004216C3
+// FUNCTION: fn_01154
+LUA_API void lua_createtable(lua_State* L, int narray, int nrec) {
+  lua_lock(L);
+  luaC_checkGC(L);
+  sethvalue(L, L->top, fn_01517(L, narray, nrec));
+  api_incr_top(L);
+  lua_unlock(L);
+}
+
+
+// OFFSET: 0x00421743
+// FUNCTION: fn_01157
+LUA_API int lua_gc(lua_State* L, int what, int data) {
+  int res = 0;
+  global_State* g = G(L);
+  lua_lock(L);
+  switch (what) {
+    case LUA_GCSTOP: {
+      g->GCthreshold = MAX_LUMEM;
+      break;
+    }
+    case LUA_GCRESTART: {
+      g->GCthreshold = g->totalbytes;
+      break;
+    }
+    case LUA_GCCOLLECT: {
+      luaC_fullgc(L);
+      break;
+    }
+    case LUA_GCCOUNT: {
+      res = cast_int(g->totalbytes >> 10);
+      break;
+    }
+    case LUA_GCCOUNTB: {
+      res = cast_int(g->totalbytes & 0x3ff);
+      break;
+    }
+    case LUA_GCSTEP: {
+      lu_mem lim = g->totalbytes - cast(lu_mem, data) * 1024;
+      if (g->totalbytes < cast(lu_mem, data) * 1024) {
+        lim = 0;
+      }
+      g->GCthreshold = lim;
+      while (lim <= g->totalbytes) {
+        luaC_step(L);
+        if (g->gcstate == GCSpause) {
+          res = 1;
+          break;
+        }
+        lim = g->GCthreshold;
+      }
+      break;
+    }
+    case LUA_GCSETPAUSE: {
+      res = g->gcpause;
+      g->gcpause = data;
+      break;
+    }
+    case LUA_GCSETSTEPMUL: {
+      res = g->gcstepmul;
+      g->gcstepmul = data;
+      break;
+    }
+    default: {
+      res = -1;
+    }
+  }
+  lua_unlock(L);
+  return res;
+}
+
+// OFFSET: 0x00421860
+// FUNCTION: fn_01159
+LUA_API void lua_getfield(lua_State* L, int idx, const char* k) {
+  StkId t;
+  TValue key;
+  lua_lock(L);
+  t = index2adr(L, idx);
+  setsvalue2s(L, &key, luaS_newlstr(L, k, strlen(k)));
+  luaV_gettable(L, t, &key, L->top);
+  api_incr_top(L);
+  lua_unlock(L);
+}
+
+// OFFSET: 0x004218FC
+// FUNCTION: fn_01161
+LUA_API void lua_gettable(lua_State* L, int idx) {
+  StkId t;
+  lua_lock(L);
+  t = index2adr(L, idx);
+  luaV_gettable(L, t, L->top - 1, L->top - 1);
+  lua_unlock(L);
+}
+
+// OFFSET: 0x00421A41
+// FUNCTION: fn_01168
+LUA_API int lua_lessthan(lua_State* L, int index1, int index2) {
+  StkId o1 = index2adr(L, index1);
+  StkId o2 = index2adr(L, index2);
+  int i;
+  lua_lock(L);
+  i = (o1 == luaO_nilobject || o2 == luaO_nilobject) ? 0 : luaV_lessthan(L, o1, o2);
+  lua_unlock(L);
+  return i;
+}
+
+// OFFSET: 0x00421AB8
+// FUNCTION: fn_01170
+LUA_API lua_State* lua_newthread(lua_State* L) {
+  lua_State* L1;
+  lua_lock(L);
+  luaC_checkGC(L);
+  L1 = luaE_newthread(L);
+  setthvalue(L, L->top, L1);
+  api_incr_top(L);
+  lua_unlock(L);
+  return L1;
 }
