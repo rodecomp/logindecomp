@@ -272,21 +272,21 @@ struct Tree {
 
   void Tidy();
   void EraseSubtree(TreeNode* rootnode);
-  void EraseRange(TreeIterator* out, TreeIterator first, TreeIterator last);
+  TreeIterator EraseRange(TreeIterator first, TreeIterator last);
   void EraseNode(TreeIterator* out, TreeIterator where);
   TreeNode* Extract(TreeIterator where);
   static TreeNode* BuyHeadNode();
   void Rrotate(TreeNode* wherenode);
   void Lrotate(TreeNode* wherenode);
   // INLINED
-  TreeNode* Min(TreeNode* node) const {
+  __forceinline TreeNode* Min(TreeNode* node) const {
     while (!node->left->isnil) {
       node = node->left;
     }
     return node;
   }
   // INLINED
-  TreeNode* Max(TreeNode* node) const {
+  __forceinline TreeNode* Max(TreeNode* node) const {
     while (!node->right->isnil) {
       node = node->right;
     }
@@ -351,8 +351,7 @@ TreeNode* Tree::BuyHeadNode() {
 // OFFSET: 0x00401E4B
 // FUNCTION: fn_00068
 void Tree::Tidy() {
-  TreeIterator result;
-  this->EraseRange(&result, TreeIterator{this->head->left}, TreeIterator{this->head});
+  this->EraseRange(TreeIterator{this->head->left}, TreeIterator{this->head});
 }
 
 // OFFSET: 0x00401E5F
@@ -370,15 +369,14 @@ void Tree::EraseSubtree(TreeNode* rootnode) {
 
 // OFFSET: 0x00401EAE
 // FUNCTION: fn_00070
-void Tree::EraseRange(TreeIterator* out, TreeIterator first, TreeIterator last) {
-  TreeNode* head = this->head;
-  if (first.ptr == head->left && last.ptr == head) {
-    this->EraseSubtree(head->parent);
-    head->parent = head;
-    head->left = head;
-    head->right = head;
+TreeIterator Tree::EraseRange(TreeIterator first, TreeIterator last) {
+  if (first.ptr == this->head->left && last.ptr == this->head) {
+    this->EraseSubtree(this->head->parent);
+    this->head->parent = this->head;
+    this->head->left = this->head;
+    this->head->right = this->head;
     this->size = 0;
-    *out = TreeIterator{head->left};
+    return TreeIterator{this->head->left};
   } else {
     while (first.ptr != last.ptr) {
       TreeIterator old = first;
@@ -386,7 +384,7 @@ void Tree::EraseRange(TreeIterator* out, TreeIterator first, TreeIterator last) 
       TreeIterator erased;
       this->EraseNode(&erased, old);
     }
-    *out = first;
+    return first;
   }
 }
 
