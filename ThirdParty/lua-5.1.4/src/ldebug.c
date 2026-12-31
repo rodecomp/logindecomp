@@ -36,7 +36,6 @@ void collectvalidlines(lua_State* L, Closure* f);
 const char* kname(Proto* p, int c);
 const char* getobjname(lua_State* L, CallInfo* ci, int reg, const char** name);
 const char* getfuncname(lua_State* L, CallInfo* ci, const char** name);
-LUAI_FUNC Instruction fn_01443(Proto* p, int lastpc, int reg);
 LUAI_FUNC void luaD_throw(lua_State* L, int errcode);
 LUAI_FUNC void luaD_call(lua_State* L, StkId func, int nResults);
 void luaG_errormsg(lua_State* L);
@@ -491,7 +490,7 @@ const char* getobjname(lua_State* L, CallInfo* ci, int reg, const char** name) {
     if (*name) {
       return "local";
     }
-    i = fn_01443(p, pc, reg);
+    i = symbexec(p, pc, reg);
     switch (GET_OPCODE(i)) {
       case OP_MOVE: {
         int a = GETARG_A(i);
