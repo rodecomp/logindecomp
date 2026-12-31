@@ -130,6 +130,26 @@ void CAdminSessionObject::CloseProcess() {
     break;
   }
 }
+// OFFSET: 0x00412B98
+// FUNCTION: fn_00689
+template <>
+bool NScheduler<CAdminSessionObject>::Process(CAdminSessionObject* in_cpObject) {
+  auto iter = this->m_Tasks.begin();
+  if (iter == this->m_Tasks.end()) {
+    return false;
+  }
+
+  std::shared_ptr<NSchedulerTask<CAdminSessionObject>> task = *iter;
+  if (task->m_Time > timeGetTime()) {
+    return false;
+  }
+
+  this->m_Tasks.erase(iter);
+  if (!(*task)(in_cpObject)) {
+    this->m_Tasks.insert(task);
+  }
+  return true;
+}
 
 // OFFSET: 0x00412D7A
 // FUNCTION: fn_00692
