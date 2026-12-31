@@ -1,6 +1,7 @@
 #include "CUserKickAsyncWork.h"
 
 #include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountServerMgr.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/AdminServer/CAdminServer.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionHandler.h"
 
@@ -67,6 +68,12 @@ void CUserKickAsyncWork::Set(const unsigned int in_SessionID, const std::string 
   m_SessionID = in_SessionID;
   m_ID = in_ID;
   m_AID = 0;
+}
+
+// OFFSET: 0x0041018B
+// FUNCTION: fn_00571
+void CUserKickAsyncWork::OnResponse() {
+  CAdminServer::m_cpSelf->OnUserKick(m_SessionID, m_AID);
 }
 
 // OFFSET: 0x0041019D
