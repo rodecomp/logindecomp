@@ -129,7 +129,35 @@ struct StringVector {
   std::string* EmplaceReallocate(std::string* where, std::string* value);
 };
 
+// OFFSET: 0x00401F27
+// FUNCTION: fn_00072
+void StringVector::Tidy() {
+  if (this->first != nullptr) {
+    for (std::string* p = this->first; p != this->last; ++p) {
+      p->_Tidy_deallocate();
+    }
+    std::allocator<std::string> al;
+    al.deallocate(this->first, static_cast<unsigned int>(this->end_cap - this->first));
+    this->first = nullptr;
+    this->last = nullptr;
+    this->end_cap = nullptr;
+  }
+}
 
+// OFFSET: 0x004020DA
+// FUNCTION: fn_00079
+void StringVector::ChangeArray(std::string* newvec, unsigned int newsize, unsigned int newcapacity) {
+  if (this->first != nullptr) {
+    for (std::string* p = this->first; p != this->last; ++p) {
+      p->_Tidy_deallocate();
+    }
+    std::allocator<std::string> al;
+    al.deallocate(this->first, static_cast<unsigned int>(this->end_cap - this->first));
+  }
+  this->first = newvec;
+  this->last = newvec + newsize;
+  this->end_cap = newvec + newcapacity;
+}
 
 // INLINED
 unsigned int StringVector::CalculateGrowth(unsigned int newsize) const {
@@ -333,8 +361,165 @@ void Tree::EraseSubtree(TreeNode* rootnode) {
   }
 }
 
+// OFFSET: 0x00401EAE
+// FUNCTION: fn_00070
+void Tree::EraseRange(TreeIterator* out, TreeIterator first, TreeIterator last) {
+  TreeNode* head = this->head;
+  if (first.ptr == head->left && last.ptr == head) {
+    this->EraseSubtree(head->parent);
+    head->parent = head;
+    head->left = head;
+    head->right = head;
+    this->size = 0;
+    *out = TreeIterator{head->left};
+  } else {
+    while (first.ptr != last.ptr) {
+      TreeIterator old = first;
+      first.Next();
+      TreeIterator erased;
+      this->EraseNode(&erased, old);
+    }
+    *out = first;
+  }
+}
 
+// OFFSET: 0x00402092
+// FUNCTION: fn_00078
+void Tree::EraseNode(TreeIterator* out, TreeIterator where) {
+  TreeIterator successor = where;
+  successor.Next();
+  TreeNode* erased = this->Extract(where);
+  erased->value.~TreeValue();
+  erased->key.~TreeKey();
+  unsigned int node_size = 0x28;
+  std::_Deallocate<8>(erased, node_size);
+  *out = successor;
+}
 
+// OFFSET: 0x0040215C
+// FUNCTION: fn_00081
+TreeNode* Tree::Extract(TreeIterator where) {
+  TreeNode* erased = where.ptr;
+  where.Next();
+  TreeNode* pnode = erased;
+  TreeNode* fixnode;
+  TreeNode* fixparent;
+  if (pnode->left->isnil) {
+    fixnode = pnode->right;
+  } else if (pnode->right->isnil) {
+    fixnode = pnode->left;
+  } else {
+    pnode = where.ptr;
+    fixnode = pnode->right;
+  }
+  if (pnode == erased) {
+    fixparent = erased->parent;
+    if (!fixnode->isnil) {
+      fixnode->parent = fixparent;
+    }
+    if (this->head->parent == erased) {
+      this->head->parent = fixnode;
+    } else if (fixparent->left == erased) {
+      fixparent->left = fixnode;
+    } else {
+      fixparent->right = fixnode;
+    }
+    if (this->head->left == erased) {
+      this->head->left = fixnode->isnil ? fixparent : this->Min(fixnode);
+    }
+    if (this->head->right == erased) {
+      this->head->right = fixnode->isnil ? fixparent : this->Max(fixnode);
+    }
+  } else {
+    erased->left->parent = pnode;
+    pnode->left = erased->left;
+    if (pnode == erased->right) {
+      fixparent = pnode;
+    } else {
+      fixparent = pnode->parent;
+      if (!fixnode->isnil) {
+        fixnode->parent = fixparent;
+      }
+      fixparent->left = fixnode;
+      pnode->right = erased->right;
+      erased->right->parent = pnode;
+    }
+    if (this->head->parent == erased) {
+      this->head->parent = pnode;
+    } else if (erased->parent->left == erased) {
+      erased->parent->left = pnode;
+    } else {
+      erased->parent->right = pnode;
+    }
+    pnode->parent = erased->parent;
+    unsigned char color = pnode->color;
+    pnode->color = erased->color;
+    erased->color = color;
+  }
+  if (erased->color == 1) {
+    while (fixnode != this->head->parent && fixnode->color == 1) {
+      if (fixnode == fixparent->left) {
+        pnode = fixparent->right;
+        if (pnode->color == 0) {
+          pnode->color = 1;
+          fixparent->color = 0;
+          this->Lrotate(fixparent);
+          pnode = fixparent->right;
+        }
+        if (pnode->isnil) {
+          fixnode = fixparent;
+        } else if (pnode->left->color == 1 && pnode->right->color == 1) {
+          pnode->color = 0;
+          fixnode = fixparent;
+        } else {
+          if (pnode->right->color == 1) {
+            pnode->left->color = 1;
+            pnode->color = 0;
+            this->Rrotate(pnode);
+            pnode = fixparent->right;
+          }
+          pnode->color = fixparent->color;
+          fixparent->color = 1;
+          pnode->right->color = 1;
+          this->Lrotate(fixparent);
+          break;
+        }
+      } else {
+        pnode = fixparent->left;
+        if (pnode->color == 0) {
+          pnode->color = 1;
+          fixparent->color = 0;
+          this->Rrotate(fixparent);
+          pnode = fixparent->left;
+        }
+        if (pnode->isnil) {
+          fixnode = fixparent;
+        } else if (pnode->right->color == 1 && pnode->left->color == 1) {
+          pnode->color = 0;
+          fixnode = fixparent;
+        } else {
+          if (pnode->left->color == 1) {
+            pnode->right->color = 1;
+            pnode->color = 0;
+            this->Lrotate(pnode);
+            pnode = fixparent->left;
+          }
+          pnode->color = fixparent->color;
+          fixparent->color = 1;
+          pnode->left->color = 1;
+          this->Rrotate(fixparent);
+          break;
+        }
+      }
+      fixparent = fixnode->parent;
+    }
+    fixnode->color = 1;
+  }
+  if (this->size > 0) {
+    --this->size;
+  }
+  return erased;
+}
 
 // INLINED
 TreeNode* Tree::CopyOrMove(const TreeNode* src) {
