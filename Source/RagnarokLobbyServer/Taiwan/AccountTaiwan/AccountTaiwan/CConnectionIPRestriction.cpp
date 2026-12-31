@@ -230,6 +230,12 @@ bool IPRestrictionVectorOps::Buy(unsigned int count) {
   return true;
 }
 
+// OFFSET: 0x00408392
+// FUNCTION: fn_00290
+void IPRestrictionTreeOps::FreeNode(IPRestrictionNode* node) {
+  node->value.~IPRestrictionMapValue();
+  std::_Deallocate<8>(node, 0x34);
+}
 
 
 // OFFSET: 0x004083F0
