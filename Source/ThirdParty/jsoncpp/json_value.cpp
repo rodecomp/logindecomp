@@ -46,10 +46,10 @@ void DefaultValueAllocator::releaseMemberName(char* name) {
 // FUNCTION: fn_00038
 char* DefaultValueAllocator::duplicateStringValue(const char* value, unsigned int length) {
   if (length == -1) {
-    length = static_cast<unsigned int>(std::strlen(value));
+    length = static_cast<unsigned int>(strlen(value));
   }
-  char* copy = static_cast<char*>(std::malloc(length + 1));
-  std::memcpy(copy, value, length);
+  char* copy = static_cast<char*>(malloc(length + 1));
+  memcpy(copy, value, length);
   copy[length] = 0;
   return copy;
 }
