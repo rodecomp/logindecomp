@@ -222,19 +222,24 @@ Value& Value::operator=(const Value& other) {
 // OFFSET: 0x0040192C
 // FUNCTION: fn_00053
 std::string Value::asString() const {
+  const char* str;
   switch (type_) {
   case stringValue:
-    return value_.string_ ? value_.string_ : "";
+    str = value_.string_ ? value_.string_ : "";
+    break;
   case booleanValue:
-    return value_.bool_ ? "true" : "false";
+    str = value_.bool_ ? "true" : "false";
+    break;
   case intValue:
   case uintValue:
   case realValue:
   case arrayValue:
   case objectValue:
     throw std::runtime_error("Type is not convertible to string");
+  default:
+    return "";
   }
-  return "";
+  return str;
 }
 
 // OFFSET: 0x004019B7
