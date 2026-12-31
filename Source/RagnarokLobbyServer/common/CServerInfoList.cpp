@@ -117,3 +117,77 @@ int CServerInfoList::GetServerInfo(SSERVERINFO* out_pServerInfo, int in_nSID) {
   return 0;
 }
 
+// OFFSET: 0x0042426D
+// FUNCTION: fn_01303
+ServerInfoResult CServerInfoList::fn_01303() {
+  NODBCSessionHandler session(g_GlobalDSN);
+
+  SQLRETURN result = session.ExecDirect("{call GetServerInfo2}");
+  if (SQL_SUCCESS == result || SQL_SUCCESS_WITH_INFO == result) {
+    struct {
+      int m_nSID;
+      int m_nType;
+      int m_nDestinationOneSID;
+      int m_nDestinationTwoSID;
+      int m_nPort;
+      int m_nPrivatePort;
+      char m_szIP[50];
+      char m_szName[20];
+      char m_szPrivateIP[50];
+    } db;
+    SQLLEN length = 0;
+    SQLLEN destinationOneLength = -1;
+    SQLLEN destinationTwoLength = -1;
+    SQLLEN charLength = -3;
+
+    session.BindCol(1, SQL_C_SLONG, &db.m_nSID, 0, &length);
+    session.BindCol(2, SQL_C_SLONG, &db.m_nType, 0, &length);
+    session.BindCol(3, SQL_C_CHAR, db.m_szIP, sizeof(db.m_szIP), &charLength);
+    session.BindCol(4, SQL_C_SLONG, &db.m_nPort, 0, &length);
+    session.BindCol(5, SQL_C_SLONG, &db.m_nDestinationOneSID, 0, &destinationOneLength);
+    session.BindCol(6, SQL_C_SLONG, &db.m_nDestinationTwoSID, 0, &destinationTwoLength);
+    session.BindCol(7, SQL_C_CHAR, db.m_szName, sizeof(db.m_szName), &charLength);
+    session.BindCol(8, SQL_C_CHAR, db.m_szPrivateIP, sizeof(db.m_szPrivateIP), &charLength);
+    session.BindCol(9, SQL_C_SLONG, &db.m_nPrivatePort, 0, &length);
+
+    while (true) {
+      std::memset(&db, 0, sizeof(db));
+
+      result = session.Fetch();
+      if (SQL_NO_DATA == result) {
+        return ServerInfoResult(true, "good",
+            "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\cserverinfolist.cpp", 218);
+      }
+      if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+        break;
+      }
+
+      SSERVERINFO info;
+      std::memset(&info, 0, sizeof(info));
+      info.m_nSID = db.m_nSID;
+      info.m_nType = db.m_nType;
+      info.m_dwIP = NIPAddr(std::string(db.m_szIP));
+      _snprintf_s(info.m_szIP, sizeof(info.m_szIP), _TRUNCATE, "%s", db.m_szIP);
+      info.m_nPort = db.m_nPort;
+      info.m_nDestinationOneSID = db.m_nDestinationOneSID;
+      info.m_nDestinationTwoSID = db.m_nDestinationTwoSID;
+      _snprintf_s(info.m_szName, sizeof(info.m_szName), _TRUNCATE, "%s", db.m_szName);
+      info.m_dwPrivateIP = NIPAddr(std::string(db.m_szPrivateIP));
+      _snprintf_s(info.m_szPrivateIP, sizeof(info.m_szPrivateIP), _TRUNCATE, "%s", db.m_szPrivateIP);
+      info.m_nPrivatePort = db.m_nPrivatePort;
+      m_ServerInfoList.emplace_back(info);
+    }
+
+    std::string error = session.GetErrorString();
+    session.Disconnect();
+    return ServerInfoResult(false, error,
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\cserverinfolist.cpp", 200);
+  }
+
+  std::string error = session.GetErrorString();
+  if (SQL_NO_DATA != result) {
+    session.Disconnect();
+  }
+  return ServerInfoResult(false, error,
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\cserverinfolist.cpp", 159);
+}
