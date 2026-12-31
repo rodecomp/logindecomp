@@ -163,10 +163,10 @@ LUALIB_API int luaL_error(lua_State* L, const char* fmt, ...) {
   va_list argp;
   va_start(argp, fmt);
   luaL_where(L, 1);
-  fn_01186(L, fmt, argp);
+  lua_pushvfstring(L, fmt, argp);
   va_end(argp);
-  fn_01153(L, 2);
-  return fn_01156(L);
+  lua_concat(L, 2);
+  return lua_error(L);
 }
 
 // OFFSET: 0x004231AF
