@@ -54,11 +54,6 @@ public:
   bool HandleIo(OVERLAPPED* overlapped, DWORD bytesTransferred);
 };
 
-class CNetworkAddress {
-public:
-  int fn_03227(const unsigned long in_IP, char* out_pBuffer);
-};
-
 unsigned int WINAPI MemberThreadProc(void* lpParam);
 
 // OFFSET: 0x0044178E

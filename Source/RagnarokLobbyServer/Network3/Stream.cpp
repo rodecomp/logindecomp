@@ -3,6 +3,7 @@
 #include <timeapi.h>
 #include <stddef.h>
 #include <string.h>
+#include "RagnarokLobbyServer/Network3/Network.h"
 #include "RagnarokLobbyServer/common/CCriticalErrorLog.h"
 #include "RagnarokLobbyServer/common/NIPAddr.h"
 
@@ -30,9 +31,9 @@ public:
   /* 0014 */ CRITICAL_SECTION m_cs;
 
   bool Empty();
-  int fn_03228();
-  int fn_03229(char* out_pBuffer, int in_Size);
-  bool fn_03230(int in_Size);
+  int GetSize();
+  int Peek(char* out_pBuffer, int in_Size);
+  bool RemoveFrontData(int in_Size);
 };
 
 class CStream {
@@ -91,13 +92,6 @@ public:
   inline ~CSubRef();
 };
 
-class CNetwork {
-public:
-  static CNetwork* m_cpSelf;
-
-  int fn_03227(const unsigned long in_IP, char* out_pBuffer);
-};
-
 static_assert(offsetof(CStream, m_SendQueue) == 0x1050, "");
 static_assert(offsetof(CStream, m_ovSend) == 0x107D, "");
 static_assert(offsetof(CStream, m_pSession) == 0x209C, "");
@@ -117,6 +111,59 @@ bool CPacketQueue::Empty() {
   bool bEmpty = (m_nSize == 0);
   LeaveCriticalSection(&m_cs);
   return bEmpty;
+}
+
+// OFFSET: 0x00470EA3
+// FUNCTION: fn_03228
+int CPacketQueue::GetSize() {
+  EnterCriticalSection(&m_cs);
+  int size = m_nSize;
+  LeaveCriticalSection(&m_cs);
+  return size;
+}
+
+// OFFSET: 0x00470EC0
+// FUNCTION: fn_03229
+int CPacketQueue::Peek(char* out_pBuffer, int in_Size) {
+  int result;
+  EnterCriticalSection(&m_cs);
+  if (m_nSize - in_Size < 0) {
+    result = 0;
+  } else {
+    int tailSize = m_nCapacity - m_nFront;
+    char* front = m_pBuf + m_nFront;
+    if (in_Size <= tailSize) {
+      memcpy(out_pBuffer, front, in_Size);
+    } else {
+      memcpy(out_pBuffer, front, tailSize);
+      memcpy(out_pBuffer + tailSize, m_pBuf, in_Size - tailSize);
+    }
+    result = 1;
+  }
+  LeaveCriticalSection(&m_cs);
+  return result;
+}
+
+// OFFSET: 0x00470F34
+// FUNCTION: fn_03230
+bool CPacketQueue::RemoveFrontData(int in_Size) {
+  bool result;
+  EnterCriticalSection(&m_cs);
+  int remaining = m_nSize - in_Size;
+  if (remaining < 0) {
+    result = false;
+  } else {
+    int tailSize = m_nCapacity - m_nFront;
+    if (in_Size <= tailSize) {
+      m_nFront = (m_nFront + in_Size) % m_nCapacity;
+    } else {
+      m_nFront = in_Size - tailSize;
+    }
+    m_nSize = remaining;
+    result = true;
+  }
+  LeaveCriticalSection(&m_cs);
+  return result;
 }
 
 // OFFSET: 0x004426DF
@@ -202,7 +249,7 @@ __forceinline void CStream::LogClose(unsigned long ip, const char* function, con
   if (m_bLog) {
     char address[100];
     memset(address, 0, sizeof(address));
-    CNetwork::m_cpSelf->fn_03227(ip, address);
+    CNetwork::m_cpSelf->IPToString(ip, address);
     CCriticalErrorLog::GetObj()->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", line,
                                          "closed %s) func %s, reason %s", address, function, reason);
   }
@@ -286,7 +333,7 @@ bool CStream::OnSendCompleted(OVERLAPPEDEX* operation, DWORD bytes) {
 
   operation->m_dwTransferredBytes += bytes;
   if (operation->m_dwTransferredBytes == operation->m_dwTryBytes) {
-    if (!m_SendQueue.fn_03230(operation->m_dwTryBytes)) {
+    if (!m_SendQueue.RemoveFrontData(operation->m_dwTryBytes)) {
       LogClose(m_IP, "CStream::OnSendCompleted", "if(!m_SendQueue.RemoveFrontData(lpOverlappedEx->m_dwTryBytes))", 448);
       Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 449, 0);
       return false;
@@ -298,14 +345,14 @@ bool CStream::OnSendCompleted(OVERLAPPEDEX* operation, DWORD bytes) {
       return true;
     }
 
-    int size = m_SendQueue.fn_03228();
+    int size = m_SendQueue.GetSize();
     int nCopy = size <= 4096 ? size : 4096;
     if (nCopy <= 0) {
       LogClose(m_IP, "CStream::OnSendCompleted", "if(nCopy<=0)", 465);
       Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 466, 0);
       return false;
     }
-    if (!m_SendQueue.fn_03229(m_ovSend.buffer, nCopy)) {
+    if (!m_SendQueue.Peek(m_ovSend.buffer, nCopy)) {
       LogClose(m_IP, "CStream::OnSendCompleted", "if(!m_SendQueue.Peek(m_ovSend.m_pBuf, nCopy))", 471);
       Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 472, 0);
       return false;
@@ -330,7 +377,7 @@ bool CStream::OnSendCompleted(OVERLAPPEDEX* operation, DWORD bytes) {
     unsigned long ip = m_IP;
     char address[100];
     memset(address, 0, sizeof(address));
-    CNetwork::m_cpSelf->fn_03227(ip, address);
+    CNetwork::m_cpSelf->IPToString(ip, address);
     CCriticalErrorLog::GetObj()->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 508,
                                          "send retry %d %d %s", operation->m_dwTransferredBytes, operation->m_dwTryBytes, address);
     if (static_cast<int>(operation->m_dwTransferredBytes) >= 4096) {
@@ -365,7 +412,7 @@ bool CStream::OnSendCompleted(OVERLAPPEDEX* operation, DWORD bytes) {
     Close("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 551, 0);
     char address[100];
     memset(address, 0, sizeof(address));
-    CNetwork::m_cpSelf->fn_03227(ip, address);
+    CNetwork::m_cpSelf->IPToString(ip, address);
     CCriticalErrorLog::GetObj()->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\network3\\stream.cpp", 558,
                                          "lpOverlappedEx->m_dwTransferredBytes(%d) > lpOverlappedEx->m_dwTryBytes(%d) %s sock %d !!",
                                          operation->m_dwTransferredBytes, operation->m_dwTryBytes, address, socket);
