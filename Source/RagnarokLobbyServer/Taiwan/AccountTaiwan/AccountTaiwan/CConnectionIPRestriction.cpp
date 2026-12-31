@@ -298,7 +298,8 @@ void IPRestrictionTreeOps::EraseNode(IPRestrictionIterator* out, IPRestrictionIt
   successor.fn_00238();
   IPRestrictionNode* erased = fn_00252(where);
   erased->value.~IPRestrictionMapValue();
-  std::_Deallocate<8>(erased, 0x34);
+  std::allocator<IPRestrictionNode> alloc;
+  alloc.deallocate(erased, 1);
   *out = successor;
 }
 
