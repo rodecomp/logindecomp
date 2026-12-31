@@ -47,6 +47,7 @@ public:
   static void PureCallHandler();
   static int NewHandler(size_t in_Size);
   static void SigfpeHandler(int in_Sig);
+  static void SigsegvHandler(int in_Sig);
   static LONG WINAPI MyUnhandledExceptionFilter(EXCEPTION_POINTERS* in_pExceptionInfo);
   static void SetProcessExceptionHandlers();
   static void SetThreadExceptionHandlers();

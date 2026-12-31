@@ -2,9 +2,14 @@
 
 #include <dbghelp.h>
 #include <process.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+
+#include <new>
+#include <string>
 
 typedef BOOL(WINAPI* MINIDUMPWRITEDUMP)(
   HANDLE hProcess,
@@ -15,6 +20,10 @@ typedef BOOL(WINAPI* MINIDUMPWRITEDUMP)(
   CONST PMINIDUMP_USER_STREAM_INFORMATION UserStreamParam,
   CONST PMINIDUMP_CALLBACK_INFORMATION CallbackParam
 );
+
+struct DumpFileSortComp {
+  bool operator()(const std::string in_LHS, const std::string in_RHS) const;
+};
 
 // GLOBAL: gl_00093
 NMyMiniDumpUnhandledExceptionHandler* NMyMiniDumpUnhandledExceptionHandler::m_cpSelf = nullptr;
@@ -203,6 +212,49 @@ __forceinline void NMyMiniDumpUnhandledExceptionHandler::CreateMiniDump(EXCEPTIO
   }
 }
 
+// OFFSET: 0x0041B336
+// FUNCTION: fn_00981
+NMyMiniDumpUnhandledExceptionHandler::NMyMiniDumpUnhandledExceptionHandler(USER_FUNC in_pUserFunc) : m_bOK(false) {
+  m_pUserFunc = in_pUserFunc;
+  GetModuleFileNameA(nullptr, m_MyPath, sizeof(m_MyPath));
+  if (strrchr(m_MyPath, '\\') != nullptr) {
+    strncpy_s(m_MyExeName, sizeof(m_MyExeName), strrchr(m_MyPath, '\\') + 1, _TRUNCATE);
+    *strrchr(m_MyPath, '\\') = '\0';
+    *strrchr(m_MyExeName, '.') = '\0';
+    SetProcessExceptionHandlers();
+    SetThreadExceptionHandlers();
+    m_bOK = true;
+  }
+}
+
+// OFFSET: 0x0041B404
+// FUNCTION: fn_00983
+bool DumpFileSortComp::operator()(const std::string in_LHS, const std::string in_RHS) const {
+  return in_LHS.compare(in_RHS) > 0;
+}
+
+// OFFSET: 0x0041B46D
+// FUNCTION: fn_00985
+bool NMyMiniDumpUnhandledExceptionHandler::CreateInstance(USER_FUNC in_pUserFunc) {
+  if (m_cpSelf != nullptr) {
+    return false;
+  }
+
+  m_cpSelf = new (std::nothrow) NMyMiniDumpUnhandledExceptionHandler(in_pUserFunc);
+  if (m_cpSelf == nullptr) {
+    return false;
+  }
+
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = nullptr;
+    return false;
+  }
+
+  RemoveOldDumpFiles();
+  return true;
+}
+
 // OFFSET: 0x0041B4DF
 // FUNCTION: fn_00986
 unsigned int __stdcall NMyMiniDumpUnhandledExceptionHandler::MiniDumpWriteDumpThread(void* in_pParam) {
@@ -260,4 +312,15 @@ void NMyMiniDumpUnhandledExceptionHandler::DestroyInstance() {
 LONG WINAPI NMyMiniDumpUnhandledExceptionHandler::MyUnhandledExceptionFilter(EXCEPTION_POINTERS* in_pExceptionInfo) {
   CreateMiniDump(in_pExceptionInfo);
   return EXCEPTION_EXECUTE_HANDLER;
+}
+
+// OFFSET: 0x0041D2A8
+// FUNCTION: fn_00995
+void NMyMiniDumpUnhandledExceptionHandler::SigfpeHandler(int in_Sig) {
+  CreateMiniDump(static_cast<EXCEPTION_POINTERS*>(_pxcptinfoptrs));
+}
+
+// FOLDED: fn_00995
+void NMyMiniDumpUnhandledExceptionHandler::SigsegvHandler(int in_Sig) {
+  CreateMiniDump(static_cast<EXCEPTION_POINTERS*>(_pxcptinfoptrs));
 }
