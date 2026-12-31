@@ -739,8 +739,8 @@ void constructor(LexState* ls, expdesc* t) {
   int line = ls->linenumber;
   int pc = luaK_codeABC(fs, OP_NEWTABLE, 0, 0, 0);
   ConsControl cc;
-  init_exp(t, VRELOCABLE, pc);
   cc.na = cc.nh = cc.tostore = 0;
+  init_exp(t, VRELOCABLE, pc);
   cc.t = t;
   init_exp(&cc.v, VVOID, 0);
   luaK_exp2nextreg(ls->fs, t);
