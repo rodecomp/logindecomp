@@ -220,6 +220,23 @@ void correctstack(lua_State *L, TValue *oldstack) {
   L->base = L->stack + (L->base - oldstack);
 }
 
+// OFFSET: 0x00430F2A
+// FUNCTION: fn_01447
+void f_parser(lua_State *L, void *ud) {
+  int i;
+  Proto *tf;
+  Closure *cl;
+  struct SParser *p = cast(struct SParser *, ud);
+  int c = luaZ_lookahead(p->z);
+  luaC_checkGC(L);
+  tf = ((c == LUA_SIGNATURE[0]) ? fn_01945 : fn_01915)(L, p->z, &p->buff, p->name);
+  cl = fn_01475(L, tf->nups, hvalue(gt(L)));
+  cl->l.p = tf;
+  for (i = 0; i < tf->nups; i++)
+    cl->l.upvals[i] = fn_01477(L);
+  setclvalue(L, L->top, cl);
+  incr_top(L);
+}
 
 // OFFSET: 0x00430FE6
 // FUNCTION: fn_01448
