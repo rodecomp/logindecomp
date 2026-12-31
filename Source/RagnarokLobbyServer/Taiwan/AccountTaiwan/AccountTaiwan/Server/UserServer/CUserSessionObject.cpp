@@ -370,6 +370,38 @@ bool CUserSessionObject::Send(const char* in_pBuf, const int in_Len) {
   return false;
 }
 
+// OFFSET: 0x004176D3
+// FUNCTION: fn_00898
+void CUserSessionObject::fn_00898() {
+  unsigned int authCode = rand();
+  SUserData data;
+  memset(&data, 0, sizeof(data));
+  data.m_nAuthCode = authCode;
+  data.m_nAID = m_AID;
+  data.m_nSex = 1;
+  data.m_nTotalUsingTime = m_Sex;
+  data.m_dwIP = GetIPAddr();
+  data.m_nSID = -1;
+  data.m_bIsConnected = 0;
+  _snprintf_s(data.m_szID, sizeof(data.m_szID), _TRUNCATE, "%s", GetID().c_str());
+  _snprintf_s(data.m_szEmail, sizeof(data.m_szEmail), _TRUNCATE, "%s", GetEmail().c_str());
+  _snprintf_s(data.m_szPersonalNum, sizeof(data.m_szPersonalNum), _TRUNCATE, "%s", m_PersonalNumber.c_str());
+  m_AuthCode = m_Grade;
+  _snprintf_s(data.unknown_0084, 17, _TRUNCATE, CBSSAuthTokenMgr::m_cpSelf->GetAuthToken().c_str());
+  CBSSAuthTokenMgr::m_cpSelf->fn_00582(data.m_nAID, data.unknown_0084);
+  CUserList::m_cpSelf->Insert(data.m_nAID, data);
+  CUserSessionObjectPacketHandler::SendPacket_AC_ACCEPT_LOGIN3(this, data);
+  CUserVerify::m_cpSelf->UpdateUserVerify(m_AID, 1200000);
+  CAsyncDBLogMgr::m_cpSelf->AddConnectDBLog(1, m_AID, GetID(), GetIPAddr());
+  Close(
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+      "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp",
+      218, 6000);
+  CEnterTraceLog::m_cpSelf->WriteTraceFmt(
+      "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+      "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp",
+      220, m_SessionID, m_AID, "success login");
+}
 
 // OFFSET: 0x00416F82
 // FUNCTION: fn_00884
