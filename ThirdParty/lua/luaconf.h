@@ -40,7 +40,7 @@
 #define luai_numeq(a, b) ((a) == (b))
 #define luai_numisnan(a) (!luai_numeq((a), (a)))
 
-#define lua_number2int(i, d) ((i) = (int)(d))
+#define lua_number2int(i, d) __asm { __asm fld d __asm fistp i }
 #define lua_number2integer(i, d) ((i) = (lua_Integer)(d))
 
 #define luai_apicheck(L, o) { (void)L; }
