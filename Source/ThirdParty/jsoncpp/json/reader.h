@@ -9,6 +9,8 @@
 
 namespace Json {
 
+std::string codePointToUTF8(unsigned int cp);
+
 class Reader {
 public:
   typedef char Char;
@@ -76,6 +78,7 @@ private:
   void readNumber();
   bool decodeNumber(Token& token);
   bool decodeDouble(Token& token);
+  bool decodeString(Token& token, std::string& decoded);
   bool decodeUnicodeCodePoint(Token& token, Location& current, Location end, unsigned int& unicode);
   bool decodeUnicodeEscapeSequence(Token& token, Location& current, Location end, unsigned int& unicode);
   bool addError(const std::string& message, Token& token, Location extra = nullptr);
