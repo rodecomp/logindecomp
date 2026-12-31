@@ -287,10 +287,23 @@ TreeIterator& TreeIterator::Next() {
   return *this;
 }
 
-struct Tree {
+struct TreeBase {
   TreeNode* head;
   unsigned int size;
 
+  static TreeNode* BuyHeadNode();
+  // INLINED
+  __forceinline TreeBase() : head(nullptr), size(0) {
+    this->head = TreeBase::BuyHeadNode();
+  }
+  // INLINED
+  ~TreeBase() {
+    std::_Deallocate<8>(this->head, 0x28);
+  }
+};
+
+struct Tree : TreeBase {
+  Tree(const Tree& right, const void* al);
   void Tidy();
   void EraseSubtree(TreeNode* rootnode);
   // INLINED
@@ -305,7 +318,6 @@ struct Tree {
   TreeIterator EraseRange(TreeIterator first, TreeIterator last);
   TreeIterator EraseNode(TreeIterator where);
   TreeNode* Extract(TreeIterator where);
-  static TreeNode* BuyHeadNode();
   void Rrotate(TreeNode* wherenode);
   void Lrotate(TreeNode* wherenode);
   // INLINED
@@ -324,7 +336,6 @@ struct Tree {
   }
   TreeNode* CopyNodes(TreeNode* rootnode, TreeNode* wherenode, const Tree* right);
   TreeNode* CopyOrMove(const TreeNode* src);
-  Tree* CopyConstruct(const Tree* right, const void* al);
 };
 
 // INLINED
@@ -367,7 +378,7 @@ void Tree::Lrotate(TreeNode* wherenode) {
 
 // OFFSET: 0x00402430
 // FUNCTION: fn_00084
-TreeNode* Tree::BuyHeadNode() {
+TreeNode* TreeBase::BuyHeadNode() {
   unsigned int node_size = 0x28;
   TreeNode* pnode = static_cast<TreeNode*>(std::_Allocate<8>(node_size));
   pnode->left = pnode;
@@ -573,4 +584,24 @@ TreeNode* Tree::CopyNodes(TreeNode* rootnode, TreeNode* wherenode, const Tree* r
     pnode->right = this->CopyNodes(rootnode->right, pnode, right);
   }
   return newroot;
+}
+
+// OFFSET: 0x00402476
+// FUNCTION: fn_00086
+Tree::Tree(const Tree& right, const void* al) {
+  try {
+    TreeNode* newhead = this->head;
+    newhead->parent = this->CopyNodes(right.head->parent, newhead, &right);
+    this->size = right.size;
+    if (!this->head->parent->isnil) {
+      this->head->left = this->Min(this->head->parent);
+      this->head->right = this->Max(this->head->parent);
+    } else {
+      this->head->left = this->head;
+      this->head->right = this->head;
+    }
+  } catch (...) {
+    this->Tidy();
+    throw;
+  }
 }
