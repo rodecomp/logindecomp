@@ -448,7 +448,7 @@ bool Reader::addError(const std::string& message, Token& token, Location extra) 
   info.token_ = token;
   info.message_ = message;
   info.extra_ = extra;
-  errors_.push_back(info);
+  errors_.emplace_back(info);
   return false;
 }
 
@@ -602,7 +602,7 @@ bool Reader::decodeDouble(Token& token) {
   }
 
   if (count != 1) {
-    return addError(("'" + std::string(token.start_, token.end_)).append("' is not a number."), token);
+    return addError("'" + std::string(token.start_, token.end_) + "' is not a number.", token);
   }
   currentValue() = value;
   return true;

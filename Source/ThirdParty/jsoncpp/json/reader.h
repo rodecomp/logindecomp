@@ -51,6 +51,12 @@ private:
     /* 0000 */ Token token_;
     /* 000C */ std::string message_;
     /* 0024 */ Location extra_;
+
+    // INLINED
+    ErrorInfo() = default;
+
+    // INLINED
+    __forceinline ErrorInfo(const ErrorInfo& other) : token_(other.token_), message_(other.message_), extra_(other.extra_) {}
   };
 
   typedef std::deque<ErrorInfo> Errors;
