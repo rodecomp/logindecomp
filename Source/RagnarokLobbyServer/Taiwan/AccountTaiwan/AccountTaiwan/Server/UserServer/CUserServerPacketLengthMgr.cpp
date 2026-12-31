@@ -36,3 +36,12 @@ bool CUserServerPacketLengthMgr::CreateInstance() {
 
   return true;
 }
+
+// OFFSET: 0x00416BDB
+// FUNCTION: fn_03290
+void CUserServerPacketLengthMgr::DestroyInstance() {
+  if (m_cpSelf != nullptr) {
+    delete m_cpSelf;
+    m_cpSelf = nullptr;
+  }
+}
