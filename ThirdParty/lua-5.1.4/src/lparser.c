@@ -267,6 +267,11 @@ int testnext(LexState* ls, int token) {
   return 0;
 }
 
+// OFFSET: 0x0043E68E
+// FUNCTION: fn_01896
+void error_expected(LexState* ls, int token) {
+  fn_01869(ls, fn_01395(ls->L, "'%s' expected", fn_01870(ls, token)));
+}
 
 // OFFSET: 0x0043E0FB
 // FUNCTION: fn_01884
@@ -359,6 +364,20 @@ void breakstat(LexState* ls) {
   luaK_concat(fs, &bl->breaklist, luaK_jump(fs));
 }
 
+// OFFSET: 0x0043E20E
+// FUNCTION: fn_01889
+void chunk(LexState* ls) {
+  int last = 0;
+  enterlevel(ls);
+  while (!last && !block_follow(ls->t.token)) {
+    FuncState* fs;
+    last = statement(ls);
+    testnext(ls, ';');
+    fs = ls->fs;
+    fs->freereg = fs->nactvar;
+  }
+  ls->L->nCcalls--;
+}
 
 // OFFSET: 0x0043F670
 // FUNCTION: fn_01922
@@ -670,6 +689,37 @@ static __inline void lastlistfield(FuncState* fs, ConsControl* cc) {
   }
 }
 
+// OFFSET: 0x0043E46A
+// FUNCTION: fn_01893
+void constructor(LexState* ls, expdesc* t) {
+  FuncState* fs = ls->fs;
+  int line = ls->linenumber;
+  int pc = luaK_codeABC(fs, OP_NEWTABLE, 0, 0, 0);
+  ConsControl cc;
+  init_exp(t, VRELOCABLE, pc);
+  cc.na = cc.nh = cc.tostore = 0;
+  cc.t = t;
+  init_exp(&cc.v, VVOID, 0);
+  luaK_exp2nextreg(ls->fs, t);
+  checknext(ls, '{');
+  do {
+    if (ls->t.token == '}') break;
+    closelistfield(fs, &cc);
+    switch (ls->t.token) {
+      case TK_NAME:
+        fn_01865(ls);
+        if (ls->lookahead.token != '=') listfield(ls, &cc);
+        else recfield(ls, &cc);
+        break;
+      case '[': recfield(ls, &cc); break;
+      default: listfield(ls, &cc); break;
+    }
+  } while (testnext(ls, ',') || testnext(ls, ';'));
+  check_match(ls, '}', '{', line);
+  lastlistfield(fs, &cc);
+  SETARG_B(fs->f->code[pc], luaO_int2fb(cc.na));
+  SETARG_C(fs->f->code[pc], luaO_int2fb(cc.nh));
+}
 
 // OFFSET: 0x0043EB89
 // FUNCTION: fn_01906
