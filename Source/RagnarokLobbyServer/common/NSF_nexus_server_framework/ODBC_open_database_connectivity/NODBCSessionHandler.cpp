@@ -1,6 +1,44 @@
 #include "NODBCSessionHandler.h"
 
+#include "NODBCSessionMgr.h"
 #include <cstring>
+
+namespace {
+
+// INLINED
+__forceinline NODBCSessionMgr* GetSessionMgr() {
+  return NODBCSessionMgr::m_cpSelf;
+}
+
+}
+
+// OFFSET: 0x004249FD
+// FUNCTION: fn_01317
+NODBCSessionHandler::NODBCSessionHandler(const std::string in_Name) : m_cpSessionObject(nullptr), m_hstmt(SQL_NULL_HSTMT) {
+  m_bOK = false;
+  m_cpSessionObject = GetSessionMgr()->GetSession(in_Name);
+  if (m_cpSessionObject != nullptr) {
+    SQLRETURN result = SQLAllocHandle(SQL_HANDLE_STMT, m_cpSessionObject->m_hdbc, &m_hstmt);
+    if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+      return;
+    }
+  }
+  m_bOK = true;
+}
+
+// OFFSET: 0x00424A8C
+// FUNCTION: fn_01318
+NODBCSessionHandler::~NODBCSessionHandler() {
+  if (m_hstmt != SQL_NULL_HSTMT) {
+    SQLCloseCursor(m_hstmt);
+    SQLFreeHandle(SQL_HANDLE_STMT, m_hstmt);
+    m_hstmt = SQL_NULL_HSTMT;
+  }
+  if (m_cpSessionObject != nullptr) {
+    GetSessionMgr()->PutSession(m_cpSessionObject);
+    m_cpSessionObject = nullptr;
+  }
+}
 
 // OFFSET: 0x00424B1B
 // FUNCTION: fn_01320

@@ -9,6 +9,7 @@ public:
   /* 0008 */ NODBCSessionObject* m_cpSessionObject;
   /* 000C */ SQLHSTMT m_hstmt;
 
+  NODBCSessionHandler(const std::string in_Name);
   virtual ~NODBCSessionHandler();
 
   SQLRETURN BindCol(
