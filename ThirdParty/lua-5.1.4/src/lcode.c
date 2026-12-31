@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stddef.h>
 
 typedef unsigned int lu_int32;
@@ -34,6 +35,56 @@ typedef double lua_Number;
 
 #define BITRK (1 << (SIZE_B - 1))
 #define ISK(x) ((x) & BITRK)
+
+#define luai_numadd(a, b) ((a) + (b))
+#define luai_numsub(a, b) ((a) - (b))
+#define luai_nummul(a, b) ((a) * (b))
+#define luai_numdiv(a, b) ((a) / (b))
+#define luai_nummod(a, b) ((a) - floor((a) / (b)) * (b))
+#define luai_numpow(a, b) (pow(a, b))
+#define luai_numunm(a) (-(a))
+#define luai_numisnan(a) (!((a) == (a)))
+
+typedef enum {
+  OP_MOVE,
+  OP_LOADK,
+  OP_LOADBOOL,
+  OP_LOADNIL,
+  OP_GETUPVAL,
+  OP_GETGLOBAL,
+  OP_GETTABLE,
+  OP_SETGLOBAL,
+  OP_SETUPVAL,
+  OP_SETTABLE,
+  OP_NEWTABLE,
+  OP_SELF,
+  OP_ADD,
+  OP_SUB,
+  OP_MUL,
+  OP_DIV,
+  OP_MOD,
+  OP_POW,
+  OP_UNM,
+  OP_NOT,
+  OP_LEN,
+  OP_CONCAT,
+  OP_JMP,
+  OP_EQ,
+  OP_LT,
+  OP_LE,
+  OP_TEST,
+  OP_TESTSET,
+  OP_CALL,
+  OP_TAILCALL,
+  OP_RETURN,
+  OP_FORLOOP,
+  OP_FORPREP,
+  OP_TFORLOOP,
+  OP_SETLIST,
+  OP_CLOSE,
+  OP_CLOSURE,
+  OP_VARARG
+} OpCode;
 
 typedef enum {
   VVOID,
@@ -129,8 +180,54 @@ typedef struct FuncState {
 
 // OFFSET: 0x00440B38
 // FUNCTION: fn_01961
-int isnumeral(expdesc* e) {
+static int isnumeral(expdesc* e) {
   return (e->k == VKNUM && e->t == NO_JUMP && e->f == NO_JUMP);
+}
+
+// OFFSET: 0x00440709
+// FUNCTION: fn_01951
+int constfolding(OpCode op, expdesc* e1, expdesc* e2) {
+  lua_Number v1, v2, r;
+  if (!isnumeral(e1) || !isnumeral(e2))
+    return 0;
+  v1 = e1->u.nval;
+  v2 = e2->u.nval;
+  switch (op) {
+  case OP_ADD:
+    r = luai_numadd(v1, v2);
+    break;
+  case OP_SUB:
+    r = luai_numsub(v1, v2);
+    break;
+  case OP_MUL:
+    r = luai_nummul(v1, v2);
+    break;
+  case OP_DIV:
+    if (v2 == 0)
+      return 0;
+    r = luai_numdiv(v1, v2);
+    break;
+  case OP_MOD:
+    if (v2 == 0)
+      return 0;
+    r = luai_nummod(v1, v2);
+    break;
+  case OP_POW:
+    r = luai_numpow(v1, v2);
+    break;
+  case OP_UNM:
+    r = luai_numunm(v1);
+    break;
+  case OP_LEN:
+    return 0;
+  default:
+    r = 0;
+    break;
+  }
+  if (luai_numisnan(r))
+    return 0;
+  e1->u.nval = r;
+  return 1;
 }
 
 // OFFSET: 0x00440A93
