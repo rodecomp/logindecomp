@@ -35,3 +35,12 @@ bool CCriticalErrorLog::CreateInstance() {
 
   return true;
 }
+
+// OFFSET: 0x004198A7
+// FUNCTION: fn_03277
+void CCriticalErrorLog::DestroyInstance() {
+  if (m_cpSelf != nullptr) {
+    delete m_cpSelf;
+    m_cpSelf = nullptr;
+  }
+}
