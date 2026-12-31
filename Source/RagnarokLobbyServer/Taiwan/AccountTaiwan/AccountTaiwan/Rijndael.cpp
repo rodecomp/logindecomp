@@ -382,11 +382,6 @@ void AESDecrypt(const char* in, char* out) {
 CRijndael::CRijndael() : m_bKeyInit(false) {
 }
 
-// OFFSET: 0x0040C01B
-// FUNCTION: fn_00432
-CRijndael::~CRijndael() {
-}
-
 // OFFSET: 0x0040C048
 // FUNCTION: fn_00434
 void CRijndael::DecryptBlock(char const* in, char* result) {
