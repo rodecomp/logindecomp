@@ -250,6 +250,73 @@ void CCharacterServer::ProcessMessage() {
   }
 }
 
+// OFFSET: 0x00413B91
+// FUNCTION: fn_00736
+void CCharacterServer::fn_00736(const SOCKET in_Socket, const unsigned long in_IP) {
+  const int sid = CServerInfoList::m_cpSelf->GetSID(in_IP, 2);
+  NStreamObject* cpStream = NStreamObjectMgr::m_cpSelf->Alloc(0x5000, 0x19000);
+  if (cpStream == nullptr) {
+    closesocket(in_Socket);
+    return;
+  }
+
+  CCharacterSessionObject* cpSession = m_cpSessionObjectMgr->GetSession();
+  if (cpSession == nullptr) {
+    closesocket(in_Socket);
+    NStreamObjectMgr::m_cpSelf->Free(cpStream);
+    return;
+  }
+
+  cpStream->Init(&cpSession->m_PacketHandler, &s_characterServerStreamOperationPacketLength);
+  cpSession->fn_00788(cpStream, in_IP, sid, CServerInfoList::m_cpSelf->fn_01299(sid));
+
+  auto result = m_SessionObjectContainer.insert(std::map<__int64, CCharacterSessionObject*>::value_type(cpSession->m_SessionID, cpSession));
+  if (!result.second) {
+    closesocket(in_Socket);
+    NStreamObjectMgr::m_cpSelf->Free(cpStream);
+    m_cpSessionObjectMgr->Put(cpSession);
+    return;
+  }
+
+  if (!cpStream->fn_01338(in_Socket)) {
+    m_SessionObjectContainer.erase(result.first);
+    closesocket(in_Socket);
+    NStreamObjectMgr::m_cpSelf->Free(cpStream);
+    m_cpSessionObjectMgr->Put(cpSession);
+    return;
+  }
+
+  NOutputTextMgr::InsertFmt(
+      NOutputTextMgr::m_cpSelf, "[%s] accept session object( %s )", cpSession->GetName().c_str(), fn_01133(cpSession->GetIPAddr()));
+}
+
+// OFFSET: 0x00413D14
+// FUNCTION: fn_00737
+void CCharacterServer::Process() {
+  ProcessMessage();
+
+  m_SessionCount = m_SessionObjectContainer.size();
+  std::vector<CCharacterSessionObject*> deleteList;
+  for (auto iter = m_SessionObjectContainer.begin(); iter != m_SessionObjectContainer.end(); ++iter) {
+    CCharacterSessionObject* cpSession = iter->second;
+    if (!cpSession->Process()) {
+      deleteList.push_back(cpSession);
+    }
+  }
+
+  for (auto iter = deleteList.begin(); iter != deleteList.end(); ++iter) {
+    CCharacterSessionObject* cpSession = *iter;
+    std::map<__int64, CCharacterSessionObject*>::const_iterator mapIter = m_SessionObjectContainer.find(cpSession->m_SessionID);
+    if (mapIter != m_SessionObjectContainer.end()) {
+      NOutputTextMgr::InsertFmt(
+          NOutputTextMgr::m_cpSelf, "[%s] disconnect session object( %s )", cpSession->GetName().c_str(), fn_01133(cpSession->GetIPAddr()));
+      m_SessionObjectContainer.erase(mapIter);
+      NStreamObjectMgr::m_cpSelf->Free(cpSession->m_cpStream);
+      m_cpSessionObjectMgr->Put(cpSession);
+    }
+  }
+}
+
 // OFFSET: 0x00413E6E
 // FUNCTION: fn_00738
 bool CCharacterServer::Send(const int in_SID, const void* in_pData, const unsigned int in_Len) {

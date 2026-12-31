@@ -39,6 +39,7 @@ public:
   void Close(const char* in_pSourceFileName, int in_SourceLineNum);
   void Init(NPacketHandler* in_handler, NStreamOperationPacketLength* in_packetLength);
   bool OnSend(unsigned int in_bytes);
+  bool fn_01338(const SOCKET in_socket);
   bool SendData();
 };
 
