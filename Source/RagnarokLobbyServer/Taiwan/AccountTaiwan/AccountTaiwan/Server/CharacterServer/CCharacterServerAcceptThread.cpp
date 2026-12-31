@@ -50,11 +50,11 @@ bool CCharacterServerAcceptThread::Create() {
     return false;
   }
 
-  NOutputTextMgr::InsertFmt(NOutputTextMgr::m_cpSelf, "[CharacterServer] listen %s:%d", fn_01133(m_IPAddr), m_Port);
+  NOutputTextMgr::InsertFmt(NOutputTextMgr::m_cpSelf, "[CharacterServer] listen %s:%d", NIPAddrcnv(m_IPAddr), m_Port);
   CCriticalErrorLog::GetObj()->WriteFmt(
       "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\server\\characterserver\\"
       "ccharacterserveracceptthread.cpp",
-      51, "[CharacterServer] listen %s:%d", fn_01133(m_IPAddr), m_Port);
+      51, "[CharacterServer] listen %s:%d", NIPAddrcnv(m_IPAddr), m_Port);
   return true;
 }
 
