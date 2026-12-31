@@ -1,10 +1,15 @@
 #include "CUserSessionObjectPacketHandler.h"
 
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CCharacterServerInfo.h"
 #include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CEnterTraceLog.h"
 #include "RagnarokLobbyServer/common/NIPAddr.h"
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CUserList.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NLinearPacketQueue.h"
+#include <windows.h>
 #include <cstdio>
+#include <cstring>
 #include <tuple>
+#include <vector>
 
 class CUserServerPacketLengthMgr {
 public:
@@ -40,6 +45,18 @@ public:
 };
 
 #pragma pack(push, 1)
+struct PACKET_AC_ACCEPT_LOGIN3 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ short PacketLength;
+  /* 0004 */ int AuthCode;
+  /* 0008 */ unsigned long AID;
+  /* 000C */ unsigned long userLevel;
+  /* 0010 */ unsigned long lastLoginIP;
+  /* 0014 */ char lastLoginTime[26];
+  /* 002E */ unsigned char Sex;
+  /* 002F */ char webAuthToken[16];
+};
+
 struct PACKET_AC_REFUSE_LOGIN {
   /* 0000 */ short PacketType;
   /* 0002 */ unsigned char ErrorCode;
@@ -47,6 +64,7 @@ struct PACKET_AC_REFUSE_LOGIN {
 };
 #pragma pack(pop)
 
+static_assert(sizeof(PACKET_AC_ACCEPT_LOGIN3) == 0x3F, "");
 static_assert(sizeof(PACKET_AC_REFUSE_LOGIN) == 0x17, "");
 
 // OFFSET: 0x004116EF
@@ -139,6 +157,26 @@ int CUserSessionObjectPacketHandler::Process() {
   this->DispatchPacket(static_cast<short>(header), packetSize, pPacket);
   this->m_recvQueue->Remove(packetSize);
   return 1;
+}
+
+// OFFSET: 0x0041809A
+// FUNCTION: fn_00915
+void CUserSessionObjectPacketHandler::SendPacket_AC_ACCEPT_LOGIN3(CUserSessionObject* in_cpSession, const SUserData& in_UserData) {
+  PACKET_AC_ACCEPT_LOGIN3 packet;
+  SecureZeroMemory(&packet, sizeof(packet));
+  packet.lastLoginIP = 0;
+  packet.PacketType = 0x0B6A;
+  packet.AuthCode = in_UserData.m_nAuthCode;
+  packet.AID = in_UserData.m_nAID;
+  packet.Sex = static_cast<unsigned char>(in_UserData.m_nTotalUsingTime);
+  packet.userLevel = in_cpSession->m_AuthCode;
+  memcpy_s(packet.webAuthToken, sizeof(packet.webAuthToken), in_UserData.unknown_0084, 16);
+
+  std::vector<SERVER_ADDR> serverList = CCharacterServerInfo::m_cpSelf->GetServerList();
+  int serverListBytes = static_cast<int>(serverList.size()) * sizeof(SERVER_ADDR);
+  packet.PacketLength = static_cast<short>(sizeof(packet) + serverListBytes);
+  in_cpSession->Send(reinterpret_cast<const char*>(&packet), sizeof(packet));
+  in_cpSession->Send(reinterpret_cast<const char*>(serverList.data()), serverListBytes);
 }
 
 // OFFSET: 0x00418162
