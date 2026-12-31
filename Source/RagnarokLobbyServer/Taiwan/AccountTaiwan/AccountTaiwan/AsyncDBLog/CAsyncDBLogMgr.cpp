@@ -320,6 +320,18 @@ void Tree::Tidy() {
   this->EraseRange(&result, TreeIterator{this->head->left}, TreeIterator{this->head});
 }
 
+// OFFSET: 0x00401E5F
+// FUNCTION: fn_00069
+void Tree::EraseSubtree(TreeNode* rootnode) {
+  for (TreeNode* pnode = rootnode; !pnode->isnil; rootnode = pnode) {
+    this->EraseSubtree(pnode->right);
+    pnode = pnode->left;
+    rootnode->value.~TreeValue();
+    rootnode->key.~TreeKey();
+    unsigned int node_size = 0x28;
+    std::_Deallocate<8>(rootnode, node_size);
+  }
+}
 
 
 
