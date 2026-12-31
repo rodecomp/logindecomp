@@ -43,6 +43,8 @@ public:
   /* 0084 */ NODBCSessionThread* m_cpThread;
   /* 0088 */ LogFunction m_Log;
 
+  NODBCSessionMgr(LogFunction in_Log);
+  bool Create(unsigned int in_Count);
   ~NODBCSessionMgr() override;
   void Destroy();
   std::tuple<bool, std::string, std::string, int> fn_01040(const std::string in_Name, const std::string in_ConnectionStr, const unsigned int in_Count);

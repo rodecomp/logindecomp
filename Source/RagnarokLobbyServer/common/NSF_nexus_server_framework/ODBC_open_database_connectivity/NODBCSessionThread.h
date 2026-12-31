@@ -13,6 +13,7 @@ public:
   ~NODBCSessionThread() override;
   unsigned int ThreadFunction() override;
   void PostThreadQuitMessage() override;
+  void Receive(unsigned int in_Msg, unsigned int in_wParam, unsigned int in_lParam) override;
   bool Start();
   void Stop();
 };

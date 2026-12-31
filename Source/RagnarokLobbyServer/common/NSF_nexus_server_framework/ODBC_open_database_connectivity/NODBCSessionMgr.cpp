@@ -8,6 +8,40 @@
 // GLOBAL: gl_00149
 NODBCSessionMgr* NODBCSessionMgr::m_cpSelf;
 
+
+// OFFSET: 0x0041E512
+// FUNCTION: fn_01032
+bool NODBCSessionMgr::Create(unsigned int in_Count) {
+  m_cpThread = new (std::nothrow) NODBCSessionThread(m_Log);
+  if (!m_cpThread) {
+    return false;
+  }
+  if (!m_cpThread->m_bOK) {
+    delete m_cpThread;
+    m_cpThread = nullptr;
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x0041E57D
+// FUNCTION: fn_01033
+bool NODBCSessionMgr::CreateInstance(LogFunction in_Log) {
+  if (m_cpSelf) {
+    return false;
+  }
+  m_cpSelf = new (std::nothrow) NODBCSessionMgr(in_Log);
+  if (!m_cpSelf) {
+    return false;
+  }
+  if (!m_cpSelf->m_bOK) {
+    delete m_cpSelf;
+    m_cpSelf = nullptr;
+    return false;
+  }
+  return true;
+}
+
 // OFFSET: 0x0041E668
 // FUNCTION: fn_01035
 void NODBCSessionMgr::DestroyInstance() {
