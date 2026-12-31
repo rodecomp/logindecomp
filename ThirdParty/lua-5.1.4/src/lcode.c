@@ -312,11 +312,15 @@ static __forceinline void dischargejpc(FuncState* fs) {
 // OFFSET: 0x00440C07
 // FUNCTION: fn_01964
 static int luaK_code(FuncState* fs, Instruction i, int line) {
+  // GLOBAL: gl_00224
+  static const char codeOverflow[] = "code size overflow";
+  // GLOBAL: gl_00225
+  static const char lineInfoOverflow[] = "code size overflow";
   Proto* f = fs->f;
   dischargejpc(fs);
-  luaM_growvector(fs->L, f->code, fs->pc, f->sizecode, Instruction, MAX_INT, "code size overflow");
+  luaM_growvector(fs->L, f->code, fs->pc, f->sizecode, Instruction, MAX_INT, codeOverflow);
   f->code[fs->pc] = i;
-  luaM_growvector(fs->L, f->lineinfo, fs->pc, f->sizelineinfo, int, MAX_INT, "code size overflow");
+  luaM_growvector(fs->L, f->lineinfo, fs->pc, f->sizelineinfo, int, MAX_INT, lineInfoOverflow);
   f->lineinfo[fs->pc] = line;
   return fs->pc++;
 }
