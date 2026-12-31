@@ -36,6 +36,8 @@
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/BSS/CBSSAuthTokenMgr.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountDB.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountServerMgr.cpp": 0,
+  "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CButton.cpp": 0,
+  "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CCharacterServerInfo.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CEnterTraceLog.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CUserVerify.cpp": 0,
   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/GoogleOTP/CGoogleOTPMgr.cpp": 0,
