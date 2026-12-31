@@ -356,6 +356,42 @@ bool Reader::addError(const std::string& message, Token& token, Location extra) 
   return false;
 }
 
+// OFFSET: 0x0040381B
+// FUNCTION: fn_00124
+bool Reader::decodeNumber(Token& token) {
+  bool isDouble = false;
+  for (Location inspect = token.start_; inspect != token.end_; ++inspect) {
+    isDouble = isDouble || in(*inspect, '.', 'e', 'E', '+') || (*inspect == '-' && inspect != token.start_);
+  }
+  if (isDouble) {
+    return decodeDouble(token);
+  }
+  Location current = token.start_;
+  bool isNegative = *current == '-';
+  if (isNegative) {
+    ++current;
+  }
+  unsigned int threshold = (isNegative ? unsigned(-Value::minInt) : Value::maxUInt) / 10;
+  unsigned int value = 0;
+  while (current < token.end_) {
+    Char c = *current++;
+    if (c < '0' || c > '9') {
+      return addError("'" + std::string(token.start_, token.end_) + "' is not a number.", token);
+    }
+    if (value >= threshold) {
+      return decodeDouble(token);
+    }
+    value = value * 10 + unsigned(c - '0');
+  }
+  if (isNegative) {
+    currentValue() = -int(value);
+  } else if (value <= unsigned(Value::maxInt)) {
+    currentValue() = int(value);
+  } else {
+    currentValue() = value;
+  }
+  return true;
+}
 
 
 // OFFSET: 0x00403FBD
