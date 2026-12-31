@@ -316,7 +316,7 @@ Value& Value::operator[](unsigned int index) {
   if (it != value_.map_->end() && it->first == key) {
     return it->second;
   }
-  return value_.map_->insert(it, std::make_pair(key, null))->second;
+  return value_.map_->insert(it, std::pair<CZString, Value>(key, null))->second;
 }
 
 // OFFSET: 0x00401BA9
@@ -336,7 +336,7 @@ Value& Value::resolveReference(const char* key, bool) {
   if (it != value_.map_->end() && it->first == name) {
     return it->second;
   }
-  return value_.map_->insert(it, ObjectValues::value_type(name, null))->second;
+  return value_.map_->insert(it, std::pair<CZString, Value>(name, null))->second;
 }
 
 // OFFSET: 0x00401C97
