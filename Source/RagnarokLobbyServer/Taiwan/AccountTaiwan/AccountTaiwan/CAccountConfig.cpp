@@ -1,6 +1,7 @@
 #include "CAccountConfig.h"
 #include "CConnectionIPRestriction.h"
 #include "CPermistionIP.h"
+#include "CStringCrypt.h"
 #include "RagnarokLobbyServer/common/InfoScript.h"
 #include "RagnarokLobbyServer/common/NIPAddr.h"
 #include "RagnarokLobbyServer/common/NUtil.h"
@@ -42,19 +43,6 @@ struct CResult {
   /* 0004 */ std::string m_strMessage;
 
   CResult(const CResultSource& in_Source);
-};
-
-class CStringCrypt {
-public:
-  /* 0000 */ void* m_vtable;
-  /* 0004 */ unsigned long m_unknown_0004;
-  /* 0008 */ unsigned long m_unknown_0008;
-  /* 000C */ unsigned long m_unknown_000C;
-  /* 0010 */ std::string m_unknown_0010;
-
-  CStringCrypt(unsigned long in_1, unsigned long in_2, unsigned long in_3, std::string in_Key);
-  ~CStringCrypt();
-  CResult fn_01144(std::string in_Data);
 };
 
 class NLuaState {
