@@ -33,3 +33,37 @@ const char* CInfoScript::GetInfo(const char* lpszColumn) {
   return pszResult;
 }
 
+// OFFSET: 0x00418998
+// FUNCTION: fn_00936
+void CInfoScript::Open(const char* pszFile) {
+  m_mapInfo.clear();
+
+  FILE* fp = fopen(pszFile, "r");
+  if (fp == nullptr) {
+    CCriticalErrorLog::GetObj()->Log(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\infoscript.cpp",
+        35, "%s open failed!", pszFile);
+    return;
+  }
+
+  char buf[256];
+  char szColumn[256];
+  char szData[256];
+  memset(buf, 0, sizeof(buf));
+  memset(szColumn, 0, sizeof(szColumn));
+  memset(szData, 0, sizeof(szData));
+
+  while (!feof(fp)) {
+    memset(buf, 0, sizeof(buf));
+    fgets(buf, sizeof(buf), fp);
+    if (strlen(buf) >= 3 && strstr(buf, "//") == nullptr) {
+      sscanf(buf, "%s %s", szColumn, szData);
+      _strupr(szColumn);
+      printf("%s %s\n", szColumn, szData);
+      m_mapInfo[szColumn] = szData;
+    }
+  }
+
+  fclose(fp);
+  _flushall();
+}
