@@ -251,7 +251,52 @@ void CCharacterSessionObjectPacketHandler::DispatchPacket(const unsigned short i
   }
 }
 
+// OFFSET: 0x0041539E
+// FUNCTION: fn_00811
+void CCharacterSessionObjectPacketHandler::OnHA_CHAR_EXIT(const PACKET_HA_CHAR_EXIT* in_pPacket) {
+  std::pair<bool, SUserData> ret = CUserList::GetObj()->fn_00352(in_pPacket->AID);
+  if (ret.first == true) {
+    CAsyncDBLogMgr::GetObj()->fn_00442(0, ret.second.m_nAID, ret.second.m_szID, NIPAddr(ret.second.m_dwIP));
+    CBSSAuthTokenMgr::GetObj()->fn_00582(ret.second.m_nAID, "");
+    CUserList::GetObj()->fn_00349(in_pPacket->AID);
+  }
+}
 
+// OFFSET: 0x00415442
+// FUNCTION: fn_00812
+void CCharacterSessionObjectPacketHandler::OnHA_LOGON(const PACKET_HA_LOGON* in_pPacket) {
+  CCharacterServerInfo::GetObj()->fn_00245(in_pPacket->SID, in_pPacket->userCount);
+  this->m_cpCharacterSessionObject->m_UserCount = in_pPacket->userCount;
+  SUserData* pUser = CUserList::GetObj()->fn_00351(in_pPacket->AID);
+  if (pUser == nullptr) {
+    PACKET_AH_LOGON_NOTEXIST sendPacket = {0x2907, in_pPacket->AID};
+    this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
+    return;
+  }
+  if (in_pPacket->AuthCode != pUser->m_nAuthCode) {
+    PACKET_AH_LOGON_NOTEXIST sendPacket = {0x2907, in_pPacket->AID};
+    this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
+    return;
+  }
+  if (pUser->m_bIsConnected != 0 && pUser->m_nSID != this->m_cpCharacterSessionObject->m_SID) {
+    PACKET_AH_LOGON_NOTEXIST sendPacket = {0x2907, in_pPacket->AID};
+    this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
+    return;
+  }
+  CUserVerify::GetObj()->fn_00375(in_pPacket->AID, 1200000);
+  pUser->m_bIsConnected = 1;
+  pUser->m_nSID = this->m_cpCharacterSessionObject->m_SID;
+  PACKET_AH_LOGON_EXIST sendPacket;
+  SecureZeroMemory(&sendPacket, sizeof(sendPacket));
+  sendPacket.unknown_0062 = pUser->m_nUnknown_007C;
+  sendPacket.PacketType = 0x29d0;
+  sendPacket.AID = pUser->m_nAID;
+  std::memcpy(sendPacket.PersonalNumber, pUser->m_szPersonalNum, sizeof(sendPacket.PersonalNumber));
+  std::memcpy(sendPacket.emailAddress, pUser->m_szEmail, sizeof(sendPacket.emailAddress));
+  std::memcpy(sendPacket.ID, pUser->m_szID, sizeof(sendPacket.ID));
+  _strlwr_s(sendPacket.ID, sizeof(sendPacket.ID));
+  this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
+}
 
 // OFFSET: 0x004155D7
 // FUNCTION: fn_00813
