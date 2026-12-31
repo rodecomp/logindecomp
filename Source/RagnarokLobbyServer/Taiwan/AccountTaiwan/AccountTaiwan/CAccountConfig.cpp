@@ -195,7 +195,12 @@ bool CAccountConfig::LoadLua() {
   fn_01176(luaState.m_pState, fn_00214, 0);
   fn_01195(luaState.m_pState, -10002, "AdminServer_AddPermistionIP");
 
-  if (fn_01239(luaState.m_pState, "AccountConfig.lua") != 0 || fn_01174(luaState.m_pState, 0, 0, 0) != 0) {
+  if (fn_01239(luaState.m_pState, "AccountConfig.lua") != 0) {
+    MessageBoxA(nullptr, fn_01205(luaState.m_pState, -1, nullptr), "CAccountConfig", 0);
+    return false;
+  }
+
+  if (fn_01174(luaState.m_pState, 0, 0, 0) != 0) {
     MessageBoxA(nullptr, fn_01205(luaState.m_pState, -1, nullptr), "CAccountConfig", 0);
     return false;
   }
@@ -211,13 +216,13 @@ bool CAccountConfig::LoadLua() {
     return false;
   }
 
-  if (fn_01202(luaState.m_pState, -2)) {
-    return true;
+  if (!fn_01202(luaState.m_pState, -2)) {
+    std::string strMessage = fn_00190(std::string("error found :", 13), std::string(fn_01205(luaState.m_pState, -1, nullptr)));
+    MessageBoxA(nullptr, strMessage.c_str(), "CAccountConfig", 0);
+    return false;
   }
 
-  std::string strMessage = fn_00190(std::string("error found :", 13), std::string(fn_01205(luaState.m_pState, -1, nullptr)));
-  MessageBoxA(nullptr, strMessage.c_str(), "CAccountConfig", 0);
-  return false;
+  return true;
 }
 
 // OFFSET: 0x004065D2
