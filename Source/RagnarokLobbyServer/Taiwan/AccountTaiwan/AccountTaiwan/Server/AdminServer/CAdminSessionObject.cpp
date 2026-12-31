@@ -1,3 +1,6 @@
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/CharacterServer/CCharacterServer.h"
+#include "CAdminServerFileLog.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NPacketHandler.h"
 #include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CEnterTraceLog.h"
 
 #include <memory>
@@ -15,14 +18,15 @@ public:
   bool Send(const char* in_pBuffer, const int in_Bytes);
 };
 
-class NMessageQueue {
-public:
-  /* 0000 */ char unknown_0000[0x30];
-  /* 0030 */ HANDLE m_hSemaphore;
-  /* 0034 */ char unknown_0034[0x4];
+class CAdminSessionObject;
 
-  void Put(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
-  std::tuple<bool, unsigned int, unsigned int, unsigned int> Get();
+class CAdminSessionObjectPacketHandler : public NPacketHandler {
+public:
+  /* 0008 */ CAdminSessionObject* m_cpSession;
+  /* 000C */ DWORD m_LastPacketTime;
+
+  unsigned int GetObjectID() override;
+  int Process() override;
 };
 
 template <typename T>
@@ -63,11 +67,12 @@ public:
 
   /* 0004 */ char unknown_0004[0x24];
   /* 0028 */ lcProcessStep m_ProcessStep;
-  /* 0034 */ char unknown_0034[0x10];
+  /* 0034 */ CAdminSessionObjectPacketHandler m_PacketHandler;
   /* 0044 */ NStreamObject* m_cpStreamObject;
   /* 0048 */ NScheduler<CAdminSessionObject> m_Scheduler;
   /* 0054 */ NMessageQueue m_MessageQueue;
-  /* 008C */ char unknown_008C[0xC];
+  /* 008C */ NIPAddr m_IPAddr;
+  /* 0094 */ char unknown_0094[0x4];
   /* 0098 */ unsigned long m_DisconnectTime;
   /* 009C */ unsigned int m_IdentityKey;
   /* 00A0 */ unsigned long m_LastSendTime;
@@ -77,6 +82,12 @@ public:
   virtual void AddDisconnectReqCnt(const char* in_pSourceFileName, const int in_SourceLineNum) = 0;
   virtual int GetDisconnectReqCnt() = 0;
 
+  // FOLDED: fn_00621
+  NIPAddr GetIPAddr() {
+    return m_IPAddr;
+  }
+  bool fn_00690();
+  void OnUserKick(const unsigned int in_AID);
   void MessageProcess();
   void CloseProcess();
   bool Send(const char* in_pBuffer, const int in_Bytes);
@@ -86,7 +97,7 @@ public:
 // FUNCTION: fn_00688
 void CAdminSessionObject::MessageProcess() {
   if (WaitForSingleObject(this->m_MessageQueue.m_hSemaphore, 0) == WAIT_OBJECT_0) {
-    std::tuple<bool, unsigned int, unsigned int, unsigned int> ret = this->m_MessageQueue.Get();
+    auto ret = this->m_MessageQueue.Get();
     if (std::get<0>(ret) == true && std::get<1>(ret) == 0x20000 && this->m_ProcessStep.m_Step == 1) {
       this->AddDisconnectReqCnt(
         "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
@@ -165,4 +176,49 @@ bool CAdminSessionObject::Send(const char* in_pBuffer, const int in_Bytes) {
     return this->m_cpStreamObject->Send(in_pBuffer, in_Bytes);
   }
   return false;
+}
+
+// OFFSET: 0x00412C25
+// FUNCTION: fn_00690
+bool CAdminSessionObject::fn_00690() {
+  MessageProcess();
+  m_Scheduler.Process(this);
+
+  if (m_ProcessStep.m_Step == 1) {
+    if (GetDisconnectReqCnt() == 0) {
+      m_PacketHandler.Process();
+      if (m_DisconnectTime != 0 && m_DisconnectTime < timeGetTime()) {
+        AddDisconnectReqCnt(
+          "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+          "accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminsessionobject.cpp", 72);
+      }
+    } else {
+      m_ProcessStep.m_Step = 2;
+      m_ProcessStep.m_StepTime = timeGetTime();
+    }
+  } else if (m_ProcessStep.m_Step != 0) {
+    CloseProcess();
+  }
+  return m_ProcessStep.m_Step != 0;
+}
+
+// OFFSET: 0x00412DB5
+// FUNCTION: fn_00694
+void CAdminSessionObject::OnUserKick(const unsigned int in_AID) {
+  if (in_AID == 0) {
+    Send("00110021result=reject", 21);
+    CAdminServerFileLog::m_cpSelf->WriteFmt(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+        "accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminsessionobject.cpp", 221,
+        "%s userkick reject : %u", NIPAddrcnv(GetIPAddr()), in_AID);
+  } else {
+    CCharacterServer::m_cpSelf->SendDisconnect(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+        "accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminsessionobject.cpp", 226, in_AID, 15);
+    Send("00110021result=accept", 21);
+    CAdminServerFileLog::m_cpSelf->WriteFmt(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
+        "accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminsessionobject.cpp", 231,
+        "%s userkick accept : %u", NIPAddrcnv(GetIPAddr()), in_AID);
+  }
 }
