@@ -28,6 +28,7 @@ public:
   void Destroy();
   bool Start();
   void Stop();
+  void* ScalarDeletingDestructor(unsigned char flags);
 };
 
 static_assert(sizeof(NNetworkMgr) == 0x1C, "");

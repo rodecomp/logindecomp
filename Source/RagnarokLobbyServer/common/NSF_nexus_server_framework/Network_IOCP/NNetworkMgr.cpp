@@ -28,6 +28,16 @@ NNetworkMgr::~NNetworkMgr() {
   this->Destroy();
 }
 
+// OFFSET: 0x004238E3
+// FUNCTION: fn_01276
+void* NNetworkMgr::ScalarDeletingDestructor(unsigned char flags) {
+  this->NNetworkMgr::~NNetworkMgr();
+  if (flags & 1) {
+    ::operator delete(this, sizeof(NNetworkMgr));
+  }
+  return this;
+}
+
 // OFFSET: 0x004239EE
 // FUNCTION: fn_01278
 bool NNetworkMgr::CreateInstance() {
