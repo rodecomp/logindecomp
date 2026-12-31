@@ -233,7 +233,8 @@ bool IPRestrictionVectorOps::Buy(unsigned int count) {
 // FUNCTION: fn_00290
 void IPRestrictionTreeOps::FreeNode(IPRestrictionNode* node) {
   node->value.~IPRestrictionMapValue();
-  std::_Deallocate<8>(node, 0x34);
+  std::allocator<IPRestrictionNode> alloc;
+  alloc.deallocate(node, 1);
 }
 
 // OFFSET: 0x004083B0
@@ -243,7 +244,8 @@ void IPRestrictionTreeOps::EraseSubtree(IPRestrictionNode* rootnode) {
     EraseSubtree(pnode->right);
     pnode = pnode->left;
     rootnode->value.~IPRestrictionMapValue();
-    std::_Deallocate<8>(rootnode, 0x34);
+    std::allocator<IPRestrictionNode> alloc;
+    alloc.deallocate(rootnode, 1);
   }
 }
 
