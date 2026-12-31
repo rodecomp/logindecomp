@@ -183,7 +183,7 @@ void CStream::InternalClose(const char* file, int line) {
     m_socket = INVALID_SOCKET;
     unknown_20A0 = 0;
     if (closesocket(socket) != 0) {
-      const char* ip = fn_01133(NIPAddr(m_IP));
+      const char* ip = NIPAddrcnv(NIPAddr(m_IP));
       CCriticalErrorLog* log = CCriticalErrorLog::m_cpSelf;
       log->WriteFmt(
         file, line, "%s - closesocket error, wsagle - %d, %s",
