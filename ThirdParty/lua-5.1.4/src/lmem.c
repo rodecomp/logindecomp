@@ -48,3 +48,9 @@ void* fn_01857(lua_State* L, void* block, size_t osize, size_t nsize) {
   return block;
 }
 
+// OFFSET: 0x0043CF22
+// FUNCTION: fn_01858
+void* luaM_toobig(lua_State* L) {
+  fn_01433(L, "memory allocation error: block too big");
+  return NULL;
+}
