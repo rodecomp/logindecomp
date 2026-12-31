@@ -37,6 +37,19 @@ public:
   }
 };
 
+// OFFSET: 0x0040D1A2
+// FUNCTION: fn_00460
+// OFFSET: 0x0040D13D
+// FUNCTION: fn_00459
+template <class T>
+NRecycleObjectPool<T>::NRecycleObjectPool(const int in_MaxObjCnt) : m_MaxObjCnt(in_MaxObjCnt) {
+  m_bOK = false;
+  InitializeCriticalSection(&m_CS);
+  m_bOK = true;
+}
+
+template NRecycleObjectPool<CConnectDBLogWork>::NRecycleObjectPool(const int);
+template NRecycleObjectPool<CPeakConcurrentUserDBLogWork>::NRecycleObjectPool(const int);
 
 // OFFSET: 0x0040D207
 // FUNCTION: fn_00461
