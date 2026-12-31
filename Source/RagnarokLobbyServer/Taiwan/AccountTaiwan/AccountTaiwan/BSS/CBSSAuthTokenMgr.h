@@ -1,0 +1,24 @@
+#pragma once
+
+class CBSSAuthTokenMgr {
+public:
+  static CBSSAuthTokenMgr* m_cpSelf;
+
+  static bool CreateInstance();
+  static void DestroyInstance();
+
+  /* 0004 */ bool m_bOK;
+
+  // INLINED
+  CBSSAuthTokenMgr() {
+    m_bOK = true;
+  }
+  // INLINED
+  virtual ~CBSSAuthTokenMgr() {
+  }
+
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+};

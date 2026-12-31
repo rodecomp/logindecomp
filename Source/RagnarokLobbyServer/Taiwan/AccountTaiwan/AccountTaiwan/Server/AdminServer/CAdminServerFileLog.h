@@ -1,0 +1,13 @@
+#pragma once
+
+#include "RagnarokLobbyServer/common/NFileLog.h"
+
+class CAdminServerFileLog : public NFileLog {
+public:
+  static CAdminServerFileLog* m_cpSelf;
+
+  static bool CreateInstance();
+
+  CAdminServerFileLog();
+  virtual ~CAdminServerFileLog();
+};
