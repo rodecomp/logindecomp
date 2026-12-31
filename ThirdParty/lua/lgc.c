@@ -55,9 +55,9 @@ LUAI_FUNC void fn_01512(lua_State *L, Table *t);
 LUAI_FUNC void fn_01470(lua_State *L, Closure *c);
 LUAI_FUNC void fn_01471(lua_State *L, Proto *f);
 LUAI_FUNC void fn_01472(lua_State *L, UpVal *uv);
-LUAI_FUNC void fn_01409(lua_State *L, lua_State *L1);
-LUAI_FUNC void fn_01457(lua_State *L, int newsize);
-LUAI_FUNC void fn_01458(lua_State *L, int newsize);
+LUAI_FUNC void luaE_freethread(lua_State *L, lua_State *L1);
+LUAI_FUNC void luaD_reallocCI(lua_State *L, int newsize);
+LUAI_FUNC void luaD_reallocstack(lua_State *L, int newsize);
 LUAI_FUNC void luaD_call(lua_State *L, StkId func, int nResults);
 LUAI_FUNC void fn_01506(lua_State *L, int newsize);
 LUAI_FUNC void *luaM_toobig(lua_State *L);
@@ -361,9 +361,9 @@ void traversestack(global_State *g, lua_State *l) {
     if (l->size_ci <= LUAI_MAXCALLS) {
       int used = l->ci - l->base_ci;
       if (4 * used < l->size_ci && 16 < l->size_ci)
-        fn_01457(l, l->size_ci / 2);
+        luaD_reallocCI(l, l->size_ci / 2);
       if (4 * usedstk < l->stacksize && 90 < l->stacksize)
-        fn_01458(l, l->stacksize / 2);
+        luaD_reallocstack(l, l->stacksize / 2);
     }
   }
 }
@@ -427,7 +427,7 @@ static void freeobj(lua_State *L, GCObject *o) {
     case LUA_TTABLE: fn_01512(L, gco2h(o)); break;
     case LUA_TTHREAD: {
       lua_assert(gco2th(o) != L && gco2th(o) != G(L)->mainthread);
-      fn_01409(L, gco2th(o));
+      luaE_freethread(L, gco2th(o));
       break;
     }
     case LUA_TSTRING: {
