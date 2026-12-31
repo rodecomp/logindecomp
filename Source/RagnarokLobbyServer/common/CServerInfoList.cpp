@@ -36,6 +36,16 @@ CServerInfoList::~CServerInfoList() {
 }
 
 
+// OFFSET: 0x00424121
+// FUNCTION: fn_01299
+std::string CServerInfoList::fn_01299(const int in_nSID) {
+  for (std::vector<SSERVERINFO>::iterator iter = m_ServerInfoList.begin(); iter != m_ServerInfoList.end(); ++iter) {
+    if (iter->m_nSID == in_nSID) {
+      return std::string(iter->m_szName);
+    }
+  }
+  return std::string("unknown");
+}
 
 // OFFSET: 0x00424179
 // FUNCTION: fn_01300
