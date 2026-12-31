@@ -7,34 +7,13 @@
 #define LUA_FILEHANDLE "FILE*"
 #define IO_INPUT 1
 #define IO_OUTPUT 2
-#define tofilep(L) ((FILE**)fn_01233(L, 1, LUA_FILEHANDLE))
-#define pushliteral(L, s) fn_01180(L, s, sizeof(s) - 1)
+#define tofilep(L) ((FILE**)luaL_checkudata(L, 1, LUA_FILEHANDLE))
+#define pushliteral(L, s) lua_pushlstring(L, s, sizeof(s) - 1)
 
-extern void fn_01154(lua_State* L, int narr, int nrec);
-extern void fn_01159(lua_State* L, int idx, const char* k);
-extern void* fn_01171(lua_State* L, size_t size);
-extern size_t fn_01173(lua_State* L, int idx);
-extern void fn_01176(lua_State* L, lua_CFunction fn, int n);
-extern const char* fn_01177(lua_State* L, const char* fmt, ...);
-extern void fn_01180(lua_State* L, const char* s, size_t len);
-extern void fn_01191(lua_State* L, int idx, int n);
 extern void fn_01193(lua_State* L, int idx);
-extern void fn_01195(lua_State* L, int idx, const char* k);
 extern lua_Integer fn_01204(lua_State* L, int idx);
-extern const char* fn_01205(lua_State* L, int idx, size_t* len);
-extern int fn_01223(lua_State* L, int narg, const char* extramsg);
 extern void fn_01226(lua_State* L, int narg);
 extern const char* fn_01228(lua_State* L, int narg, size_t* len);
-extern int fn_01230(lua_State* L, int narg, const char* def, const char* const lst[]);
-extern void fn_01231(lua_State* L, int space, const char* msg);
-extern void* fn_01233(lua_State* L, int narg, const char* tname);
-extern int fn_01234(lua_State* L, const char* fmt, ...);
-extern int fn_01240(lua_State* L, const char* tname);
-extern lua_Integer fn_01243(lua_State* L, int narg, lua_Integer def);
-extern const char* fn_01244(lua_State* L, int narg, const char* def, size_t* len);
-extern char* fn_01246(luaL_Buffer* B);
-extern void fn_01247(luaL_Buffer* B);
-extern void fn_01248(lua_State* L, const char* libname, const luaL_Reg* l);
 
 // GLOBAL: gl_00188
 static const char* const fnames[] = {"input", "output"};
@@ -61,9 +40,9 @@ int pushresult(lua_State* L, int ok, const char* filename) {
   }
   lua_pushnil(L);
   if (filename)
-    fn_01177(L, "%s: %s", filename, strerror(err));
+    lua_pushfstring(L, "%s: %s", filename, strerror(err));
   else
-    fn_01177(L, "%s", strerror(err));
+    lua_pushfstring(L, "%s", strerror(err));
   lua_pushinteger(L, err);
   return 3;
 }
@@ -81,7 +60,7 @@ int io_type(lua_State* L) {
   FILE** p;
   fn_01226(L, 1);
   p = (FILE**)lua_touserdata(L, 1);
-  fn_01159(L, LUA_REGISTRYINDEX, LUA_FILEHANDLE);
+  lua_getfield(L, LUA_REGISTRYINDEX, LUA_FILEHANDLE);
   if (!p || !lua_getmetatable(L, 1) || !lua_rawequal(L, -2, -1))
     lua_pushnil(L);
   else if (!*p)
@@ -96,16 +75,16 @@ int io_type(lua_State* L) {
 FILE* tofile(lua_State* L) {
   FILE** p = tofilep(L);
   if (!*p)
-    fn_01234(L, "attempt to use a closed file");
+    luaL_error(L, "attempt to use a closed file");
   return *p;
 }
 
 // OFFSET: 0x004378A8
 // FUNCTION: fn_01651
 FILE** newfile(lua_State* L) {
-  FILE** p = (FILE**)fn_01171(L, sizeof(FILE*));
+  FILE** p = (FILE**)lua_newuserdata(L, sizeof(FILE*));
   *p = NULL;
-  fn_01159(L, LUA_REGISTRYINDEX, LUA_FILEHANDLE);
+  lua_getfield(L, LUA_REGISTRYINDEX, LUA_FILEHANDLE);
   lua_setmetatable(L, -2);
   return p;
 }
@@ -140,7 +119,7 @@ int io_fclose(lua_State* L) {
 // FUNCTION: fn_01636
 int aux_close(lua_State* L) {
   lua_getfenv(L, 1);
-  fn_01159(L, -1, "__close");
+  lua_getfield(L, -1, "__close");
   return lua_tocfunction(L, -1)(L);
 }
 
@@ -168,7 +147,7 @@ int f_tostring(lua_State* L) {
   if (!f)
     pushliteral(L, "file (closed)");
   else
-    fn_01177(L, "file (%p)", f);
+    lua_pushfstring(L, "file (%p)", f);
   return 1;
 }
 
@@ -176,7 +155,7 @@ int f_tostring(lua_State* L) {
 // FUNCTION: fn_01620
 int io_open(lua_State* L) {
   const char* filename = fn_01228(L, 1, NULL);
-  const char* mode = fn_01244(L, 2, "r", NULL);
+  const char* mode = luaL_optlstring(L, 2, "r", NULL);
   FILE** p = newfile(L);
   *p = fopen(filename, mode);
   return *p ? 1 : pushresult(L, 0, filename);
@@ -186,7 +165,7 @@ int io_open(lua_State* L) {
 // FUNCTION: fn_01621
 int io_popen(lua_State* L) {
   const char* command = fn_01228(L, 1, NULL);
-  const char* mode = fn_01244(L, 2, "r", NULL);
+  const char* mode = luaL_optlstring(L, 2, "r", NULL);
   FILE** p = newfile(L);
   *p = _popen(command, mode);
   return *p ? 1 : pushresult(L, 0, command);
@@ -209,7 +188,7 @@ FILE* getiofile(lua_State* L, int findex) {
   lua_rawgeti(L, LUA_ENVIRONINDEX, findex);
   f = *(FILE**)lua_touserdata(L, -1);
   if (!f)
-    fn_01234(L, "standard %s file is closed", fnames[findex - 1]);
+    luaL_error(L, "standard %s file is closed", fnames[findex - 1]);
   return f;
 }
 
@@ -217,7 +196,7 @@ FILE* getiofile(lua_State* L, int findex) {
 // FUNCTION: fn_01641
 int g_iofile(lua_State* L, int findex, const char* mode) {
   if (lua_type(L, 1) > LUA_TNIL) {
-    const char* filename = fn_01205(L, 1, NULL);
+    const char* filename = lua_tolstring(L, 1, NULL);
     if (filename) {
       FILE** p = newfile(L);
       *p = fopen(filename, mode);
@@ -227,7 +206,7 @@ int g_iofile(lua_State* L, int findex, const char* mode) {
       tofile(L);
       lua_pushvalue(L, 1);
     }
-    fn_01191(L, LUA_ENVIRONINDEX, findex);
+    lua_rawseti(L, LUA_ENVIRONINDEX, findex);
   }
   lua_rawgeti(L, LUA_ENVIRONINDEX, findex);
   return 1;
@@ -252,7 +231,7 @@ int io_readline(lua_State* L);
 void aux_lines(lua_State* L, int idx, int toclose) {
   lua_pushvalue(L, idx);
   lua_pushboolean(L, toclose);
-  fn_01176(L, io_readline, 2);
+  lua_pushcclosure(L, io_readline, 2);
 }
 
 // OFFSET: 0x00436FF9
@@ -286,16 +265,16 @@ int read_line(lua_State* L, FILE* f) {
   luaL_Buffer b;
   luaL_buffinit(L, &b);
   for (;;) {
-    char* p = fn_01246(&b);
+    char* p = luaL_prepbuffer(&b);
     size_t len;
     if (fgets(p, LUAL_BUFFERSIZE, f) == NULL) {
-      fn_01247(&b);
-      return fn_01173(L, -1) > 0;
+      luaL_pushresult(&b);
+      return lua_objlen(L, -1) > 0;
     }
     len = strlen(p);
     if (len && p[len - 1] == '\n') {
       b.p += len - 1;
-      fn_01247(&b);
+      luaL_pushresult(&b);
       return 1;
     }
     b.p += len;
@@ -311,15 +290,15 @@ int read_chars(lua_State* L, FILE* f, size_t count) {
   luaL_buffinit(L, &b);
   chunk = LUAL_BUFFERSIZE;
   do {
-    char* p = fn_01246(&b);
+    char* p = luaL_prepbuffer(&b);
     if (chunk > count)
       chunk = count;
     n = fread(p, 1, chunk, f);
     b.p += n;
     count -= n;
   } while (count && n == chunk);
-  fn_01247(&b);
-  return count == 0 || fn_01173(L, -1) > 0;
+  luaL_pushresult(&b);
+  return count == 0 || lua_objlen(L, -1) > 0;
 }
 
 // OFFSET: 0x004373DE
@@ -332,7 +311,7 @@ int g_read(lua_State* L, FILE* f, int first) {
     success = read_line(L, f);
     i = first + 1;
   } else {
-    fn_01231(L, nargs + LUA_MINSTACK, "too many arguments");
+    luaL_checkstack(L, nargs + LUA_MINSTACK, "too many arguments");
     success = 1;
     for (i = first; nargs-- && success; i++) {
       if (lua_type(L, i) == LUA_TNUMBER) {
@@ -340,15 +319,15 @@ int g_read(lua_State* L, FILE* f, int first) {
         if (!count) {
           int c = getc(f);
           ungetc(c, f);
-          fn_01180(L, NULL, 0);
+          lua_pushlstring(L, NULL, 0);
           success = c != EOF;
         } else {
           success = read_chars(L, f, count);
         }
       } else {
-        const char* format = fn_01205(L, i, NULL);
+        const char* format = lua_tolstring(L, i, NULL);
         if (!format || *format != '*')
-          fn_01223(L, i, "invalid option");
+          luaL_argerror(L, i, "invalid option");
         switch (format[1]) {
           case 'n': {
             lua_Number value;
@@ -369,7 +348,7 @@ int g_read(lua_State* L, FILE* f, int first) {
             success = 1;
             break;
           default:
-            return fn_01223(L, i, "invalid format");
+            return luaL_argerror(L, i, "invalid format");
         }
       }
     }
@@ -401,10 +380,10 @@ int io_readline(lua_State* L) {
   FILE* f = *(FILE**)lua_touserdata(L, lua_upvalueindex(1));
   int success;
   if (!f)
-    fn_01234(L, "file is already closed");
+    luaL_error(L, "file is already closed");
   success = read_line(L, f);
   if (ferror(f))
-    return fn_01234(L, "%s", strerror(errno));
+    return luaL_error(L, "%s", strerror(errno));
   if (success)
     return 1;
   if (lua_toboolean(L, lua_upvalueindex(2))) {
@@ -448,8 +427,8 @@ int f_write(lua_State* L) {
 // FUNCTION: fn_01631
 int f_seek(lua_State* L) {
   FILE* f = tofile(L);
-  int op = fn_01230(L, 2, "cur", seek_modenames);
-  long offset = fn_01243(L, 3, 0);
+  int op = luaL_checkoption(L, 2, "cur", seek_modenames);
+  long offset = luaL_optinteger(L, 3, 0);
   if (fseek(f, offset, seek_mode[op]))
     return pushresult(L, 0, NULL);
   lua_pushinteger(L, ftell(f));
@@ -460,8 +439,8 @@ int f_seek(lua_State* L) {
 // FUNCTION: fn_01632
 int f_setvbuf(lua_State* L) {
   FILE* f = tofile(L);
-  int op = fn_01230(L, 2, NULL, setvbuf_modenames);
-  size_t size = (size_t)fn_01243(L, 3, LUAL_BUFFERSIZE);
+  int op = luaL_checkoption(L, 2, NULL, setvbuf_modenames);
+  size_t size = (size_t)luaL_optinteger(L, 3, LUAL_BUFFERSIZE);
   int result = setvbuf(f, NULL, setvbuf_mode[op], size);
   return pushresult(L, result == 0, NULL);
 }
@@ -514,37 +493,37 @@ void createstdfile(lua_State* L, FILE* f, int k, const char* name) {
   *newfile(L) = f;
   if (k > 0) {
     lua_pushvalue(L, -1);
-    fn_01191(L, LUA_ENVIRONINDEX, k);
+    lua_rawseti(L, LUA_ENVIRONINDEX, k);
   }
   lua_pushvalue(L, -2);
   lua_setfenv(L, -2);
-  fn_01195(L, -3, name);
+  lua_setfield(L, -3, name);
 }
 
 // OFFSET: 0x00437878
 // FUNCTION: fn_01650
 void newfenv(lua_State* L, lua_CFunction closefn) {
-  fn_01154(L, 0, 1);
-  fn_01176(L, closefn, 0);
-  fn_01195(L, -2, "__close");
+  lua_createtable(L, 0, 1);
+  lua_pushcclosure(L, closefn, 0);
+  lua_setfield(L, -2, "__close");
 }
 
 // OFFSET: 0x0043778D
 // FUNCTION: fn_01649
 int luaopen_io(lua_State* L) {
-  fn_01240(L, LUA_FILEHANDLE);
+  luaL_newmetatable(L, LUA_FILEHANDLE);
   lua_pushvalue(L, -1);
-  fn_01195(L, -2, "__index");
-  fn_01248(L, NULL, flib);
+  lua_setfield(L, -2, "__index");
+  luaL_register(L, NULL, flib);
   newfenv(L, io_fclose);
   fn_01193(L, LUA_ENVIRONINDEX);
-  fn_01248(L, "io", iolib);
+  luaL_register(L, "io", iolib);
   newfenv(L, io_noclose);
   createstdfile(L, stdin, IO_INPUT, "stdin");
   createstdfile(L, stdout, IO_OUTPUT, "stdout");
   createstdfile(L, stderr, 0, "stderr");
   lua_settop(L, -2);
-  fn_01159(L, -1, "popen");
+  lua_getfield(L, -1, "popen");
   newfenv(L, io_pclose);
   lua_setfenv(L, -2);
   lua_settop(L, -2);
