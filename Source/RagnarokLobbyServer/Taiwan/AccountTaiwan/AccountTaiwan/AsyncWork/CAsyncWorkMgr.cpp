@@ -9,6 +9,10 @@
 // GLOBAL: gl_00038
 CAsyncWorkMgr* CAsyncWorkMgr::m_cpSelf = nullptr;
 
+struct MyAsyncWorkMgr : CAsyncWorkMgr {
+  CAsyncWorkMgr* Delete(unsigned char flag);
+};
+
 // OFFSET: 0x0040E640
 // FUNCTION: fn_00523
 CAsyncWorkMgr::CAsyncWorkMgr(const unsigned int in_ThreadNum) : NAsyncWorkMgr(in_ThreadNum) {
@@ -18,6 +22,16 @@ CAsyncWorkMgr::CAsyncWorkMgr(const unsigned int in_ThreadNum) : NAsyncWorkMgr(in
 // OFFSET: 0x0040E681
 // FUNCTION: fn_00524
 CAsyncWorkMgr::~CAsyncWorkMgr() {
+}
+
+// OFFSET: 0x0040E6D5
+// FUNCTION: fn_00525
+CAsyncWorkMgr* MyAsyncWorkMgr::Delete(unsigned char flag) {
+  this->CAsyncWorkMgr::~CAsyncWorkMgr();
+  if (flag & 1) {
+    ::operator delete(this, 0x54);
+  }
+  return this;
 }
 
 // OFFSET: 0x0040E6F7
