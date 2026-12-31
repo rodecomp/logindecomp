@@ -1,5 +1,7 @@
 #include "CBSSAuthTokenMgr.h"
 
+#include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountServerMgr.h"
+#include "RagnarokLobbyServer/common/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionHandler.h"
 #include <algorithm>
 #include <ctime>
 #include <functional>
@@ -73,4 +75,22 @@ std::string CBSSAuthTokenMgr::GetAuthToken() {
   CRandomPred RandomPred;
   std::random_shuffle(AuthToken.begin(), AuthToken.end(), RandomPred);
   return AuthToken;
+}
+
+// OFFSET: 0x004104F9
+// FUNCTION: fn_00582
+void CBSSAuthTokenMgr::fn_00582(const unsigned int in_AID, const char* in_pToken) {
+  NODBCSessionHandler session(g_BSSAgencyDSN);
+  SQLLEN aidLength = 0;
+  SQLLEN tokenLength = SQL_NTS;
+  session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, const_cast<unsigned int*>(&in_AID), 0, &aidLength);
+  session.BindParameter(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, 16, 0, const_cast<char*>(in_pToken), 0, &tokenLength);
+
+  SQLRETURN result = session.ExecDirect(std::string("{ call usp_update_auth_token( ?, ? ) }", sizeof("{ call usp_update_auth_token( ?, ? ) }") - 1));
+  if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+    session.LogError(
+        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\bss\\cbssauthtokenmgr.cpp",
+        96, 0);
+    session.Disconnect();
+  }
 }

@@ -24,4 +24,5 @@ public:
     return m_bOK;
   }
   std::string GetAuthToken();
+  void fn_00582(const unsigned int in_AID, const char* in_pToken);
 };
