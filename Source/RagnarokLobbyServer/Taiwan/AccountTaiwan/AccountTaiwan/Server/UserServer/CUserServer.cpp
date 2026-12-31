@@ -1,6 +1,7 @@
 #include "CUserServer.h"
 #include "CUserServerAcceptThread.h"
 #include "CUserServerPacketLengthMgr.h"
+#include "CUserSessionObjectPacketHandler.h"
 #include "RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountConfig.h"
 #include "RagnarokLobbyServer/common/CServerInfoList.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
@@ -9,6 +10,7 @@
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/Network_IOCP/NStreamObjectMgr.h"
 
 #include <new>
+#include <utility>
 #include <vector>
 
 class NStreamOperationPacketLength {
@@ -17,6 +19,12 @@ public:
   // INLINED
   virtual ~NStreamOperationPacketLength() {
   }
+};
+
+class NStreamObject {
+public:
+  void Init(NPacketHandler* in_handler, NStreamOperationPacketLength* in_packetLength);
+  bool fn_01338(const SOCKET in_Socket);
 };
 
 namespace {
@@ -48,6 +56,11 @@ public:
 
     return (packetSize <= in_Bytes) ? packetSize : 0;
   }
+
+  // OFFSET: 0x0041600C
+  // FUNCTION: fn_00845
+  virtual ~NServerStreamOperationPacketLength() {
+  }
 };
 
 // GLOBAL: gl_00112
@@ -56,12 +69,14 @@ NServerStreamOperationPacketLength s_userServerStreamOperationPacketLength;
 
 class CUserSessionObject : public NInter, public NRecycleObject, public NObject {
 public:
-  /* 0028 */ char unknown_0028[0x1C];
+  /* 0028 */ char unknown_0028[0x10];
+  /* 0038 */ CUserSessionObjectPacketHandler m_packetHandler;
   /* 0044 */ NStreamObject* m_cpStream;
   /* 0048 */ char unknown_0048[0x54];
   /* 009C */ DWORD m_ExpireTime;
   /* 00A0 */ unsigned int m_SessionID;
 
+  void fn_00888(NStreamObject* in_pStream, const unsigned long in_IP);
   void OnGoogleOTPResponse(const bool in_bSuccess, const std::string in_ResultMsg);
   void OnLoginResponse(
       const int in_Result,
@@ -76,9 +91,10 @@ public:
   /* 0004 */ char unknown_0004[0x3C];
   /* 0040 */ bool m_bOK;
 
-  virtual CUserSessionObject* Get();
+  virtual NRecycleObject* Get();
   virtual void Put(NRecycleObject* in_pObject);
   virtual ~CUserSessionObjectMgr();
+  virtual CUserSessionObject* GetSession();
 
   CUserSessionObjectMgr(const int in_MaxObjCnt);
   // INLINED
@@ -109,6 +125,12 @@ CUserServer::~CUserServer() {
   Destroy();
   NMessageMgr::m_cpSelf->Remove(GetMyID(), this);
 }
+
+class CUserServerDeletingDestructor : public CUserServer {
+public:
+  void* ScalarDeletingDestructor(unsigned char flags);
+};
+
 
 // OFFSET: 0x004161F0
 // FUNCTION: fn_00849
@@ -232,6 +254,7 @@ void CUserServer::ProcessMessage() {
     }
   }
 }
+
 
 // OFFSET: 0x0041664A
 // FUNCTION: fn_00858
