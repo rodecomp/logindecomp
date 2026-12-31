@@ -318,10 +318,11 @@ void Reader::addComment(Location begin, Location end, CommentPlacement placement
   if (placement == commentAfterOnSameLine) {
     lastValue_->setComment(std::string(begin, end), placement);
   } else {
-    if (!commentsBefore_.empty()) {
-      commentsBefore_ += "\n";
+    std::string& comments = commentsBefore_;
+    if (!comments.empty()) {
+      comments += "\n";
     }
-    commentsBefore_ += std::string(begin, end);
+    comments += std::string(begin, end);
   }
 }
 
