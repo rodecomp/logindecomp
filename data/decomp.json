@@ -49,5 +49,10 @@
   "vendored": {
     "ThirdParty/lua/lua.h": "3e1b968f672c2ad97cee1506c41f8874d18b4497c86a5a206584457767c33d65",
     "ThirdParty/lua-5.1.4/src/lua.h": "875d9998d45b37e3698f7a95edc9628d4ce3b663832a1db02f9c35f189d8e3ab"
-  }
+  },
+  "allowedAsm": [
+    [
+      "__asm fld d __asm fistp i"
+    ]
+  ]
 }
