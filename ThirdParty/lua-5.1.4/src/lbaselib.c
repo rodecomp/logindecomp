@@ -11,10 +11,10 @@
 #define CO_NOR 2
 #define CO_DEAD 3
 
-extern int fn_01597(lua_State* L);
-extern int fn_01598(lua_State* L);
-extern int fn_01599(lua_State* L);
-extern int fn_01600(lua_State* L);
+static int luaB_auxwrap(lua_State* L);
+static int luaB_ipairs(lua_State* L);
+static int luaB_newproxy(lua_State* L);
+static int luaB_pairs(lua_State* L);
 
 // OFFSET: 0x0043563C
 // FUNCTION: fn_01559
@@ -552,7 +552,7 @@ static int luaB_cocreate(lua_State* L) {
 // FUNCTION: fn_01586
 static int luaB_cowrap(lua_State* L) {
   luaB_cocreate(L);
-  lua_pushcclosure(L, fn_01597, 1);
+  lua_pushcclosure(L, luaB_auxwrap, 1);
   return 1;
 }
 
@@ -598,13 +598,83 @@ void base_open(lua_State* L) {
   luaL_register(L, libname_G, base_funcs);
   lua_pushliteral(L, LUA_VERSION);
   lua_setglobal(L, "_VERSION");
-  auxopen(L, "ipairs", fn_01598, ipairsaux);
-  auxopen(L, "pairs", fn_01600, luaB_next);
+  auxopen(L, "ipairs", luaB_ipairs, ipairsaux);
+  auxopen(L, "pairs", luaB_pairs, luaB_next);
   lua_createtable(L, 0, 1);
   lua_pushvalue(L, -1);
   lua_setmetatable(L, -2);
   lua_pushliteral(L, "kv");
   lua_setfield(L, -2, "__mode");
-  lua_pushcclosure(L, fn_01599, 1);
+  lua_pushcclosure(L, luaB_newproxy, 1);
   lua_setglobal(L, "newproxy");
+}
+
+// OFFSET: 0x00436482
+// FUNCTION: fn_01597
+static int luaB_auxwrap(lua_State* L) {
+  lua_State* co = lua_tothread(L, lua_upvalueindex(1));
+  int r = auxresume(L, co, lua_gettop(L));
+  if (r < 0) {
+    if (lua_isstring(L, -1)) {
+      luaL_where(L, 1);
+      lua_insert(L, -2);
+      lua_concat(L, 2);
+    }
+    lua_error(L);
+  }
+  return r;
+}
+
+// OFFSET: 0x004364E4
+// FUNCTION: fn_01598
+static int luaB_ipairs(lua_State* L) {
+  luaL_checktype(L, 1, LUA_TTABLE);
+  lua_pushvalue(L, lua_upvalueindex(1));
+  lua_pushvalue(L, 1);
+  lua_pushinteger(L, 0);
+  return 3;
+}
+
+// OFFSET: 0x0043651C
+// FUNCTION: fn_01599
+static int luaB_newproxy(lua_State* L) {
+  lua_settop(L, 1);
+  lua_newuserdata(L, 0);
+  if (lua_toboolean(L, 1) == 0) {
+    return 1;
+  } else if (lua_isboolean(L, 1)) {
+    lua_newtable(L);
+    lua_pushvalue(L, -1);
+    lua_pushboolean(L, 1);
+    lua_rawset(L, lua_upvalueindex(1));
+  } else {
+    int validproxy = 0;
+    if (lua_getmetatable(L, 1)) {
+      lua_rawget(L, lua_upvalueindex(1));
+      validproxy = lua_toboolean(L, -1);
+      lua_pop(L, 1);
+    }
+    luaL_argcheck(L, validproxy, 1, "boolean or proxy expected");
+    lua_getmetatable(L, 1);
+  }
+  lua_setmetatable(L, 2);
+  return 1;
+}
+
+// OFFSET: 0x004365D8
+// FUNCTION: fn_01600
+static int luaB_pairs(lua_State* L) {
+  luaL_checktype(L, 1, LUA_TTABLE);
+  lua_pushvalue(L, lua_upvalueindex(1));
+  lua_pushvalue(L, 1);
+  lua_pushnil(L);
+  return 3;
+}
+
+// OFFSET: 0x0043660E
+// FUNCTION: fn_01601
+LUA_API int luaopen_base(lua_State* L) {
+  base_open(L);
+  luaL_register(L, "coroutine", co_funcs);
+  return 2;
 }
