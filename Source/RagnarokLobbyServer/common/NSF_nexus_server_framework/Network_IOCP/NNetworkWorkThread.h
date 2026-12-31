@@ -17,6 +17,9 @@ public:
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
 
   bool Start();
+  void* ScalarDeletingDestructor(unsigned char flags);
+  void* ScalarDeletingDestructor_NInter(unsigned char flags);
+  void* ScalarDeletingDestructor_NObject(unsigned char flags);
 
   // INLINED
   bool isOK() const {

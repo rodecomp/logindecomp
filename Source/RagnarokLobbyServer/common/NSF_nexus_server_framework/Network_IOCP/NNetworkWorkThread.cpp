@@ -1,3 +1,4 @@
+#include <new>
 #include "NNetworkWorkThread.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 
@@ -13,6 +14,18 @@ NNetworkWorkThread::NNetworkWorkThread() : NThread("NetworkWorkThread") {
 // FUNCTION: fn_01780
 NNetworkWorkThread::~NNetworkWorkThread() {
   NMessageMgr::m_cpSelf->Remove(this->GetMyID(), this);
+}
+
+
+
+// OFFSET: 0x0043B750
+// FUNCTION: fn_01783
+void* NNetworkWorkThread::ScalarDeletingDestructor(unsigned char flags) {
+  this->NNetworkWorkThread::~NNetworkWorkThread();
+  if (flags & 1) {
+    ::operator delete(this, sizeof(NNetworkWorkThread));
+  }
+  return this;
 }
 
 // FOLDED: fn_00420
