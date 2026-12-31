@@ -4,8 +4,6 @@
 #include "RagnarokLobbyServer/common/NOutputTextMgr.h"
 #include "RagnarokLobbyServer/common/NSF_nexus_server_framework/NMessageMgr.h"
 
-const char* fn_01133(const NIPAddr in_IP);
-
 // OFFSET: 0x00411D9B
 // FUNCTION: fn_00643
 CAdminServerAcceptThread::CAdminServerAcceptThread(const unsigned int in_ParentID, const NIPAddr in_IPAddr, const int in_Port)
@@ -44,8 +42,8 @@ bool CAdminServerAcceptThread::Create() {
     return false;
   }
 
-  NOutputTextMgr::InsertFmt(NOutputTextMgr::m_cpSelf, "[AdminServer] listen %s:%d", fn_01133(m_IPAddr), m_Port);
-  CCriticalErrorLog::m_cpSelf->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminserveracceptthread.cpp", 52, "[AdminServer] listen %s:%d", fn_01133(m_IPAddr), m_Port);
+  NOutputTextMgr::InsertFmt(NOutputTextMgr::m_cpSelf, "[AdminServer] listen %s:%d", NIPAddrcnv(m_IPAddr), m_Port);
+  CCriticalErrorLog::m_cpSelf->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminserveracceptthread.cpp", 52, "[AdminServer] listen %s:%d", NIPAddrcnv(m_IPAddr), m_Port);
   return true;
 }
 
@@ -96,7 +94,7 @@ unsigned int CAdminServerAcceptThread::ThreadFunction() {
         if (CAdminServerConfig::m_cpSelf->IsAllowed(NIPAddr(addr)) == true) {
           NMessageMgr::m_cpSelf->Post(m_ParentID, MSG_ACCEPT, sock, addr);
         } else {
-          CCriticalErrorLog::m_cpSelf->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminserveracceptthread.cpp", 135, "[AdminServer] block un permition ipaddr %s", fn_01133(NIPAddr(addr)));
+          CCriticalErrorLog::m_cpSelf->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\server\\adminserver\\cadminserveracceptthread.cpp", 135, "[AdminServer] block un permition ipaddr %s", NIPAddrcnv(NIPAddr(addr)));
         }
       }
     }
