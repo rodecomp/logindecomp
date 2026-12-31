@@ -2,10 +2,13 @@
 
 #include <string>
 
+struct CResult;
+
 class CAccountConfig {
 public:
   static CAccountConfig* m_cpSelf;
 
+  static bool CreateInstance();
   static void DestroyInstance();
 
   /* 0000 */ char m_szModuleFileName[0x104];
@@ -31,6 +34,8 @@ public:
   }
 
   bool Create();
+  CResult LoadDBPasswords();
+  bool LoadLua();
   std::string GetBSSAgencyDBPasswd() const;
   std::string GetGlobalInfoDBPasswd() const;
   std::string GetLogDBPasswd() const;
