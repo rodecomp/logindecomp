@@ -324,3 +324,12 @@ void NMyMiniDumpUnhandledExceptionHandler::SigfpeHandler(int in_Sig) {
 void NMyMiniDumpUnhandledExceptionHandler::SigsegvHandler(int in_Sig) {
   CreateMiniDump(static_cast<EXCEPTION_POINTERS*>(_pxcptinfoptrs));
 }
+
+// OFFSET: 0x0041BE01
+// FUNCTION: fn_00990
+void NMyMiniDumpUnhandledExceptionHandler::PureCallHandler() {
+  EXCEPTION_POINTERS* pExceptionPtrs = nullptr;
+  GetExceptionPointers(0, &pExceptionPtrs);
+  CreateMiniDump(pExceptionPtrs);
+}
+
