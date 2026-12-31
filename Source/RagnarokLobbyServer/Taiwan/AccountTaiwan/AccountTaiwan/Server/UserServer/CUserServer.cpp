@@ -255,6 +255,38 @@ void CUserServer::ProcessMessage() {
   }
 }
 
+// OFFSET: 0x00416550
+// FUNCTION: fn_00857
+void CUserServer::fn_00857(const SOCKET in_Socket, const unsigned long in_IP) {
+  NStreamObject* cpStream = NStreamObjectMgr::m_cpSelf->Alloc(0x5000, 0x19000);
+  if (cpStream == nullptr) {
+    closesocket(in_Socket);
+    return;
+  }
+
+  CUserSessionObject* cpSession = m_cpSessionObjectMgr->GetSession();
+  if (cpSession == nullptr) {
+    closesocket(in_Socket);
+    NStreamObjectMgr::m_cpSelf->Free(cpStream);
+    return;
+  }
+
+  cpStream->Init(&cpSession->m_packetHandler, &s_userServerStreamOperationPacketLength);
+  cpSession->fn_00888(cpStream, in_IP);
+  auto ins = m_SessionObjectContainer.insert(std::pair<const __int64, CUserSessionObject*>(static_cast<__int64>(cpSession->m_SessionID), cpSession));
+  if (ins.second) {
+    if (!cpStream->fn_01338(in_Socket)) {
+      m_SessionObjectContainer.erase(ins.first);
+    } else {
+      cpSession->m_ExpireTime = timeGetTime() + 60000;
+      return;
+    }
+  }
+
+  closesocket(in_Socket);
+  NStreamObjectMgr::m_cpSelf->Free(cpStream);
+  m_cpSessionObjectMgr->Put(cpSession);
+}
 
 // OFFSET: 0x0041664A
 // FUNCTION: fn_00858
