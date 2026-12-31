@@ -15,6 +15,11 @@ public:
   // FUNCTION: fn_00510
   virtual ~NRecycleObject() {
   }
+
+  // FOLDED: fn_00623
+  const std::string GetName() const {
+    return m_Name;
+  }
 };
 
 static_assert(sizeof(NRecycleObject) == 0x1C, "");

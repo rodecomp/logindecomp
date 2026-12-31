@@ -19,7 +19,11 @@ public:
   virtual void Process(const unsigned int in_MaxCnt);
   virtual ~NAsyncWorkMgr();
 
+  bool Create(const unsigned int in_ThreadNum);
+  void Destroy();
   void Push(NAsyncWorkPtr& in_WorkPtr);
+  bool Start();
+  void Stop();
 };
 
 static_assert(sizeof(NAsyncWorkMgr) == 0x20, "");

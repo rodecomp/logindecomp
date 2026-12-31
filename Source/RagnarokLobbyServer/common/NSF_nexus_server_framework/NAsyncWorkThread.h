@@ -25,6 +25,10 @@ public:
   virtual void PostThreadQuitMessage();
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
 
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
   bool Start();
   void Stop();
 };

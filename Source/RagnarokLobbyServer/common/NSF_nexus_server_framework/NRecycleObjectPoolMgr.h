@@ -14,6 +14,9 @@ public:
 
   NRecycleObjectPoolMgr();
   virtual ~NRecycleObjectPoolMgr();
+
+  NRecycleObject* Get(const std::string in_Name);
+  void Put(const std::string in_Name, NRecycleObject* in_pObject);
 };
 
 static_assert(sizeof(NRecycleObjectPoolMgr) == 0x2C, "");
