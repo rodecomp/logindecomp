@@ -7,6 +7,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <new>
 
 namespace {
 
@@ -43,14 +44,73 @@ CAdminServerStreamOperationPacketLength g_AdminServerStreamOperationPacketLength
 
 }
 
+class CAdminSessionObjectMgr : public NRecycleObjectPoolInter {
+public:
+  /* 0004 */ char unknown_0004[0x3C];
+  /* 0040 */ bool m_bOK;
+
+  CAdminSessionObjectMgr(const int in_MaxObjCnt);
+  virtual NRecycleObject* Get();
+  virtual void Put(NRecycleObject* in_pObject);
+  virtual ~CAdminSessionObjectMgr();
+
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+};
+
+static_assert(sizeof(CAdminSessionObjectMgr) == 0x44, "");
+
 // GLOBAL: gl_00113
 CAdminServer* CAdminServer::m_cpSelf = nullptr;
+
+// OFFSET: 0x0041124F
+// FUNCTION: fn_00610
+CAdminServer::CAdminServer(const std::string in_Name, const NIPAddr in_IPAddr, const int in_Port, const int in_MaxSessionCnt)
+  : CServer(in_Name), m_cpAcceptThread(nullptr), m_cpSessionPool(nullptr), m_SessionCount(0) {
+  m_bOK = false;
+  NMessageMgr::m_cpSelf->Insert(GetMyID(), this);
+  if (Create(in_IPAddr, in_Port, in_MaxSessionCnt)) {
+    m_bOK = true;
+  }
+}
 
 // OFFSET: 0x0041142A
 // FUNCTION: fn_00615
 CAdminServer::~CAdminServer() {
   Destroy();
   NMessageMgr::m_cpSelf->Remove(GetMyID(), this);
+}
+
+// OFFSET: 0x00411508
+// FUNCTION: fn_00618
+bool CAdminServer::Create(const NIPAddr in_IPAddr, const int in_Port, const int in_MaxSessionCnt) {
+  if (!CAdminServerFileLog::CreateInstance()) {
+    return false;
+  }
+
+  m_cpSessionPool = new (std::nothrow) CAdminSessionObjectMgr(in_MaxSessionCnt);
+  if (m_cpSessionPool == nullptr) {
+    return false;
+  }
+  if (!m_cpSessionPool->isOK()) {
+    delete m_cpSessionPool;
+    m_cpSessionPool = nullptr;
+    return false;
+  }
+
+  m_cpAcceptThread = new (std::nothrow) CAdminServerAcceptThread(GetMyID(), in_IPAddr, in_Port);
+  if (m_cpAcceptThread == nullptr) {
+    return false;
+  }
+  if (!m_cpAcceptThread->isOK()) {
+    delete m_cpAcceptThread;
+    m_cpAcceptThread = nullptr;
+    return false;
+  }
+
+  return true;
 }
 
 // OFFSET: 0x004116C3
