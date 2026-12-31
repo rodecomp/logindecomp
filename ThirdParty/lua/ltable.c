@@ -95,7 +95,44 @@ int arrayindex(const TValue *key) {
   return -1;
 }
 
+// OFFSET: 0x00432CEE
+// FUNCTION: fn_01509
+int countint(const TValue *key, int *nums) {
+  int k = arrayindex(key);
+  if (0 < k && k <= MAXASIZE) {
+    nums[ceillog2(k)]++;
+    return 1;
+  } else
+    return 0;
+}
 
+// OFFSET: 0x00432E4E
+// FUNCTION: fn_01513
+const TValue *luaH_get(Table *t, const TValue *key) {
+  switch (ttype(key)) {
+    case LUA_TNIL:
+      return luaO_nilobject;
+    case LUA_TSTRING:
+      return luaH_getstr(t, rawtsvalue(key));
+    case LUA_TNUMBER: {
+      int k;
+      lua_Number n = nvalue(key);
+      lua_number2int(k, n);
+      if (luai_numeq(cast_num(k), nvalue(key)))
+        return luaH_getnum(t, k);
+    }
+    default: {
+      Node *n = mainposition(t, key);
+      do {
+        if (luaO_rawequalObj(key2tval(n), key))
+          return gval(n);
+        else
+          n = gnext(n);
+      } while (n);
+      return luaO_nilobject;
+    }
+  }
+}
 
 // OFFSET: 0x00432F39
 // FUNCTION: fn_01515
