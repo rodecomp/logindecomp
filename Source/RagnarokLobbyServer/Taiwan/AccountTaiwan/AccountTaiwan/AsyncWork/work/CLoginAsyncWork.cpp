@@ -74,38 +74,40 @@ CLoginAsyncWork::~CLoginAsyncWork() {
 static lCUserInfo GetUserInfo(unsigned int in_AID) {
   NODBCSessionHandler session(g_LoginDSN);
   lCUserInfoData data;
-  bool bOK = false;
   SQLLEN indicator = 0;
   session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_AID, 0, &indicator);
   SQLRETURN ret = session.ExecDirect(std::string("{call GetUserInfo( ? )}", sizeof("{call GetUserInfo( ? )}") - 1));
-  if (ret == SQL_SUCCESS || ret == SQL_SUCCESS_WITH_INFO) {
-    SQLLEN strIndicator = SQL_NTS;
-    session.BindCol(1, SQL_C_SLONG, &data.unknown_0000, 0, &indicator);
-    session.BindCol(2, SQL_C_CHAR, data.unknown_0004, 0x19, &strIndicator);
-    session.BindCol(3, SQL_C_CHAR, data.unknown_001D, 0x28, &strIndicator);
-    session.BindCol(4, SQL_C_SLONG, &data.unknown_004C, 0, &indicator);
-    session.BindCol(5, SQL_C_CHAR, data.unknown_0050, 0x1E, &strIndicator);
-    ret = session.Fetch();
-    if (ret == SQL_SUCCESS || ret == SQL_SUCCESS_WITH_INFO) {
-      bOK = true;
-      if (data.unknown_0000 != 1) {
-        data.unknown_0000 = 0;
-      }
-    } else if (ret != SQL_NO_DATA) {
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    if (SQL_NO_DATA != ret) {
+      CCriticalErrorLog::m_cpSelf->WriteFmt(
+          "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\"
+          "asyncwork\\work\\cloginasyncwork.cpp",
+          0xA1, "%s", session.fn_01325().c_str());
+      session.Disconnect();
+    }
+    return lCUserInfo(false, data);
+  }
+  SQLLEN strIndicator = SQL_NTS;
+  session.BindCol(1, SQL_C_SLONG, &data.unknown_0000, 0, &indicator);
+  session.BindCol(2, SQL_C_CHAR, data.unknown_0004, 0x19, &strIndicator);
+  session.BindCol(3, SQL_C_CHAR, data.unknown_001D, 0x28, &strIndicator);
+  session.BindCol(4, SQL_C_SLONG, &data.unknown_004C, 0, &indicator);
+  session.BindCol(5, SQL_C_CHAR, data.unknown_0050, 0x1E, &strIndicator);
+  ret = session.Fetch();
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    if (SQL_NO_DATA != ret) {
       CCriticalErrorLog::m_cpSelf->WriteFmt(
           "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\"
           "asyncwork\\work\\cloginasyncwork.cpp",
           0xB3, "%s", session.fn_01325().c_str());
       session.Disconnect();
     }
-  } else if (ret != SQL_NO_DATA) {
-    CCriticalErrorLog::m_cpSelf->WriteFmt(
-        "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\accounttaiwan\\accounttaiwan\\"
-        "asyncwork\\work\\cloginasyncwork.cpp",
-        0xA1, "%s", session.fn_01325().c_str());
-    session.Disconnect();
+    return lCUserInfo(false, data);
   }
-  return lCUserInfo(bOK, data);
+  if (data.unknown_0000 != 1) {
+    data.unknown_0000 = 0;
+  }
+  return lCUserInfo(true, data);
 }
 
 // OFFSET: 0x0040F762
