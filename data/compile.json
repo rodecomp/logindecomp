@@ -130,6 +130,7 @@
   "ThirdParty/lua/ldump.c": 0,
   "ThirdParty/lua/lfunc.c": 0,
   "ThirdParty/lua/lgc.c": 0,
+  "ThirdParty/lua/lstring.c": 0,
   "ThirdParty/lua/ltable.c": 0
  }
 }
