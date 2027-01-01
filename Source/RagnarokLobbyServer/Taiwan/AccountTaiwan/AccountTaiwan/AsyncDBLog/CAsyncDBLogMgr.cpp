@@ -139,13 +139,16 @@ struct StringVector : StringAlloc {
 // OFFSET: 0x00401F27
 // FUNCTION: fn_00072
 void StringVector::Tidy() {
-  if (this->first != nullptr) {
+  auto& firstPtr = this->first;
+  auto& lastPtr = this->last;
+  auto& endCapPtr = this->end_cap;
+  if (firstPtr != nullptr) {
     std::allocator<std::string> al;
-    std::_Destroy_range(this->first, this->last, al);
-    al.deallocate(this->first, static_cast<unsigned int>(this->end_cap - this->first));
-    this->first = nullptr;
-    this->last = nullptr;
-    this->end_cap = nullptr;
+    std::_Destroy_range(firstPtr, lastPtr, al);
+    al.deallocate(firstPtr, static_cast<unsigned int>(endCapPtr - firstPtr));
+    firstPtr = nullptr;
+    lastPtr = nullptr;
+    endCapPtr = nullptr;
   }
 }
 
