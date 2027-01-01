@@ -3,6 +3,13 @@
 #include <cstdio>
 #include <cstring>
 
+// OFFSET: 0x004040D0
+// FUNCTION: fn_03297
+template <>
+std::deque<Json::Value*>::~deque() noexcept {
+  _Tidy();
+}
+
 namespace Json {
 
 // INLINED
