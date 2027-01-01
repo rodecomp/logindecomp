@@ -22,7 +22,8 @@
    "/DWIN32",
    "/DNDEBUG",
    "/D_WINDOWS",
-   "/I${SRC}/Source"
+   "/I${SRC}/Source",
+   "/I${SRC}"
   ],
   [
    "/nologo",
@@ -43,7 +44,8 @@
    "/DWIN32",
    "/DNDEBUG",
    "/D_WINDOWS",
-   "/I${SRC}/Source"
+   "/I${SRC}/Source",
+   "/I${SRC}"
   ],
   [
    "/nologo",
@@ -64,7 +66,8 @@
    "/DWIN32",
    "/DNDEBUG",
    "/D_WINDOWS",
-   "/I${SRC}/Source"
+   "/I${SRC}/Source",
+   "/I${SRC}"
   ]
  ],
  "units": {
@@ -154,9 +157,9 @@
   "Source/RagnarokLobbyServer/common/NUtil.cpp": 0,
   "Source/RagnarokLobbyServer/common/PacketLengthMap.cpp": 0,
   "Source/RagnarokLobbyServer/common/ServerIdentity.cpp": 0,
-  "Source/ThirdParty/jsoncpp/json_reader.cpp": 2,
-  "Source/ThirdParty/jsoncpp/json_value.cpp": 2,
-  "Source/ThirdParty/jsoncpp/json_writer.cpp": 2,
+  "ThirdParty/jsoncpp/json_reader.cpp": 2,
+  "ThirdParty/jsoncpp/json_value.cpp": 2,
+  "ThirdParty/jsoncpp/json_writer.cpp": 2,
   "ThirdParty/lua-5.1.4/src/lapi.c": 0,
   "ThirdParty/lua-5.1.4/src/lauxlib.c": 0,
   "ThirdParty/lua-5.1.4/src/lbaselib.c": 0,
