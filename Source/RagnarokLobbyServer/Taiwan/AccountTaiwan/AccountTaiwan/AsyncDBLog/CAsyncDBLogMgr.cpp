@@ -402,13 +402,14 @@ void Tree::Tidy() {
 // OFFSET: 0x00401E5F
 // FUNCTION: fn_00069
 void Tree::EraseSubtree(TreeNode* rootnode) {
-  while (!rootnode->isnil) {
-    this->EraseSubtree(rootnode->right);
-    TreeNode* pnode = rootnode->left;
-    rootnode->value.~TreeValue();
-    rootnode->key.~TreeKey();
+  for (TreeNode* cursor = rootnode; !cursor->isnil; rootnode = cursor) {
+    this->EraseSubtree(cursor->right);
+    cursor = cursor->left;
+    auto& value = rootnode->value;
+    auto& key = rootnode->key;
+    value.~TreeValue();
+    key.~TreeKey();
     std::_Deallocate<8>(rootnode, 0x28);
-    rootnode = pnode;
   }
 }
 
