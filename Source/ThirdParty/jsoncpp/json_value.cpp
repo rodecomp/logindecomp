@@ -221,6 +221,8 @@ Value& Value::operator=(const Value& other) {
 // FUNCTION: fn_00053
 std::string Value::asString() const {
   switch (type_) {
+  case nullValue:
+    return "";
   case stringValue:
     return value_.string_ ? value_.string_ : "";
   case booleanValue:
@@ -231,9 +233,8 @@ std::string Value::asString() const {
   case arrayValue:
   case objectValue:
     throw std::runtime_error("Type is not convertible to string");
-  default:
-    return "";
   }
+  return "";
 }
 
 // OFFSET: 0x004019B7
