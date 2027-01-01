@@ -27,9 +27,9 @@ int lua_pcall(lua_State* L, int nargs, int nresults, int errfunc);
 const char* lua_tolstring(lua_State* L, int idx, unsigned int* len);
 int lua_toboolean(lua_State* L, int idx);
 int luaL_loadfile(lua_State* L, const char* filename);
+void fn_01213(lua_State* L);
 }
 int fn_01204(lua_State* L, int idx);
-void fn_01213(lua_State* L);
 int fn_00212(lua_State* L);
 int fn_00213(lua_State* L);
 int fn_00214(lua_State* L);
