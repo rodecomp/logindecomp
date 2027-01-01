@@ -149,7 +149,7 @@ Value::Value(ValueType type) : type_(type), allocated_(false), comments_(nullptr
 // OFFSET: 0x00401725
 // FUNCTION: fn_00050
 Value::Value(const Value& other) : type_(other.type_), comments_(nullptr) {
-  switch (type_) {
+  switch (other.type_) {
   case nullValue:
   case intValue:
   case uintValue:
