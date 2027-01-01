@@ -15,19 +15,17 @@ public:
     : m_Seed(in_Seed), m_Multiplier(in_Multiplier), m_Adder(in_Adder) {
   }
 
-  virtual ~CStringModulatorPseudoRandom();
+  // OFFSET: 0x004211EE
+  // FUNCTION: fn_01140
+  virtual ~CStringModulatorPseudoRandom() {
+  }
 
   // INLINED
-  unsigned long Modulate(unsigned long in_Value) {
+  void Modulate(unsigned long& io_Value) {
     m_Seed = m_Seed * m_Multiplier + m_Adder;
-    return in_Value ^ static_cast<unsigned char>(m_Seed);
+    io_Value ^= static_cast<unsigned char>(m_Seed);
   }
 };
-
-// OFFSET: 0x004211EE
-// FUNCTION: fn_01140
-CStringModulatorPseudoRandom::~CStringModulatorPseudoRandom() {
-}
 }
 
 // OFFSET: 0x00421195
@@ -66,7 +64,9 @@ std::pair<bool, std::string> NStringCrypt::Decrypt(std::string in_Data) {
   std::vector<unsigned long>::iterator digit = digits.begin();
 
   for (size_t i = 1; i <= count; ++i) {
-    result += static_cast<char>(modulator.Modulate((digit[0] * radix + digit[1]) * radix + digit[2]));
+    unsigned long value = (digit[0] * radix + digit[1]) * radix + digit[2];
+    modulator.Modulate(value);
+    result += static_cast<char>(value);
     digit += 3;
   }
 
