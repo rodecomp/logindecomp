@@ -434,8 +434,10 @@ TreeIterator Tree::EraseNode(TreeIterator where) {
   TreeIterator successor = where;
   successor.Next();
   TreeNode* erased = this->Extract(where);
-  erased->value.~TreeValue();
-  erased->key.~TreeKey();
+  auto& value = erased->value;
+  auto& key = erased->key;
+  value.~TreeValue();
+  key.~TreeKey();
   unsigned int node_size = 0x28;
   std::_Deallocate<8>(erased, node_size);
   return TreeIterator{successor.ptr};
