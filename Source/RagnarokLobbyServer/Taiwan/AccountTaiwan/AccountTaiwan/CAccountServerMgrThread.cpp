@@ -117,9 +117,9 @@ unsigned int CAccountServerMgr::ThreadFunction() {
       CUserVerify::m_cpSelf->fn_00374();
       timeGetTime();
       DWORD dwEnd = timeGetTime();
-      DWORD dwElapsed = dwStart - dwEnd;
-      if (dwElapsed < 10) {
-        Sleep(10 - dwElapsed);
+      dwStart -= dwEnd;
+      if (dwStart < 10) {
+        Sleep(10 - dwStart);
       }
     }
   } while (!bQuit);
