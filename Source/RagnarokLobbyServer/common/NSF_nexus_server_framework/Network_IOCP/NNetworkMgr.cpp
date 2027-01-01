@@ -8,7 +8,7 @@
 #include <new>
 
 // GLOBAL: gl_00091
-NFileLog* g_unknown_004B8C44 = nullptr;
+NFileLog* g_NetworkLog = nullptr;
 
 // GLOBAL: gl_00041
 NNetworkMgr* NNetworkMgr::m_cpSelf = nullptr;
@@ -73,7 +73,7 @@ void NNetworkMgr::DestroyInstance() {
 bool NNetworkMgr::Create() {
   WSADATA wsaData = {0};
   if (WSAStartup(0x202, &wsaData) == SOCKET_ERROR) {
-    g_unknown_004B8C44->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nnetworkmgr.cpp", 51, "%s error", "NNetworkMgr::Create");
+    g_NetworkLog->WriteFmt("f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\common\\nsf(nexus server framework)\\network(iocp)\\nnetworkmgr.cpp", 51, "%s error", "NNetworkMgr::Create");
     return false;
   }
 
