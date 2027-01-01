@@ -48,10 +48,6 @@ struct NOutputTextMgrDeletingDestructor {
   void* ScalarDeletingDestructor(unsigned char flags);
 };
 
-// OFFSET: 0x00411AEB
-// FUNCTION: fn_00632
-template class std::_Tree_comp_alloc<std::_Tmap_traits<unsigned int, std::vector<char>, std::less<unsigned int>, std::allocator<std::pair<const unsigned int, std::vector<char>>>, false>>;
-
 // OFFSET: 0x0041F525
 // FUNCTION: fn_01066
 NoteTree::~NoteTree() {
