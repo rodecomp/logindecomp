@@ -188,5 +188,14 @@
   "ThirdParty/lua/lgc.c": 0,
   "ThirdParty/lua/lstring.c": 0,
   "ThirdParty/lua/ltable.c": 0
+ },
+ "ltcg": {
+  "ThirdParty/jsoncpp/json_reader.cpp": [
+   "ThirdParty/jsoncpp/json_value.cpp",
+   "ThirdParty/jsoncpp/json_writer.cpp",
+   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/AccountTaiwan.cpp",
+   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/CAccountServerMgr.cpp",
+   "Source/RagnarokLobbyServer/Taiwan/AccountTaiwan/AccountTaiwan/Server/AdminServer/CAdminSessionObjectPacketHandler.cpp"
+  ]
  }
 }
