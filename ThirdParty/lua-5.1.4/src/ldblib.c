@@ -15,13 +15,13 @@
 #define lua_tostring(L, i) lua_tolstring(L, (i), NULL)
 #define luaL_argcheck(L, cond, numarg, extramsg) ((void)((cond) || luaL_argerror(L, (numarg), (extramsg))))
 
-extern const char* fn_01200(lua_State* L, int funcindex, int n);
-extern lua_Integer fn_01204(lua_State* L, int idx);
-extern void fn_01226(lua_State* L, int narg);
-extern lua_Integer fn_01227(lua_State* L, int narg);
-extern const char* fn_01228(lua_State* L, int narg, size_t* len);
-extern int fn_01438(lua_State* L, const char* what, lua_Debug* ar);
-extern const char* fn_01439(lua_State* L, const lua_Debug* ar, int n);
+extern const char* lua_setupvalue(lua_State* L, int funcindex, int n);
+extern lua_Integer lua_tointeger(lua_State* L, int idx);
+extern void luaL_checkany(lua_State* L, int narg);
+extern lua_Integer luaL_checkinteger(lua_State* L, int narg);
+extern const char* luaL_checklstring(lua_State* L, int narg, size_t* len);
+extern int lua_getinfo(lua_State* L, const char* what, lua_Debug* ar);
+extern const char* lua_getlocal(lua_State* L, const lua_Debug* ar, int n);
 extern const char* lua_setlocal(lua_State* L, const lua_Debug* ar, int n);
 
 // GLOBAL: gl_00180
@@ -40,7 +40,7 @@ static int db_getregistry(lua_State* L) {
 // OFFSET: 0x00439F6E
 // FUNCTION: fn_01738
 static int db_getmetatable(lua_State* L) {
-  fn_01226(L, 1);
+  luaL_checkany(L, 1);
   if (!lua_getmetatable(L, 1)) {
     lua_pushnil(L);
   }
@@ -60,7 +60,7 @@ static int db_setmetatable(lua_State* L) {
 // OFFSET: 0x00439FE4
 // FUNCTION: fn_01740
 static int db_getfenv(lua_State* L) {
-  fn_01226(L, 1);
+  luaL_checkany(L, 1);
   lua_getfenv(L, 1);
   return 1;
 }
@@ -121,7 +121,7 @@ static int db_getinfo(lua_State* L) {
   lua_State* L1 = getthread(L, &arg);
   const char* options = luaL_optlstring(L, arg + 2, "flnSu", NULL);
   if (lua_isnumber(L, arg + 1)) {
-    if (!lua_getstack(L1, (int)fn_01204(L, arg + 1), &ar)) {
+    if (!lua_getstack(L1, (int)lua_tointeger(L, arg + 1), &ar)) {
       lua_pushnil(L);
       return 1;
     }
@@ -133,7 +133,7 @@ static int db_getinfo(lua_State* L) {
   } else {
     return luaL_argerror(L, arg + 1, "function or level expected");
   }
-  if (!fn_01438(L1, options, &ar)) {
+  if (!lua_getinfo(L1, options, &ar)) {
     return luaL_argerror(L, arg + 2, "invalid option");
   }
   lua_createtable(L, 0, 2);
@@ -170,10 +170,10 @@ static int db_getlocal(lua_State* L) {
   lua_State* L1 = getthread(L, &arg);
   lua_Debug ar;
   const char* name;
-  if (!lua_getstack(L1, (int)fn_01227(L, arg + 1), &ar)) {
+  if (!lua_getstack(L1, (int)luaL_checkinteger(L, arg + 1), &ar)) {
     return luaL_argerror(L, arg + 1, "level out of range");
   }
-  name = fn_01439(L1, &ar, (int)fn_01227(L, arg + 2));
+  name = lua_getlocal(L1, &ar, (int)luaL_checkinteger(L, arg + 2));
   if (name) {
     lua_xmove(L1, L, 1);
     lua_pushstring(L, name);
@@ -191,13 +191,13 @@ static int db_setlocal(lua_State* L) {
   int arg;
   lua_State* L1 = getthread(L, &arg);
   lua_Debug ar;
-  if (!lua_getstack(L1, (int)fn_01227(L, arg + 1), &ar)) {
+  if (!lua_getstack(L1, (int)luaL_checkinteger(L, arg + 1), &ar)) {
     return luaL_argerror(L, arg + 1, "level out of range");
   }
-  fn_01226(L, arg + 3);
+  luaL_checkany(L, arg + 3);
   lua_settop(L, arg + 3);
   lua_xmove(L, L1, 1);
-  lua_pushstring(L, lua_setlocal(L1, &ar, (int)fn_01227(L, arg + 2)));
+  lua_pushstring(L, lua_setlocal(L1, &ar, (int)luaL_checkinteger(L, arg + 2)));
   return 1;
 }
 
@@ -205,12 +205,12 @@ static int db_setlocal(lua_State* L) {
 // FUNCTION: fn_01751
 static int auxupvalue(lua_State* L, int get) {
   const char* name;
-  int n = (int)fn_01227(L, 2);
+  int n = (int)luaL_checkinteger(L, 2);
   luaL_checktype(L, 1, LUA_TFUNCTION);
   if (lua_iscfunction(L, 1)) {
     return 0;
   }
-  name = get ? lua_getupvalue(L, 1, n) : fn_01200(L, 1, n);
+  name = get ? lua_getupvalue(L, 1, n) : lua_setupvalue(L, 1, n);
   if (name == NULL) {
     return 0;
   }
@@ -228,7 +228,7 @@ static int db_getupvalue(lua_State* L) {
 // OFFSET: 0x0043A3AB
 // FUNCTION: fn_01746
 static int db_setupvalue(lua_State* L) {
-  fn_01226(L, 3);
+  luaL_checkany(L, 3);
   return auxupvalue(L, 0);
 }
 
@@ -313,7 +313,7 @@ static int db_sethook(lua_State* L) {
     mask = 0;
     count = 0;
   } else {
-    const char* smask = fn_01228(L, arg + 2, NULL);
+    const char* smask = luaL_checklstring(L, arg + 2, NULL);
     luaL_checktype(L, arg + 1, LUA_TFUNCTION);
     count = (int)luaL_optinteger(L, arg + 3, 0);
     func = hookf;
@@ -375,7 +375,7 @@ static int db_errorfb(lua_State* L) {
   lua_State* L1 = getthread(L, &arg);
   lua_Debug ar;
   if (lua_isnumber(L, arg + 2)) {
-    level = (int)fn_01204(L, arg + 2);
+    level = (int)lua_tointeger(L, arg + 2);
     lua_pop(L, 1);
   } else {
     level = (L == L1) ? 1 : 0;
@@ -402,7 +402,7 @@ static int db_errorfb(lua_State* L) {
       continue;
     }
     lua_pushliteral(L, "\n\t");
-    fn_01438(L1, "Snl", &ar);
+    lua_getinfo(L1, "Snl", &ar);
     lua_pushfstring(L, "%s:", ar.short_src);
     if (ar.currentline > 0) {
       lua_pushfstring(L, "%d:", ar.currentline);

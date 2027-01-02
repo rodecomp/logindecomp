@@ -29,12 +29,12 @@ typedef struct MatchState {
   } capture[LUA_MAXCAPTURES];
 } MatchState;
 
-extern const char* fn_01228(lua_State* L, int narg, size_t* len);
-extern lua_Integer fn_01204(lua_State* L, int idx);
-extern void fn_01193(lua_State* L, int idx);
-extern lua_Integer fn_01227(lua_State* L, int narg);
-extern lua_Number fn_01229(lua_State* L, int narg);
-extern const char* fn_01705(MatchState* ms, const char* s, const char* p, int what);
+extern const char* luaL_checklstring(lua_State* L, int narg, size_t* len);
+extern lua_Integer lua_tointeger(lua_State* L, int idx);
+extern void lua_replace(lua_State* L, int idx);
+extern lua_Integer luaL_checkinteger(lua_State* L, int narg);
+extern lua_Number luaL_checknumber(lua_State* L, int narg);
+extern const char* start_capture(MatchState* ms, const char* s, const char* p, int what);
 
 #define luaL_addchar(B, c) \
   ((void)((B)->p < ((B)->buffer + LUAL_BUFFERSIZE) || luaL_prepbuffer(B)), (*(B)->p++ = (char)(c)))
@@ -198,7 +198,7 @@ const char* classend(MatchState* ms, const char* p) {
 // FUNCTION: fn_01689
 void addquoted(lua_State* L, luaL_Buffer* b, int arg) {
   size_t l;
-  const char* s = fn_01228(L, arg, &l);
+  const char* s = luaL_checklstring(L, arg, &l);
   luaL_addchar(b, '"');
   while (l--) {
     switch (*s) {
@@ -336,9 +336,9 @@ const char* match(MatchState* ms, const char* s, const char* p) {
   switch (*p) {
     case '(': {
       if (*(p + 1) == ')') {
-        return fn_01705(ms, s, p + 2, CAP_POSITION);
+        return start_capture(ms, s, p + 2, CAP_POSITION);
       } else {
-        return fn_01705(ms, s, p + 1, CAP_UNFINISHED);
+        return start_capture(ms, s, p + 1, CAP_UNFINISHED);
       }
     }
     case ')': {
@@ -472,7 +472,7 @@ int gmatch_aux(lua_State* L) {
   ms.L = L;
   ms.src_init = s;
   ms.src_end = s + ls;
-  for (src = s + (size_t)fn_01204(L, lua_upvalueindex(3)); src <= ms.src_end; src++) {
+  for (src = s + (size_t)lua_tointeger(L, lua_upvalueindex(3)); src <= ms.src_end; src++) {
     const char* e;
     ms.level = 0;
     if ((e = match(&ms, src, p)) != NULL) {
@@ -481,7 +481,7 @@ int gmatch_aux(lua_State* L) {
         newstart++;
       }
       lua_pushinteger(L, newstart);
-      fn_01193(L, lua_upvalueindex(3));
+      lua_replace(L, lua_upvalueindex(3));
       return push_captures(&ms, src, e);
     }
   }
@@ -527,7 +527,7 @@ const char* scanformat(lua_State* L, const char* strfrmt, char* form) {
 // FUNCTION: fn_01671
 static int str_len(lua_State* L) {
   size_t l;
-  fn_01228(L, 1, &l);
+  luaL_checklstring(L, 1, &l);
   lua_pushinteger(L, l);
   return 1;
 }
@@ -536,8 +536,8 @@ static int str_len(lua_State* L) {
 // FUNCTION: fn_01672
 static int str_sub(lua_State* L) {
   size_t l;
-  const char* s = fn_01228(L, 1, &l);
-  ptrdiff_t start = posrelat(fn_01227(L, 2), l);
+  const char* s = luaL_checklstring(L, 1, &l);
+  ptrdiff_t start = posrelat(luaL_checkinteger(L, 2), l);
   ptrdiff_t end = posrelat(luaL_optinteger(L, 3, -1), l);
   if (start < 1) start = 1;
   if (end > (ptrdiff_t)l) end = l;
@@ -554,7 +554,7 @@ static int str_sub(lua_State* L) {
 static int str_reverse(lua_State* L) {
   size_t l;
   luaL_Buffer b;
-  const char* s = fn_01228(L, 1, &l);
+  const char* s = luaL_checklstring(L, 1, &l);
   luaL_buffinit(L, &b);
   while (l--) {
     luaL_addchar(&b, s[l]);
@@ -568,7 +568,7 @@ static int str_reverse(lua_State* L) {
 static int str_lower(lua_State* L) {
   size_t l, i;
   luaL_Buffer b;
-  const char* s = fn_01228(L, 1, &l);
+  const char* s = luaL_checklstring(L, 1, &l);
   luaL_buffinit(L, &b);
   for (i = 0; i < l; i++) {
     luaL_addchar(&b, tolower(uchar(s[i])));
@@ -582,7 +582,7 @@ static int str_lower(lua_State* L) {
 static int str_upper(lua_State* L) {
   size_t l, i;
   luaL_Buffer b;
-  const char* s = fn_01228(L, 1, &l);
+  const char* s = luaL_checklstring(L, 1, &l);
   luaL_buffinit(L, &b);
   for (i = 0; i < l; i++) {
     luaL_addchar(&b, toupper(uchar(s[i])));
@@ -595,8 +595,8 @@ static int str_upper(lua_State* L) {
 // FUNCTION: fn_01676
 static int str_rep(lua_State* L) {
   size_t l;
-  const char* s = fn_01228(L, 1, &l);
-  int n = fn_01227(L, 2);
+  const char* s = luaL_checklstring(L, 1, &l);
+  int n = luaL_checkinteger(L, 2);
   luaL_Buffer b;
   luaL_buffinit(L, &b);
   while (n-- > 0) {
@@ -610,7 +610,7 @@ static int str_rep(lua_State* L) {
 // FUNCTION: fn_01677
 static int str_byte(lua_State* L) {
   size_t l;
-  const char* s = fn_01228(L, 1, &l);
+  const char* s = luaL_checklstring(L, 1, &l);
   ptrdiff_t start = posrelat(luaL_optinteger(L, 2, 1), l);
   ptrdiff_t end = posrelat(luaL_optinteger(L, 3, start), l);
   int n, i;
@@ -636,7 +636,7 @@ static int str_char(lua_State* L) {
   luaL_Buffer b;
   luaL_buffinit(L, &b);
   for (i = 1; i <= n; i++) {
-    int c = fn_01227(L, i);
+    int c = luaL_checkinteger(L, i);
     if (uchar(c) != c) {
       luaL_argerror(L, i, "invalid value");
     }
@@ -671,8 +671,8 @@ static int str_dump(lua_State* L) {
 // FUNCTION: fn_01706
 static int str_find_aux(lua_State* L, int find) {
   size_t l1, l2;
-  const char* s = fn_01228(L, 1, &l1);
-  const char* p = fn_01228(L, 2, &l2);
+  const char* s = luaL_checklstring(L, 1, &l1);
+  const char* p = luaL_checklstring(L, 2, &l2);
   ptrdiff_t init = posrelat(luaL_optinteger(L, 3, 1), l1) - 1;
   if (init < 0) init = 0;
   else if ((size_t)init > l1) init = l1;
@@ -724,8 +724,8 @@ static int str_match(lua_State* L) {
 // OFFSET: 0x0043861F
 // FUNCTION: fn_01682
 static int gmatch(lua_State* L) {
-  fn_01228(L, 1, NULL);
-  fn_01228(L, 2, NULL);
+  luaL_checklstring(L, 1, NULL);
+  luaL_checklstring(L, 2, NULL);
   lua_settop(L, 2);
   lua_pushinteger(L, 0);
   lua_pushcclosure(L, gmatch_aux, 3);
@@ -794,8 +794,8 @@ static void add_value(MatchState* ms, luaL_Buffer* b, const char* s, const char*
 // FUNCTION: fn_01684
 static int str_gsub(lua_State* L) {
   size_t srcl;
-  const char* src = fn_01228(L, 1, &srcl);
-  const char* p = fn_01228(L, 2, NULL);
+  const char* src = luaL_checklstring(L, 1, &srcl);
+  const char* p = luaL_checklstring(L, 2, NULL);
   int tr = lua_type(L, 3);
   int max_s = luaL_optinteger(L, 4, srcl + 1);
   int anchor = *p == '^';
@@ -840,7 +840,7 @@ static int str_format(lua_State* L) {
   int top = lua_gettop(L);
   int arg = 1;
   size_t sfl;
-  const char* strfrmt = fn_01228(L, arg, &sfl);
+  const char* strfrmt = luaL_checklstring(L, arg, &sfl);
   const char* strfrmt_end = strfrmt + sfl;
   luaL_Buffer b;
   luaL_buffinit(L, &b);
@@ -858,25 +858,25 @@ static int str_format(lua_State* L) {
       strfrmt = scanformat(L, strfrmt, form);
       switch (*strfrmt++) {
         case 'c':
-          sprintf(buff, form, (int)fn_01229(L, arg));
+          sprintf(buff, form, (int)luaL_checknumber(L, arg));
           break;
         case 'd': case 'i':
           addintlen(form);
-          sprintf(buff, form, (long)fn_01229(L, arg));
+          sprintf(buff, form, (long)luaL_checknumber(L, arg));
           break;
         case 'o': case 'u': case 'x': case 'X':
           addintlen(form);
-          sprintf(buff, form, (unsigned long)fn_01229(L, arg));
+          sprintf(buff, form, (unsigned long)luaL_checknumber(L, arg));
           break;
         case 'e': case 'E': case 'f': case 'g': case 'G':
-          sprintf(buff, form, fn_01229(L, arg));
+          sprintf(buff, form, luaL_checknumber(L, arg));
           break;
         case 'q':
           addquoted(L, &b, arg);
           continue;
         case 's': {
           size_t l;
-          const char* s = fn_01228(L, arg, &l);
+          const char* s = luaL_checklstring(L, arg, &l);
           if (!strchr(form, '.') && l >= 100) {
             lua_pushvalue(L, arg);
             luaL_addvalue(&b);
@@ -897,7 +897,7 @@ static int str_format(lua_State* L) {
 
 // OFFSET: 0x00439679
 // FUNCTION: fn_01705
-const char* fn_01705(MatchState* ms, const char* s, const char* p, int what) {
+const char* start_capture(MatchState* ms, const char* s, const char* p, int what) {
   const char* res;
   int level = ms->level;
   if (level >= LUA_MAXCAPTURES) {

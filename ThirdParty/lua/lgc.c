@@ -48,18 +48,18 @@
 #define sizestring(s) (sizeof(TString) + ((s)->len + 1) * sizeof(char))
 #define sizeudata(u) (sizeof(Udata) + (u)->len)
 #define sweepwholelist(L, p) sweeplist(L, p, MAX_LUMEM)
-#define luaM_freemem(L, b, s) fn_01857(L, (b), (s), 0)
+#define luaM_freemem(L, b, s) luaM_realloc_(L, (b), (s), 0)
 
-LUAI_FUNC void *fn_01857(lua_State *L, void *block, size_t osize, size_t nsize);
-LUAI_FUNC void fn_01512(lua_State *L, Table *t);
-LUAI_FUNC void fn_01470(lua_State *L, Closure *c);
-LUAI_FUNC void fn_01471(lua_State *L, Proto *f);
-LUAI_FUNC void fn_01472(lua_State *L, UpVal *uv);
+LUAI_FUNC void *luaM_realloc_(lua_State *L, void *block, size_t osize, size_t nsize);
+LUAI_FUNC void luaH_free(lua_State *L, Table *t);
+LUAI_FUNC void luaF_freeclosure(lua_State *L, Closure *c);
+LUAI_FUNC void luaF_freeproto(lua_State *L, Proto *f);
+LUAI_FUNC void luaF_freeupval(lua_State *L, UpVal *uv);
 LUAI_FUNC void luaE_freethread(lua_State *L, lua_State *L1);
 LUAI_FUNC void luaD_reallocCI(lua_State *L, int newsize);
 LUAI_FUNC void luaD_reallocstack(lua_State *L, int newsize);
 LUAI_FUNC void luaD_call(lua_State *L, StkId func, int nResults);
-LUAI_FUNC void fn_01506(lua_State *L, int newsize);
+LUAI_FUNC void luaS_resize(lua_State *L, int newsize);
 LUAI_FUNC void *luaM_toobig(lua_State *L);
 
 #define MINSTRTABSIZE 32
@@ -421,10 +421,10 @@ l_mem propagateall(global_State *g) {
 // FUNCTION: fn_01482
 static void freeobj(lua_State *L, GCObject *o) {
   switch (o->gch.tt) {
-    case LUA_TPROTO: fn_01471(L, gco2p(o)); break;
-    case LUA_TFUNCTION: fn_01470(L, gco2cl(o)); break;
-    case LUA_TUPVAL: fn_01472(L, gco2uv(o)); break;
-    case LUA_TTABLE: fn_01512(L, gco2h(o)); break;
+    case LUA_TPROTO: luaF_freeproto(L, gco2p(o)); break;
+    case LUA_TFUNCTION: luaF_freeclosure(L, gco2cl(o)); break;
+    case LUA_TUPVAL: luaF_freeupval(L, gco2uv(o)); break;
+    case LUA_TTABLE: luaH_free(L, gco2h(o)); break;
     case LUA_TTHREAD: {
       lua_assert(gco2th(o) != L && gco2th(o) != G(L)->mainthread);
       luaE_freethread(L, gco2th(o));
@@ -469,7 +469,7 @@ static GCObject **sweeplist(lua_State *L, GCObject **p, lu_mem count) {
 
 // OFFSET: 0x00431C6C
 // FUNCTION: fn_01478
-static void fn_01478(lua_State *L) {
+static void GCTM(lua_State *L) {
   global_State *g = G(L);
   GCObject *o = g->tmudata->gch.next;
   const TValue *tm;
@@ -500,7 +500,7 @@ static void fn_01478(lua_State *L) {
 
 // OFFSET: 0x00431D3F
 // FUNCTION: fn_01479
-static void fn_01479(lua_State *L) {
+static void atomic(lua_State *L) {
   global_State *g = G(L);
   UpVal *uv;
   size_t udsize;
@@ -540,13 +540,13 @@ static void fn_01479(lua_State *L) {
 
 // OFFSET: 0x00431E1C
 // FUNCTION: fn_01480
-static void fn_01480(lua_State *L) {
+static void checkSizes(lua_State *L) {
   global_State *g = G(L);
   if (g->strt.nuse < cast(lu_int32, g->strt.size / 4) && g->strt.size > 2 * MINSTRTABSIZE)
-    fn_01506(L, g->strt.size / 2);
+    luaS_resize(L, g->strt.size / 2);
   if (g->buff.buffsize > 2 * LUA_MINBUFFER) {
     size_t newsize = g->buff.buffsize / 2;
-    g->buff.buffer = cast(char *, newsize + 1 <= MAX_SIZET ? fn_01857(L, g->buff.buffer, g->buff.buffsize, newsize) : luaM_toobig(L));
+    g->buff.buffer = cast(char *, newsize + 1 <= MAX_SIZET ? luaM_realloc_(L, g->buff.buffer, g->buff.buffsize, newsize) : luaM_toobig(L));
     g->buff.buffsize = newsize;
   }
 }
@@ -564,7 +564,7 @@ static l_mem singlestep(lua_State *L) {
       if (g->gray)
         return propagatemark(g);
       else {
-        fn_01479(L);
+        atomic(L);
         return 0;
       }
     }
@@ -581,7 +581,7 @@ static l_mem singlestep(lua_State *L) {
       lu_mem old = g->totalbytes;
       g->sweepgc = sweeplist(L, g->sweepgc, GCSWEEPMAX);
       if (*g->sweepgc == NULL) {
-        fn_01480(L);
+        checkSizes(L);
         g->gcstate = GCSfinalize;
       }
       lua_assert(old >= g->totalbytes);
@@ -590,7 +590,7 @@ static l_mem singlestep(lua_State *L) {
     }
     case GCSfinalize: {
       if (g->tmudata) {
-        fn_01478(L);
+        GCTM(L);
         if (g->estimate > GCFINALIZECOST)
           g->estimate -= GCFINALIZECOST;
         return GCFINALIZECOST;
@@ -658,7 +658,7 @@ void luaC_fullgc(lua_State *L) {
 // FUNCTION: fn_01486
 void luaC_callGCTM(lua_State *L) {
   while (G(L)->tmudata)
-    fn_01478(L);
+    GCTM(L);
 }
 
 // OFFSET: 0x0043206F

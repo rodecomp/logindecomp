@@ -29,7 +29,7 @@ static const luaL_Reg lualibs[] = {
 
 // OFFSET: 0x00422566
 // FUNCTION: fn_01213
-void fn_01213(lua_State* L) {
+void luaL_openlibs(lua_State* L) {
   const luaL_Reg* lib = lualibs;
   for (; lib->func; lib++) {
     lua_pushcclosure(L, lib->func, 0);

@@ -9,27 +9,27 @@
 
 #define luaM_reallocv(L, b, on, n, e) \
   ((cast(size_t, (n)+1) <= MAX_SIZET/(e)) ? \
-    fn_01857(L, (b), (on)*(e), (n)*(e)) : \
+    luaM_realloc_(L, (b), (on)*(e), (n)*(e)) : \
     luaM_toobig(L))
 #define luaM_reallocvector(L, v, oldn, n, t) \
   ((v)=cast(t *, luaM_reallocv(L, v, oldn, n, sizeof(t))))
 #define luaM_newvector(L, n, t) cast(t *, luaM_reallocv(L, NULL, 0, n, sizeof(t)))
-#define luaM_new(L, t) cast(t *, fn_01857(L, NULL, 0, sizeof(t)))
-#define luaM_freemem(L, b, s) fn_01857(L, (b), (s), 0)
+#define luaM_new(L, t) cast(t *, luaM_realloc_(L, NULL, 0, sizeof(t)))
+#define luaM_freemem(L, b, s) luaM_realloc_(L, (b), (s), 0)
 #define luaM_free(L, b) luaM_freemem(L, b, sizeof(*(b)))
 #define luaM_freearray(L, b, n, t) luaM_freemem(L, b, (n) * sizeof(t))
 
-LUAI_FUNC void *fn_01857(lua_State *L, void *block, size_t osize, size_t nsize);
+LUAI_FUNC void *luaM_realloc_(lua_State *L, void *block, size_t osize, size_t nsize);
 LUAI_FUNC void *luaM_toobig(lua_State *L);
-LUAI_FUNC void fn_01433(lua_State *L, const char *fmt, ...);
+LUAI_FUNC void luaG_runerror(lua_State *L, const char *fmt, ...);
 LUAI_FUNC const TValue *luaH_get(Table *t, const TValue *key);
-LUAI_FUNC void fn_01526(lua_State *L, Table *t, const TValue *ek);
-LUAI_FUNC void fn_01527(lua_State *L, Table *t, int nasize, int nhsize);
+LUAI_FUNC void rehash(lua_State *L, Table *t, const TValue *ek);
+LUAI_FUNC void resize(lua_State *L, Table *t, int nasize, int nhsize);
 static void setarrayvector(lua_State *L, Table *t, int size);
 static void setnodevector(lua_State *L, Table *t, int size);
 TValue *newkey(lua_State *L, Table *t, const TValue *key);
-LUAI_FUNC TValue *fn_01520(lua_State *L, Table *t, const TValue *key);
-LUAI_FUNC TValue *fn_01521(lua_State *L, Table *t, int key);
+LUAI_FUNC TValue *luaH_set(lua_State *L, Table *t, const TValue *key);
+LUAI_FUNC TValue *luaH_setnum(lua_State *L, Table *t, int key);
 
 #define setnvalue(obj,x) \
   { \
@@ -249,7 +249,7 @@ int luaH_getn(Table *t) {
 
 // OFFSET: 0x00432DFB
 // FUNCTION: fn_01512
-void fn_01512(lua_State *L, Table *t) {
+void luaH_free(lua_State *L, Table *t) {
   if (t->node != dummynode)
     luaM_freearray(L, t->node, sizenode(t), Node);
   luaM_freearray(L, t->array, t->sizearray, TValue);
@@ -260,23 +260,23 @@ void fn_01512(lua_State *L, Table *t) {
 
 // OFFSET: 0x0043312B
 // FUNCTION: fn_01520
-TValue *fn_01520(lua_State *L, Table *t, const TValue *key) {
+TValue *luaH_set(lua_State *L, Table *t, const TValue *key) {
   const TValue *p = luaH_get(t, key);
   t->flags = 0;
   if (p != luaO_nilobject)
     return cast(TValue *, p);
   else {
     if (ttisnil(key))
-      fn_01433(L, "table index is nil");
+      luaG_runerror(L, "table index is nil");
     else if (ttisnumber(key) && luai_numisnan(nvalue(key)))
-      fn_01433(L, "table index is NaN");
+      luaG_runerror(L, "table index is NaN");
     return newkey(L, t, key);
   }
 }
 
 // OFFSET: 0x0043318B
 // FUNCTION: fn_01521
-TValue *fn_01521(lua_State *L, Table *t, int key) {
+TValue *luaH_setnum(lua_State *L, Table *t, int key) {
   const TValue *p = luaH_getnum(t, key);
   if (p != luaO_nilobject)
     return cast(TValue *, p);
@@ -290,7 +290,7 @@ TValue *fn_01521(lua_State *L, Table *t, int key) {
 
 // OFFSET: 0x004331CE
 // FUNCTION: fn_01522
-TValue *fn_01522(lua_State *L, Table *t, TString *key) {
+TValue *luaH_setstr(lua_State *L, Table *t, TString *key) {
   const TValue *p = luaH_getstr(t, key);
   if (p != luaO_nilobject)
     return cast(TValue *, p);
@@ -319,8 +319,8 @@ TValue *newkey(lua_State *L, Table *t, const TValue *key) {
     Node *othern;
     Node *n = getfreepos(t);
     if (n == NULL) {
-      fn_01526(L, t, key);
-      return fn_01520(L, t, key);
+      rehash(L, t, key);
+      return luaH_set(L, t, key);
     }
     othern = mainposition(t, key2tval(mp));
     if (othern != mp) {
@@ -361,7 +361,7 @@ static int findindex(lua_State *L, Table *t, TValue *key) {
       else
         n = gnext(n);
     } while (n);
-    fn_01433(L, "invalid key to 'next'");
+    luaG_runerror(L, "invalid key to 'next'");
     return 0;
   }
 }
@@ -369,8 +369,8 @@ static int findindex(lua_State *L, Table *t, TValue *key) {
 
 // OFFSET: 0x00433102
 // FUNCTION: fn_01519
-void fn_01519(lua_State *L, Table *t, int nasize) {
-  fn_01527(L, t, nasize, t->node == dummynode ? 0 : sizenode(t));
+void luaH_resizearray(lua_State *L, Table *t, int nasize) {
+  resize(L, t, nasize, t->node == dummynode ? 0 : sizenode(t));
 }
 
 
@@ -396,7 +396,7 @@ static void setnodevector(lua_State *L, Table *t, int size) {
   } else {
     lsize = ceillog2(size);
     if (lsize > MAXBITS)
-      fn_01433(L, "table overflow");
+      luaG_runerror(L, "table overflow");
     size = twoto(lsize);
     t->node = luaM_newvector(L, size, Node);
     for (i = 0; i < size; i++) {
@@ -412,7 +412,7 @@ static void setnodevector(lua_State *L, Table *t, int size) {
 
 // OFFSET: 0x00433512
 // FUNCTION: fn_01527
-void fn_01527(lua_State *L, Table *t, int nasize, int nhsize) {
+void resize(lua_State *L, Table *t, int nasize, int nhsize) {
   int i;
   int oldasize = t->sizearray;
   int oldhsize = t->lsizenode;
@@ -424,14 +424,14 @@ void fn_01527(lua_State *L, Table *t, int nasize, int nhsize) {
     t->sizearray = nasize;
     for (i = nasize; i < oldasize; i++) {
       if (!ttisnil(&t->array[i]))
-        setobj2t(L, fn_01521(L, t, i + 1), &t->array[i]);
+        setobj2t(L, luaH_setnum(L, t, i + 1), &t->array[i]);
     }
     luaM_reallocvector(L, t->array, oldasize, nasize, TValue);
   }
   for (i = twoto(oldhsize) - 1; i >= 0; i--) {
     Node *old = nold + i;
     if (!ttisnil(gval(old)))
-      setobj2t(L, fn_01520(L, t, key2tval(old)), gval(old));
+      setobj2t(L, luaH_set(L, t, key2tval(old)), gval(old));
   }
   if (nold != dummynode)
     luaM_freearray(L, nold, twoto(oldhsize), Node);
@@ -439,7 +439,7 @@ void fn_01527(lua_State *L, Table *t, int nasize, int nhsize) {
 
 // OFFSET: 0x00432FDC
 // FUNCTION: fn_01517
-Table *fn_01517(lua_State *L, int narray, int nhash) {
+Table *luaH_new(lua_State *L, int narray, int nhash) {
   Table *t = luaM_new(L, Table);
   luaC_link(L, obj2gco(t), LUA_TTABLE);
   t->metatable = NULL;
@@ -455,7 +455,7 @@ Table *fn_01517(lua_State *L, int narray, int nhash) {
 
 // OFFSET: 0x00433033
 // FUNCTION: fn_01518
-int fn_01518(lua_State *L, Table *t, StkId key) {
+int luaH_next(lua_State *L, Table *t, StkId key) {
   int i = findindex(L, t, key);
   for (i++; i < t->sizearray; i++) {
     if (!ttisnil(&t->array[i])) {
@@ -514,7 +514,7 @@ static __forceinline int numusehash(const Table *t, int *nums, int *pnasize) {
 
 // OFFSET: 0x004333DC
 // FUNCTION: fn_01526
-void fn_01526(lua_State *L, Table *t, const TValue *ek) {
+void rehash(lua_State *L, Table *t, const TValue *ek) {
   int nasize;
   int na;
   int nums[MAXBITS + 1];
@@ -528,5 +528,5 @@ void fn_01526(lua_State *L, Table *t, const TValue *ek) {
   nasize += countint(ek, nums);
   totaluse++;
   na = computesizes(nums, &nasize);
-  fn_01527(L, t, nasize, totaluse - na);
+  resize(L, t, nasize, totaluse - na);
 }

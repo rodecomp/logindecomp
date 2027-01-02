@@ -35,14 +35,14 @@
 #define lua_pushcfunction(L, f) lua_pushcclosure(L, (f), 0)
 #define lua_pushliteral(L, s) lua_pushlstring(L, s, (sizeof(s) / sizeof(char)) - 1)
 #define lua_tostring(L, i) lua_tolstring(L, (i), NULL)
-#define luaL_checkstring(L, n) (fn_01228(L, (n), NULL))
+#define luaL_checkstring(L, n) (luaL_checklstring(L, (n), NULL))
 #define luaL_getmetatable(L, n) (lua_getfield(L, LUA_REGISTRYINDEX, (n)))
 
 #define sentinel ((void*)&sentinel_)
 
-extern void fn_01193(lua_State* L, int idx);
-extern const char* fn_01228(lua_State* L, int narg, size_t* len);
-extern int fn_01438(lua_State* L, const char* what, lua_Debug* ar);
+extern void lua_replace(lua_State* L, int idx);
+extern const char* luaL_checklstring(lua_State* L, int narg, size_t* len);
+extern int lua_getinfo(lua_State* L, const char* what, lua_Debug* ar);
 LUALIB_API const char* luaL_findtable(lua_State* L, int idx, const char* fname, int szhint);
 
 // GLOBAL: gl_00226
@@ -338,7 +338,7 @@ static int ll_require(lua_State* L) {
 // FUNCTION: fn_01776
 static void setfenv(lua_State* L) {
   lua_Debug ar;
-  if (lua_getstack(L, 1, &ar) == 0 || fn_01438(L, "f", &ar) == 0 || lua_iscfunction(L, -1)) {
+  if (lua_getstack(L, 1, &ar) == 0 || lua_getinfo(L, "f", &ar) == 0 || lua_iscfunction(L, -1)) {
     luaL_error(L, "'module' not called from a Lua function");
   }
   lua_pushvalue(L, -2);
@@ -457,7 +457,7 @@ LUALIB_API int luaopen_package(lua_State* L) {
   lua_setfield(L, -2, "__gc");
   luaL_register(L, LUA_LOADLIBNAME, pk_funcs);
   lua_pushvalue(L, -1);
-  fn_01193(L, LUA_ENVIRONINDEX);
+  lua_replace(L, LUA_ENVIRONINDEX);
   lua_createtable(L, sizeof(loaders) / sizeof(loaders[0]) - 1, 0);
   for (i = 0; loaders[i] != NULL; i++) {
     lua_pushcfunction(L, loaders[i]);

@@ -105,3 +105,11 @@ void CAdminSessionObjectPacketHandler::SetSessionObject(CAdminSessionObject* in_
   m_cpSession = in_cpSession;
   m_LastPacketTime = timeGetTime();
 }
+
+// FOLDED: fn_00515
+void CAdminSessionObjectPacketHandler::OnOpen() {
+}
+
+// FOLDED: fn_00515
+void CAdminSessionObjectPacketHandler::OnClose() {
+}

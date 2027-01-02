@@ -14,8 +14,8 @@
 #define LUA_ERRERR 5
 
 LUAI_FUNC const char* luaO_pushvfstring(lua_State* L, const char* fmt, va_list argp);
-LUAI_FUNC Table* fn_01517(lua_State* L, int narray, int nhash);
-LUAI_FUNC TValue* fn_01521(lua_State* L, Table* t, int key);
+LUAI_FUNC Table* luaH_new(lua_State* L, int narray, int nhash);
+LUAI_FUNC TValue* luaH_setnum(lua_State* L, Table* t, int key);
 LUAI_FUNC const char* luaF_getlocalname(const Proto* func, int local_number, int pc);
 LUAI_FUNC void luaD_growstack(lua_State* L, int n);
 
@@ -337,7 +337,7 @@ static Instruction symbexec(const Proto* pt, int lastpc, int reg) {
 
 // OFFSET: 0x00430422
 // FUNCTION: fn_01428
-int fn_01428(const Proto* pt) {
+int luaG_checkcode(const Proto* pt) {
   return (symbexec(pt, pt->sizecode, NO_REG) != 0);
 }
 
@@ -347,11 +347,11 @@ static void collectvalidlines(lua_State* L, Closure* f) {
   if (f == NULL || f->c.isC) {
     setnilvalue(L->top);
   } else {
-    Table* t = fn_01517(L, 0, 0);
+    Table* t = luaH_new(L, 0, 0);
     int i;
     int* lineinfo = f->l.p->lineinfo;
     for (i = 0; i < f->l.p->sizelineinfo; i++) {
-      setbvalue(fn_01521(L, t, lineinfo[i]), 1);
+      setbvalue(luaH_setnum(L, t, lineinfo[i]), 1);
     }
     sethvalue(L, L->top, t);
   }
@@ -528,7 +528,7 @@ static int auxgetinfo(lua_State* L, const char* what, lua_Debug* ar, Closure* f,
 
 // OFFSET: 0x00430696
 // FUNCTION: fn_01438
-LUA_API int fn_01438(lua_State* L, const char* what, lua_Debug* ar) {
+LUA_API int lua_getinfo(lua_State* L, const char* what, lua_Debug* ar) {
   int status;
   Closure* f = NULL;
   CallInfo* ci = NULL;
@@ -589,7 +589,7 @@ static __forceinline void addinfo(lua_State* L, const char* msg) {
 
 // OFFSET: 0x0043056A
 // FUNCTION: fn_01433
-void fn_01433(lua_State* L, const char* fmt, ...) {
+void luaG_runerror(lua_State* L, const char* fmt, ...) {
   va_list argp;
   va_start(argp, fmt);
   addinfo(L, luaO_pushvfstring(L, fmt, argp));
@@ -610,24 +610,24 @@ static __forceinline int isinstack(CallInfo* ci, const TValue* o) {
 
 // OFFSET: 0x004305F9
 // FUNCTION: fn_01434
-void fn_01434(lua_State* L, const TValue* o, const char* op) {
+void luaG_typeerror(lua_State* L, const TValue* o, const char* op) {
   const char* name = NULL;
   const char* t = luaT_typenames[ttype(o)];
   const char* kind = (isinstack(L->ci, o)) ? getobjname(L, L->ci, cast_int(o - L->base), &name) : NULL;
   if (kind) {
-    fn_01433(L, "attempt to %s %s '%s' (a %s value)", op, kind, name, t);
+    luaG_runerror(L, "attempt to %s %s '%s' (a %s value)", op, kind, name, t);
   } else {
-    fn_01433(L, "attempt to %s a %s value", op, t);
+    luaG_runerror(L, "attempt to %s a %s value", op, t);
   }
 }
 
 // OFFSET: 0x0043046B
 // FUNCTION: fn_01430
-void fn_01430(lua_State* L, StkId p1, StkId p2) {
+void luaG_concaterror(lua_State* L, StkId p1, StkId p2) {
   if (ttisstring(p1) || ttisnumber(p1)) {
     p1 = p2;
   }
-  fn_01434(L, p1, "concatenate");
+  luaG_typeerror(L, p1, "concatenate");
 }
 
 // OFFSET: 0x004303F4
@@ -637,25 +637,25 @@ void luaG_aritherror(lua_State* L, const TValue* p1, const TValue* p2) {
   if (luaV_tonumber(p1, &temp) == NULL) {
     p2 = p1;
   }
-  fn_01434(L, p2, "perform arithmetic on");
+  luaG_typeerror(L, p2, "perform arithmetic on");
 }
 
 // OFFSET: 0x0043051C
 // FUNCTION: fn_01432
-int fn_01432(lua_State* L, const TValue* p1, const TValue* p2) {
+int luaG_ordererror(lua_State* L, const TValue* p1, const TValue* p2) {
   const char* t1 = luaT_typenames[ttype(p1)];
   const char* t2 = luaT_typenames[ttype(p2)];
   if (t1[2] == t2[2]) {
-    fn_01433(L, "attempt to compare two %s values", t1);
+    luaG_runerror(L, "attempt to compare two %s values", t1);
   } else {
-    fn_01433(L, "attempt to compare %s with %s", t1, t2);
+    luaG_runerror(L, "attempt to compare %s with %s", t1, t2);
   }
   return 0;
 }
 
 // OFFSET: 0x0043073E
 // FUNCTION: fn_01439
-LUA_API const char* fn_01439(lua_State* L, const lua_Debug* ar, int n) {
+LUA_API const char* lua_getlocal(lua_State* L, const lua_Debug* ar, int n) {
   CallInfo* ci = L->base_ci + ar->i_ci;
   const char* name = findlocal(L, ci, n);
   lua_lock(L);

@@ -312,7 +312,7 @@ void CUserSessionObject::Open(NStreamObject* in_cpStream, const unsigned long in
   this->m_DisconnectReqCnt = 0;
   this->m_ExpireTime = 0;
   this->m_AID = 0;
-  this->m_PacketHandler.fn_00515();
+  this->m_PacketHandler.OnOpen();
   unsigned int sessionID = s_sessionIdentityKeyGenerator.Generate();
   this->m_State = 0;
   this->m_SessionID = sessionID;
@@ -350,7 +350,7 @@ void CUserSessionObject::ProcessClose() {
     break;
   case 4:
     if (timeGetTime() - this->m_ProcessStep.m_StepTime >= 3000) {
-      this->m_PacketHandler.fn_00515();
+      this->m_PacketHandler.OnClose();
       this->m_ProcessStep.m_Step = 0;
       this->m_ProcessStep.m_StepTime = timeGetTime();
     }

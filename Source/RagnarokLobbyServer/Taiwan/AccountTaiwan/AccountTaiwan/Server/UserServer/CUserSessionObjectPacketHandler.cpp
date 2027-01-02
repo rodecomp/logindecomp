@@ -299,3 +299,10 @@ void CUserSessionObjectPacketHandler::Clear() {
   this->m_session = nullptr;
 }
 
+// FOLDED: fn_00515
+void CUserSessionObjectPacketHandler::OnOpen() {
+}
+
+// FOLDED: fn_00515
+void CUserSessionObjectPacketHandler::OnClose() {
+}

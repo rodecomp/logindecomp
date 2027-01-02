@@ -7,13 +7,13 @@
 
 #define sizeCclosure(n) (cast(int, sizeof(CClosure)) + cast(int, sizeof(TValue) * ((n) - 1)))
 #define sizeLclosure(n) (cast(int, sizeof(LClosure)) + cast(int, sizeof(UpVal *) * ((n) - 1)))
-#define luaM_malloc(L, s) fn_01857(L, NULL, 0, (s))
+#define luaM_malloc(L, s) luaM_realloc_(L, NULL, 0, (s))
 #define luaM_new(L, t) cast(t *, luaM_malloc(L, sizeof(t)))
-#define luaM_freemem(L, b, s) fn_01857(L, (b), (s), 0)
+#define luaM_freemem(L, b, s) luaM_realloc_(L, (b), (s), 0)
 #define luaM_free(L, b) luaM_freemem(L, b, sizeof(*(b)))
 #define luaM_freearray(L, b, n, t) luaM_freemem(L, b, (n) * sizeof(t))
 
-LUAI_FUNC void *fn_01857(lua_State *L, void *block, size_t osize, size_t nsize);
+LUAI_FUNC void *luaM_realloc_(lua_State *L, void *block, size_t osize, size_t nsize);
 
 // OFFSET: 0x00431B4F
 // FUNCTION: fn_01474
@@ -86,7 +86,7 @@ static __inline void unlinkupval(UpVal *uv) {
 
 // OFFSET: 0x00431AD7
 // FUNCTION: fn_01472
-void fn_01472(lua_State *L, UpVal *uv) {
+void luaF_freeupval(lua_State *L, UpVal *uv) {
   if (uv->v != &uv->u.value)
     unlinkupval(uv);
   luaM_free(L, uv);
@@ -100,7 +100,7 @@ void luaF_close(lua_State *L, StkId level) {
   while ((uv = ngcotouv(L->openupval)) != NULL && uv->v >= level) {
     L->openupval = uv->next;
     if (isdead(g, obj2gco(uv)))
-      fn_01472(L, uv);
+      luaF_freeupval(L, uv);
     else {
       unlinkupval(uv);
       setobj(L, &uv->u.value, uv->v);
@@ -112,7 +112,7 @@ void luaF_close(lua_State *L, StkId level) {
 
 // OFFSET: 0x00431BE2
 // FUNCTION: fn_01476
-Proto *fn_01476(lua_State *L) {
+Proto *luaF_newproto(lua_State *L) {
   Proto *f = luaM_new(L, Proto);
   luaC_link(L, obj2gco(f), LUA_TPROTO);
   f->k = NULL;
@@ -139,7 +139,7 @@ Proto *fn_01476(lua_State *L) {
 
 // OFFSET: 0x00431A50
 // FUNCTION: fn_01471
-void fn_01471(lua_State *L, Proto *f) {
+void luaF_freeproto(lua_State *L, Proto *f) {
   luaM_freearray(L, f->code, f->sizecode, Instruction);
   luaM_freearray(L, f->p, f->sizep, Proto *);
   luaM_freearray(L, f->k, f->sizek, TValue);
@@ -151,7 +151,7 @@ void fn_01471(lua_State *L, Proto *f) {
 
 // OFFSET: 0x00431A20
 // FUNCTION: fn_01470
-void fn_01470(lua_State *L, Closure *c) {
+void luaF_freeclosure(lua_State *L, Closure *c) {
   int size = c->c.isC ? sizeCclosure(c->c.nupvalues) : sizeLclosure(c->l.nupvalues);
   luaM_freemem(L, c, size);
 }

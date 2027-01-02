@@ -10,10 +10,10 @@
 #define tofilep(L) ((FILE**)luaL_checkudata(L, 1, LUA_FILEHANDLE))
 #define pushliteral(L, s) lua_pushlstring(L, s, sizeof(s) - 1)
 
-extern void fn_01193(lua_State* L, int idx);
-extern lua_Integer fn_01204(lua_State* L, int idx);
-extern void fn_01226(lua_State* L, int narg);
-extern const char* fn_01228(lua_State* L, int narg, size_t* len);
+extern void lua_replace(lua_State* L, int idx);
+extern lua_Integer lua_tointeger(lua_State* L, int idx);
+extern void luaL_checkany(lua_State* L, int narg);
+extern const char* luaL_checklstring(lua_State* L, int narg, size_t* len);
 
 // GLOBAL: gl_00188
 static const char* const fnames[] = {"input", "output"};
@@ -58,7 +58,7 @@ void fileerror(lua_State* L, int arg, const char* filename) {
 // FUNCTION: fn_01616
 int io_type(lua_State* L) {
   FILE** p;
-  fn_01226(L, 1);
+  luaL_checkany(L, 1);
   p = (FILE**)lua_touserdata(L, 1);
   lua_getfield(L, LUA_REGISTRYINDEX, LUA_FILEHANDLE);
   if (!p || !lua_getmetatable(L, 1) || !lua_rawequal(L, -2, -1))
@@ -154,7 +154,7 @@ int f_tostring(lua_State* L) {
 // OFFSET: 0x00436EE0
 // FUNCTION: fn_01620
 int io_open(lua_State* L) {
-  const char* filename = fn_01228(L, 1, NULL);
+  const char* filename = luaL_checklstring(L, 1, NULL);
   const char* mode = luaL_optlstring(L, 2, "r", NULL);
   FILE** p = newfile(L);
   *p = fopen(filename, mode);
@@ -164,7 +164,7 @@ int io_open(lua_State* L) {
 // OFFSET: 0x00436F3E
 // FUNCTION: fn_01621
 int io_popen(lua_State* L) {
-  const char* command = fn_01228(L, 1, NULL);
+  const char* command = luaL_checklstring(L, 1, NULL);
   const char* mode = luaL_optlstring(L, 2, "r", NULL);
   FILE** p = newfile(L);
   *p = _popen(command, mode);
@@ -249,7 +249,7 @@ int io_lines(lua_State* L) {
     lua_rawgeti(L, LUA_ENVIRONINDEX, IO_INPUT);
     return f_lines(L);
   } else {
-    const char* filename = fn_01228(L, 1, NULL);
+    const char* filename = luaL_checklstring(L, 1, NULL);
     FILE** p = newfile(L);
     *p = fopen(filename, "r");
     if (!*p)
@@ -315,7 +315,7 @@ int g_read(lua_State* L, FILE* f, int first) {
     success = 1;
     for (i = first; nargs-- && success; i++) {
       if (lua_type(L, i) == LUA_TNUMBER) {
-        size_t count = (size_t)fn_01204(L, i);
+        size_t count = (size_t)lua_tointeger(L, i);
         if (!count) {
           int c = getc(f);
           ungetc(c, f);
@@ -404,7 +404,7 @@ int g_write(lua_State* L, FILE* f, int arg) {
       ok = ok && fprintf(f, "%.14g", lua_tonumber(L, arg)) > 0;
     } else {
       size_t len;
-      const char* s = fn_01228(L, arg, &len);
+      const char* s = luaL_checklstring(L, arg, &len);
       ok = ok && fwrite(s, 1, len, f) == len;
     }
   }
@@ -516,7 +516,7 @@ int luaopen_io(lua_State* L) {
   lua_setfield(L, -2, "__index");
   luaL_register(L, NULL, flib);
   newfenv(L, io_fclose);
-  fn_01193(L, LUA_ENVIRONINDEX);
+  lua_replace(L, LUA_ENVIRONINDEX);
   luaL_register(L, "io", iolib);
   newfenv(L, io_noclose);
   createstdfile(L, stdin, IO_INPUT, "stdin");

@@ -16,7 +16,8 @@ public:
   int Process() override;
 
   void Clear();
-  void fn_00515();
+  void OnOpen();
+  void OnClose();
   void DispatchPacket(const unsigned short in_Header, const int in_PacketSize, const char* in_pPacket);
   void OnUserKick(const int in_PacketSize, const char* in_pPacket);
   void SetSessionObject(CAdminSessionObject* in_cpSession);

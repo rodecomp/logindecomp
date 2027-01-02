@@ -6,7 +6,7 @@ static char empty_separator;
 // GLOBAL: gl_00195
 static char empty_message;
 
-extern lua_Integer fn_01227(lua_State* L, int narg);
+extern lua_Integer luaL_checkinteger(lua_State* L, int narg);
 
 #define aux_getn(L, n) (luaL_checktype(L, n, LUA_TTABLE), (int)lua_objlen(L, n))
 #define lua_pop(L, n) lua_settop(L, -(n) - 1)
@@ -95,7 +95,7 @@ int tinsert(lua_State* L) {
       break;
     case 3: {
       int i;
-      pos = fn_01227(L, 2);
+      pos = luaL_checkinteger(L, 2);
       if (pos > end) {
         end = pos;
       }
@@ -149,7 +149,7 @@ int tconcat(lua_State* L) {
   int i, last;
   luaL_checktype(L, 1, LUA_TTABLE);
   i = luaL_optinteger(L, 3, 1);
-  last = lua_type(L, 4) <= LUA_TNIL ? (int)lua_objlen(L, 1) : fn_01227(L, 4);
+  last = lua_type(L, 4) <= LUA_TNIL ? (int)lua_objlen(L, 1) : luaL_checkinteger(L, 4);
   luaL_buffinit(L, &b);
   for (; i < last; i++) {
     addfield(L, &b, i);

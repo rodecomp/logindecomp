@@ -82,7 +82,7 @@
 
 #define luaM_reallocv(L,b,on,n,e) \
   ((cast(size_t, (n)+1) <= MAX_SIZET/(e)) ? \
-    fn_01857(L, (b), (on)*(e), (n)*(e)) : \
+    luaM_realloc_(L, (b), (on)*(e), (n)*(e)) : \
     luaM_toobig(L))
 
 #define luaM_reallocvector(L, v, oldn, n, t) \
@@ -138,23 +138,23 @@ LUAI_FUNC int lua_yield(lua_State *L, int nresults);
 LUAI_FUNC int luaZ_lookahead(ZIO *z);
 LUAI_FUNC TString *luaS_newlstr(lua_State *L, const char *str, size_t l);
 LUAI_FUNC void luaC_step(lua_State *L);
-LUAI_FUNC void *fn_01857(lua_State *L, void *block, size_t osize, size_t nsize);
+LUAI_FUNC void *luaM_realloc_(lua_State *L, void *block, size_t osize, size_t nsize);
 LUAI_FUNC void *luaM_toobig(lua_State *L);
-LUAI_FUNC Table *fn_01517(lua_State *L, int narray, int nhash);
-LUAI_FUNC TValue *fn_01521(lua_State *L, Table *t, int key);
-LUAI_FUNC TValue *fn_01522(lua_State *L, Table *t, TString *key);
+LUAI_FUNC Table *luaH_new(lua_State *L, int narray, int nhash);
+LUAI_FUNC TValue *luaH_setnum(lua_State *L, Table *t, int key);
+LUAI_FUNC TValue *luaH_setstr(lua_State *L, Table *t, TString *key);
 LUAI_FUNC Closure *luaF_newLclosure(lua_State *L, int nelems, Table *e);
 LUAI_FUNC UpVal *luaF_newupval(lua_State *L);
-LUAI_FUNC void fn_01433(lua_State *L, const char *fmt, ...);
-LUAI_FUNC void fn_01434(lua_State *L, const TValue *o, const char *opname);
+LUAI_FUNC void luaG_runerror(lua_State *L, const char *fmt, ...);
+LUAI_FUNC void luaG_typeerror(lua_State *L, const TValue *o, const char *opname);
 LUAI_FUNC const TValue *luaT_gettmbyobj(lua_State *L, const TValue *o, TMS event);
-LUAI_FUNC void fn_01464(lua_State *L);
-LUAI_FUNC void fn_01465(lua_State *L, void *ud);
-LUAI_FUNC int fn_01466(lua_State *L, const char *msg);
-LUAI_FUNC StkId fn_01467(lua_State *L, StkId func);
+LUAI_FUNC void restore_stack_limit(lua_State *L);
+LUAI_FUNC void resume(lua_State *L, void *ud);
+LUAI_FUNC int resume_error(lua_State *L, const char *msg);
+LUAI_FUNC StkId tryfuncTM(lua_State *L, StkId func);
 LUAI_FUNC void luaF_close(lua_State *L, StkId level);
 LUAI_FUNC Proto *luaY_parser(lua_State *L, ZIO *z, Mbuffer *buff, const char *name);
-LUAI_FUNC Proto *fn_01945(lua_State *L, ZIO *z, Mbuffer *buff, const char *name);
+LUAI_FUNC Proto *luaU_undump(lua_State *L, ZIO *z, Mbuffer *buff, const char *name);
 LUAI_FUNC void luaV_execute(lua_State *L, int nexeccalls);
 
 static StkId adjust_varargs(lua_State *L, Proto *p, int actual);
@@ -175,10 +175,10 @@ static StkId adjust_varargs(lua_State *L, Proto *p, int actual) {
   if (p->is_vararg & VARARG_NEEDSARG) {
     int nvar = actual - nfixargs;
     luaC_checkGC(L);
-    htab = fn_01517(L, nvar, 1);
+    htab = luaH_new(L, nvar, 1);
     for (i = 0; i < nvar; i++)
-      setobj2n(L, fn_01521(L, htab, i + 1), L->top - nvar + i);
-    setnvalue(fn_01522(L, htab, luaS_newliteral(L, "n")), cast_num(nvar));
+      setobj2n(L, luaH_setnum(L, htab, i + 1), L->top - nvar + i);
+    setnvalue(luaH_setstr(L, htab, luaS_newliteral(L, "n")), cast_num(nvar));
   }
   fixed = L->top - actual;
   base = L->top;
@@ -231,7 +231,7 @@ void f_parser(lua_State *L, void *ud) {
   struct SParser *p = cast(struct SParser *, ud);
   int c = luaZ_lookahead(p->z);
   luaC_checkGC(L);
-  tf = ((c == signature[0]) ? fn_01945 : luaY_parser)(L, p->z, &p->buff, p->name);
+  tf = ((c == signature[0]) ? luaU_undump : luaY_parser)(L, p->z, &p->buff, p->name);
   cl = luaF_newLclosure(L, tf->nups, hvalue(gt(L)));
   cl->l.p = tf;
   for (i = 0; i < tf->nups; i++)
@@ -248,7 +248,7 @@ static CallInfo *growCI(lua_State *L) {
   else {
     luaD_reallocCI(L, 2 * L->size_ci);
     if (L->size_ci > LUAI_MAXCALLS)
-      fn_01433(L, "stack overflow");
+      luaG_runerror(L, "stack overflow");
   }
   return ++L->ci;
 }
@@ -258,7 +258,7 @@ static CallInfo *growCI(lua_State *L) {
 void luaD_call(lua_State *L, StkId func, int nResults) {
   if (++L->nCcalls >= LUAI_MAXCCALLS) {
     if (L->nCcalls == LUAI_MAXCCALLS)
-      fn_01433(L, "C stack overflow");
+      luaG_runerror(L, "C stack overflow");
     else if (L->nCcalls >= (LUAI_MAXCCALLS + (LUAI_MAXCCALLS >> 3)))
       luaD_throw(L, LUA_ERRERR);
   }
@@ -322,7 +322,7 @@ int luaD_pcall(lua_State *L, Pfunc func, void *u, ptrdiff_t old_top, ptrdiff_t e
     L->base = L->ci->base;
     L->savedpc = L->ci->savedpc;
     L->allowhook = old_allowhooks;
-    fn_01464(L);
+    restore_stack_limit(L);
   }
   L->errfunc = old_errfunc;
   return status;
@@ -355,7 +355,7 @@ int luaD_precall(lua_State *L, StkId func, int nresults) {
   LClosure *cl;
   ptrdiff_t funcr;
   if (!ttisfunction(func))
-    func = fn_01467(L, func);
+    func = tryfuncTM(L, func);
   funcr = savestack(L, func);
   cl = &clvalue(func)->l;
   L->ci->savedpc = L->savedpc;
@@ -508,12 +508,12 @@ int lua_resume(lua_State *L, int nargs) {
   int status;
   lua_lock(L);
   if (L->status != LUA_YIELD && (L->status != 0 || L->ci != L->base_ci))
-    return fn_01466(L, "cannot resume non-suspended coroutine");
+    return resume_error(L, "cannot resume non-suspended coroutine");
   if (L->nCcalls >= LUAI_MAXCCALLS)
-    return fn_01466(L, "C stack overflow");
+    return resume_error(L, "C stack overflow");
   luai_userstateresume(L, nargs);
   L->baseCcalls = ++L->nCcalls;
-  status = luaD_rawrunprotected(L, fn_01465, L->top - nargs);
+  status = luaD_rawrunprotected(L, resume, L->top - nargs);
   if (status != 0) {
     L->status = cast_byte(status);
     luaD_seterrorobj(L, status, L->top);
@@ -533,7 +533,7 @@ int lua_yield(lua_State *L, int nresults) {
   luai_userstateyield(L, nresults);
   lua_lock(L);
   if (L->nCcalls > L->baseCcalls)
-    fn_01433(L, "attempt to yield across metamethod/C-call boundary");
+    luaG_runerror(L, "attempt to yield across metamethod/C-call boundary");
   L->base = L->top - nresults;
   L->status = LUA_YIELD;
   lua_unlock(L);
@@ -549,14 +549,14 @@ static void resetstack(lua_State *L, int status) {
   luaD_seterrorobj(L, status, L->base);
   L->nCcalls = L->baseCcalls;
   L->allowhook = 1;
-  fn_01464(L);
+  restore_stack_limit(L);
   L->errfunc = 0;
   L->errorJmp = NULL;
 }
 
 // OFFSET: 0x0043178F
 // FUNCTION: fn_01464
-void fn_01464(lua_State *L) {
+void restore_stack_limit(lua_State *L) {
   if (L->size_ci > LUAI_MAXCALLS) {
     int inuse = cast_int(L->ci - L->base_ci);
     if (inuse + 1 < LUAI_MAXCALLS)
@@ -566,7 +566,7 @@ void fn_01464(lua_State *L) {
 
 // OFFSET: 0x004317BF
 // FUNCTION: fn_01465
-void fn_01465(lua_State *L, void *ud) {
+void resume(lua_State *L, void *ud) {
   StkId firstArg = cast(StkId, ud);
   CallInfo *ci = L->ci;
   if (L->status == 0) {
@@ -587,7 +587,7 @@ void fn_01465(lua_State *L, void *ud) {
 
 // OFFSET: 0x0043182D
 // FUNCTION: fn_01466
-int fn_01466(lua_State *L, const char *msg) {
+int resume_error(lua_State *L, const char *msg) {
   L->top = L->ci->base;
   setsvalue2s(L, L->top, luaS_newlstr(L, msg, strlen(msg)));
   incr_top(L);
@@ -597,12 +597,12 @@ int fn_01466(lua_State *L, const char *msg) {
 
 // OFFSET: 0x00431882
 // FUNCTION: fn_01467
-StkId fn_01467(lua_State *L, StkId func) {
+StkId tryfuncTM(lua_State *L, StkId func) {
   const TValue *tm = luaT_gettmbyobj(L, func, TM_CALL);
   StkId p;
   ptrdiff_t funcr = savestack(L, func);
   if (!ttisfunction(tm))
-    fn_01434(L, func, "call");
+    luaG_typeerror(L, func, "call");
   for (p = L->top; p > func; p--)
     setobjs2s(L, p, p - 1);
   incr_top(L);

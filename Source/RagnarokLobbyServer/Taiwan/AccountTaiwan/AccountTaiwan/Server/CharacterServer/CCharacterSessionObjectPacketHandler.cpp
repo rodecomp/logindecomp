@@ -205,6 +205,8 @@ public:
 
   void Clear();
   void Init(CCharacterSessionObject* in_cpSessionObject);
+  void OnOpen();
+  void OnClose();
   void DispatchPacket(const unsigned short in_Header, const int in_PacketSize, const char* in_pPacket);
   void OnHA_CHAR_EXIT(const PACKET_HA_CHAR_EXIT* in_pPacket);
   void OnHA_LOGON(const PACKET_HA_LOGON* in_pPacket);
@@ -378,4 +380,12 @@ int CCharacterSessionObjectPacketHandler::Process() {
     this->m_LastPacketTime = timeGetTime();
   }
   return 1;
+}
+
+// FOLDED: fn_00515
+void CCharacterSessionObjectPacketHandler::OnOpen() {
+}
+
+// FOLDED: fn_00515
+void CCharacterSessionObjectPacketHandler::OnClose() {
 }

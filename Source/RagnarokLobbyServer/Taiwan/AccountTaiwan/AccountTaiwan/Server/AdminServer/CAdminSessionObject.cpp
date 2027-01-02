@@ -63,7 +63,7 @@ void CAdminSessionObject::Open(NStreamObject* in_cpStreamObject, const unsigned 
   m_ProcessStep.SetStep(1);
   m_DisconnectReqCnt = 0;
   m_DisconnectTime = 0;
-  m_PacketHandler.fn_00515();
+  m_PacketHandler.OnOpen();
   m_IdentityKey = g_AdminSessionIdentityKeyGenerator.Generate();
   m_LastSendTime = timeGetTime();
 }
@@ -113,7 +113,7 @@ void CAdminSessionObject::CloseProcess() {
     break;
   case 4:
     if (timeGetTime() - m_ProcessStep.m_StepTime >= 3000) {
-      m_PacketHandler.fn_00515();
+      m_PacketHandler.OnClose();
       m_ProcessStep.SetStep(0);
     }
     break;

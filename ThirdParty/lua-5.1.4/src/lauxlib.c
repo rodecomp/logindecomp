@@ -18,8 +18,8 @@
 #define bufflen(B) ((B)->p - (B)->buffer)
 #define abs_index(L, i) ((i) > 0 || (i) <= LUA_REGISTRYINDEX ? (i) : lua_gettop(L) + (i) + 1)
 
-extern lua_Integer fn_01204(lua_State* L, int idx);
-extern int fn_01438(lua_State* L, const char* what, lua_Debug* ar);
+extern lua_Integer lua_tointeger(lua_State* L, int idx);
+extern int lua_getinfo(lua_State* L, const char* what, lua_Debug* ar);
 
 // GLOBAL: gl_00205
 static char where_empty_string;
@@ -79,7 +79,7 @@ void* l_alloc(void* ud, void* ptr, size_t osize, size_t nsize) {
 
 // OFFSET: 0x00422608
 // FUNCTION: fn_01215
-int fn_01215(luaL_Buffer* B) {
+int emptybuffer(luaL_Buffer* B) {
   size_t l = bufflen(B);
   if (l == 0) {
     return 0;
@@ -93,7 +93,7 @@ int fn_01215(luaL_Buffer* B) {
 
 // OFFSET: 0x004225A5
 // FUNCTION: fn_01214
-void fn_01214(luaL_Buffer* B) {
+void adjuststack(luaL_Buffer* B) {
   if (B->lvl > 1) {
     lua_State* L = B->L;
     int toget = 1;
@@ -138,11 +138,11 @@ LUALIB_API void luaL_addvalue(luaL_Buffer* B) {
     B->p += vl;
     lua_settop(L, -2);
   } else {
-    if (fn_01215(B)) {
+    if (emptybuffer(B)) {
       lua_insert(L, -2);
     }
     B->lvl++;
-    fn_01214(B);
+    adjuststack(B);
   }
 }
 
@@ -153,7 +153,7 @@ LUALIB_API int luaL_argerror(lua_State* L, int narg, const char* extramsg) {
   if (!lua_getstack(L, 0, &ar)) {
     return luaL_error(L, "bad argument #%d (%s)", narg, extramsg);
   }
-  fn_01438(L, "n", &ar);
+  lua_getinfo(L, "n", &ar);
   if (strcmp(ar.namewhat, "method") == 0) {
     narg--;
     if (narg == 0) {
@@ -179,7 +179,7 @@ LUALIB_API void luaL_buffinit(lua_State* L, luaL_Buffer* B) {
 LUALIB_API void luaL_where(lua_State* L, int level) {
   lua_Debug ar;
   if (lua_getstack(L, level, &ar)) {
-    fn_01438(L, "Sl", &ar);
+    lua_getinfo(L, "Sl", &ar);
     if (ar.currentline > 0) {
       lua_pushfstring(L, "%s:%d: ", ar.short_src, ar.currentline);
       return;
@@ -215,7 +215,7 @@ static void tag_error(lua_State* L, int narg, int tag) {
 
 // OFFSET: 0x004228E7
 // FUNCTION: fn_01226
-void fn_01226(lua_State* L, int narg) {
+void luaL_checkany(lua_State* L, int narg) {
   if (lua_type(L, narg) == LUA_TNONE) {
     luaL_argerror(L, narg, "value expected");
   }
@@ -223,7 +223,7 @@ void fn_01226(lua_State* L, int narg) {
 
 // OFFSET: 0x0042294E
 // FUNCTION: fn_01228
-const char* fn_01228(lua_State* L, int narg, size_t* len) {
+const char* luaL_checklstring(lua_State* L, int narg, size_t* len) {
   const char* s = lua_tolstring(L, narg, len);
   if (!s) {
     tag_error(L, narg, LUA_TSTRING);
@@ -233,7 +233,7 @@ const char* fn_01228(lua_State* L, int narg, size_t* len) {
 
 // OFFSET: 0x0042297E
 // FUNCTION: fn_01229
-lua_Number fn_01229(lua_State* L, int narg) {
+lua_Number luaL_checknumber(lua_State* L, int narg) {
   lua_Number d = lua_tonumber(L, narg);
   if (d == 0 && !lua_isnumber(L, narg)) {
     tag_error(L, narg, LUA_TNUMBER);
@@ -243,8 +243,8 @@ lua_Number fn_01229(lua_State* L, int narg) {
 
 // OFFSET: 0x00422911
 // FUNCTION: fn_01227
-lua_Integer fn_01227(lua_State* L, int narg) {
-  lua_Integer d = fn_01204(L, narg);
+lua_Integer luaL_checkinteger(lua_State* L, int narg) {
+  lua_Integer d = lua_tointeger(L, narg);
   if (d == 0 && !lua_isnumber(L, narg)) {
     tag_error(L, narg, LUA_TNUMBER);
   }
@@ -260,14 +260,14 @@ LUALIB_API const char* luaL_optlstring(lua_State* L, int narg, const char* def, 
     }
     return def;
   } else {
-    return fn_01228(L, narg, len);
+    return luaL_checklstring(L, narg, len);
   }
 }
 
 // OFFSET: 0x004229D3
 // FUNCTION: fn_01230
 LUALIB_API int luaL_checkoption(lua_State* L, int narg, const char* def, const char* const lst[]) {
-  const char* name = def ? luaL_optlstring(L, narg, def, NULL) : fn_01228(L, narg, NULL);
+  const char* name = def ? luaL_optlstring(L, narg, def, NULL) : luaL_checklstring(L, narg, NULL);
   int i;
   for (i = 0; lst[i]; i++) {
     if (strcmp(lst[i], name) == 0) {
@@ -327,13 +327,13 @@ LUALIB_API void luaL_checktype(lua_State* L, int narg, int t) {
 // OFFSET: 0x0042311F
 // FUNCTION: fn_01245
 LUALIB_API lua_Number luaL_optnumber(lua_State* L, int narg, lua_Number def) {
-  return lua_isnoneornil(L, narg) ? def : fn_01229(L, narg);
+  return lua_isnoneornil(L, narg) ? def : luaL_checknumber(L, narg);
 }
 
 // OFFSET: 0x004230AD
 // FUNCTION: fn_01243
 LUALIB_API lua_Integer luaL_optinteger(lua_State* L, int narg, lua_Integer def) {
-  return lua_isnoneornil(L, narg) ? def : fn_01227(L, narg);
+  return lua_isnoneornil(L, narg) ? def : luaL_checkinteger(L, narg);
 }
 
 // OFFSET: 0x00422BFE
@@ -355,7 +355,7 @@ LUALIB_API int luaL_getmetafield(lua_State* L, int obj, const char* event) {
 
 // OFFSET: 0x00422896
 // FUNCTION: fn_01225
-int fn_01225(lua_State* L, int obj, const char* e) {
+int luaL_callmeta(lua_State* L, int obj, const char* e) {
   obj = abs_index(L, obj);
   if (!luaL_getmetafield(L, obj, e)) {
     return 0;
@@ -440,8 +440,8 @@ LUALIB_API void luaL_register(lua_State* L, const char* libname, const luaL_Reg*
 // OFFSET: 0x00423153
 // FUNCTION: fn_01246
 LUALIB_API char* luaL_prepbuffer(luaL_Buffer* B) {
-  if (fn_01215(B)) {
-    fn_01214(B);
+  if (emptybuffer(B)) {
+    adjuststack(B);
   }
   return B->buffer;
 }
@@ -449,7 +449,7 @@ LUALIB_API char* luaL_prepbuffer(luaL_Buffer* B) {
 // OFFSET: 0x00423172
 // FUNCTION: fn_01247
 LUALIB_API void luaL_pushresult(luaL_Buffer* B) {
-  fn_01215(B);
+  emptybuffer(B);
   lua_concat(B->L, B->lvl);
   B->lvl = 1;
 }
@@ -475,7 +475,7 @@ LUALIB_API const char* luaL_gsub(lua_State* L, const char* s, const char* p, con
 
 // OFFSET: 0x00422635
 // FUNCTION: fn_01216
-int fn_01216(lua_State* L, const char* what, int fnameindex) {
+int errfile(lua_State* L, const char* what, int fnameindex) {
   const char* serr = strerror(errno);
   const char* filename = lua_tolstring(L, fnameindex, NULL) + 1;
   lua_pushfstring(L, "cannot %s %s: %s", what, filename, serr);
@@ -498,7 +498,7 @@ LUALIB_API int luaL_loadfile(lua_State* L, const char* filename) {
     lua_pushfstring(L, "@%s", filename);
     lf.f = fopen(filename, "r");
     if (lf.f == NULL) {
-      return fn_01216(L, "open", fnameindex);
+      return errfile(L, "open", fnameindex);
     }
   }
   c = getc(lf.f);
@@ -515,7 +515,7 @@ LUALIB_API int luaL_loadfile(lua_State* L, const char* filename) {
   if (c == fileSignature[0] && filename) {
     lf.f = freopen(filename, "rb", lf.f);
     if (lf.f == NULL) {
-      return fn_01216(L, "reopen", fnameindex);
+      return errfile(L, "reopen", fnameindex);
     }
     // GLOBAL: gl_00236
     static char reopenSignature[] = LUA_SIGNATURE;
@@ -531,7 +531,7 @@ LUALIB_API int luaL_loadfile(lua_State* L, const char* filename) {
   }
   if (readstatus) {
     lua_settop(L, fnameindex);
-    return fn_01216(L, "read", fnameindex);
+    return errfile(L, "read", fnameindex);
   }
   lua_remove(L, fnameindex);
   return status;

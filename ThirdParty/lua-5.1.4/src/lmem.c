@@ -6,9 +6,9 @@
 #define MINSIZEARRAY 4
 #define LUA_ERRMEM 4
 
-LUAI_FUNC void* fn_01857(lua_State* L, void* block, size_t osize, size_t nsize);
+LUAI_FUNC void* luaM_realloc_(lua_State* L, void* block, size_t osize, size_t nsize);
 LUAI_FUNC void* luaM_toobig(lua_State* L);
-LUAI_FUNC void fn_01433(lua_State* L, const char* fmt, ...);
+LUAI_FUNC void luaG_runerror(lua_State* L, const char* fmt, ...);
 LUAI_FUNC void luaD_throw(lua_State* L, int errcode);
 
 // OFFSET: 0x0043CE6E
@@ -18,7 +18,7 @@ void* luaM_growaux_(lua_State* L, void* block, int* size, size_t size_elems, int
   int newsize;
   if (*size >= limit / 2) {
     if (*size >= limit) {
-      fn_01433(L, errormsg);
+      luaG_runerror(L, errormsg);
     }
     newsize = limit;
   } else {
@@ -28,7 +28,7 @@ void* luaM_growaux_(lua_State* L, void* block, int* size, size_t size_elems, int
     }
   }
   if ((size_t)newsize + 1 <= MAX_SIZET / size_elems) {
-    newblock = fn_01857(L, block, (*size) * size_elems, newsize * size_elems);
+    newblock = luaM_realloc_(L, block, (*size) * size_elems, newsize * size_elems);
   } else {
     newblock = luaM_toobig(L);
   }
@@ -38,7 +38,7 @@ void* luaM_growaux_(lua_State* L, void* block, int* size, size_t size_elems, int
 
 // OFFSET: 0x0043CEE0
 // FUNCTION: fn_01857
-void* fn_01857(lua_State* L, void* block, size_t osize, size_t nsize) {
+void* luaM_realloc_(lua_State* L, void* block, size_t osize, size_t nsize) {
   global_State* g = G(L);
   block = (*g->frealloc)(g->ud, block, osize, nsize);
   if (block == NULL && nsize > 0) {
@@ -51,6 +51,6 @@ void* fn_01857(lua_State* L, void* block, size_t osize, size_t nsize) {
 // OFFSET: 0x0043CF22
 // FUNCTION: fn_01858
 void* luaM_toobig(lua_State* L) {
-  fn_01433(L, "memory allocation error: block too big");
+  luaG_runerror(L, "memory allocation error: block too big");
   return NULL;
 }

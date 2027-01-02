@@ -33,22 +33,16 @@
 #define LUA_GCSETPAUSE 6
 #define LUA_GCSETSTEPMUL 7
 
-extern void fn_01193(lua_State* L, int idx);
-extern lua_Integer fn_01204(lua_State* L, int idx);
-extern int fn_01438(lua_State* L, const char* what, lua_Debug* ar);
+extern void lua_replace(lua_State* L, int idx);
+extern lua_Integer lua_tointeger(lua_State* L, int idx);
+extern int lua_getinfo(lua_State* L, const char* what, lua_Debug* ar);
 
-extern int fn_01225(lua_State* L, int obj, const char* e);
-extern const char* fn_01228(lua_State* L, int numArg, size_t* l);
-extern lua_Integer fn_01227(lua_State* L, int numArg);
-extern void fn_01226(lua_State* L, int narg);
+extern int luaL_callmeta(lua_State* L, int obj, const char* e);
+extern const char* luaL_checklstring(lua_State* L, int numArg, size_t* l);
+extern lua_Integer luaL_checkinteger(lua_State* L, int numArg);
+extern void luaL_checkany(lua_State* L, int narg);
 
-#define lua_replace fn_01193
-#define lua_getinfo fn_01438
 
-#define luaL_callmeta fn_01225
-#define luaL_checklstring fn_01228
-#define luaL_checkinteger fn_01227
-#define luaL_checkany fn_01226
 
 #define lua_pop(L, n) lua_settop(L, -(n) - 1)
 #define lua_newtable(L) lua_createtable(L, 0, 0)

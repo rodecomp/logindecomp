@@ -23,7 +23,8 @@ public:
   bool OnCA_LOGIN(const char* packet);
   void SetSessionObject(CUserSessionObject* in_cpSession);
   void Clear();
-  void fn_00515();
+  void OnOpen();
+  void OnClose();
 };
 
 static_assert(sizeof(CUserSessionObjectPacketHandler) == 0xC, "");

@@ -4,20 +4,20 @@
 #include "lstate.h"
 #include "lgc.h"
 
-#define luaM_malloc(L, s) fn_01857(L, NULL, 0, (s))
+#define luaM_malloc(L, s) luaM_realloc_(L, NULL, 0, (s))
 #define luaM_reallocv(L, b, on, n, e) \
   ((cast(size_t, (n) + 1) <= MAX_SIZET / (e)) ? \
-    fn_01857(L, (b), (on) * (e), (n) * (e)) : \
+    luaM_realloc_(L, (b), (on) * (e), (n) * (e)) : \
     luaM_toobig(L))
 #define luaM_newvector(L, n, t) cast(t *, luaM_reallocv(L, NULL, 0, n, sizeof(t)))
-#define luaM_freearray(L, b, n, t) fn_01857(L, (b), (n) * sizeof(t), 0)
+#define luaM_freearray(L, b, n, t) luaM_realloc_(L, (b), (n) * sizeof(t), 0)
 
-LUAI_FUNC void *fn_01857(lua_State *L, void *block, size_t osize, size_t nsize);
+LUAI_FUNC void *luaM_realloc_(lua_State *L, void *block, size_t osize, size_t nsize);
 LUAI_FUNC void *luaM_toobig(lua_State *L);
 
 // OFFSET: 0x00432B45
 // FUNCTION: fn_01506
-void fn_01506(lua_State *L, int newsize) {
+void luaS_resize(lua_State *L, int newsize) {
   GCObject **newhash;
   stringtable *tb;
   int i;
@@ -64,7 +64,7 @@ static TString *newlstr(lua_State *L, const char *str, size_t l, unsigned int h)
   tb->hash[h] = obj2gco(ts);
   tb->nuse++;
   if (tb->nuse > tb->size && tb->size <= MAX_INT / 2)
-    fn_01506(L, tb->size * 2);
+    luaS_resize(L, tb->size * 2);
   return ts;
 }
 

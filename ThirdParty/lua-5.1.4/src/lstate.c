@@ -32,10 +32,10 @@
 #define setobj2n setobj
 
 #define luaM_reallocv(L, b, on, n, e) \
-  ((cast(size_t, (n) + 1) <= MAX_SIZET / (e)) ? fn_01857(L, (b), (on) * (e), (n) * (e)) : luaM_toobig(L))
-#define luaM_freemem(L, b, s) fn_01857(L, (b), (s), 0)
-#define luaM_freearray(L, b, n, t) fn_01857(L, (b), (n) * sizeof(t), 0)
-#define luaM_malloc(L, t) fn_01857(L, NULL, 0, (t))
+  ((cast(size_t, (n) + 1) <= MAX_SIZET / (e)) ? luaM_realloc_(L, (b), (on) * (e), (n) * (e)) : luaM_toobig(L))
+#define luaM_freemem(L, b, s) luaM_realloc_(L, (b), (s), 0)
+#define luaM_freearray(L, b, n, t) luaM_realloc_(L, (b), (n) * sizeof(t), 0)
+#define luaM_malloc(L, t) luaM_realloc_(L, NULL, 0, (t))
 #define luaM_newvector(L, n, t) cast(t*, luaM_reallocv(L, NULL, 0, n, sizeof(t)))
 
 #define luaZ_initbuffer(L, buff) ((buff)->buffer = NULL, (buff)->buffsize = 0)
@@ -58,13 +58,13 @@ LUAI_FUNC void luaC_link(lua_State* L, GCObject* o, lu_byte tt);
 LUAI_FUNC size_t luaC_separateudata(lua_State* L, int all);
 LUAI_FUNC int luaD_rawrunprotected(lua_State* L, Pfunc f, void* ud);
 LUAI_FUNC void luaF_close(lua_State* L, StkId level);
-LUAI_FUNC Table* fn_01517(lua_State* L, int narray, int nhash);
-LUAI_FUNC void* fn_01857(lua_State* L, void* block, size_t osize, size_t nsize);
+LUAI_FUNC Table* luaH_new(lua_State* L, int narray, int nhash);
+LUAI_FUNC void* luaM_realloc_(lua_State* L, void* block, size_t osize, size_t nsize);
 LUAI_FUNC void* luaM_toobig(lua_State* L);
 LUAI_FUNC TString* luaS_newlstr(lua_State* L, const char* str, size_t l);
-LUAI_FUNC void fn_01506(lua_State* L, int newsize);
+LUAI_FUNC void luaS_resize(lua_State* L, int newsize);
 LUAI_FUNC void luaT_init(lua_State* L);
-LUAI_FUNC void fn_01863(lua_State* L);
+LUAI_FUNC void luaX_init(lua_State* L);
 
 // OFFSET: 0x0042FE22
 // FUNCTION: fn_01413
@@ -118,11 +118,11 @@ static void f_luaopen(lua_State* L, void* ud) {
   global_State* g = G(L);
   UNUSED(ud);
   stack_init(L, L);
-  sethvalue(L, gt(L), fn_01517(L, 0, 2));
-  sethvalue(L, registry(L), fn_01517(L, 0, 2));
-  fn_01506(L, MINSTRTABSIZE);
+  sethvalue(L, gt(L), luaH_new(L, 0, 2));
+  sethvalue(L, registry(L), luaH_new(L, 0, 2));
+  luaS_resize(L, MINSTRTABSIZE);
   luaT_init(L);
-  fn_01863(L);
+  luaX_init(L);
   luaS_fix(luaS_newliteral(L, MEMERRMSG));
   g->GCthreshold = 4 * g->totalbytes;
 }

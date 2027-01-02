@@ -3,7 +3,7 @@
 #include "llimits.h"
 #include "lzio.h"
 
-LUAI_FUNC void* fn_01857(lua_State*, void*, size_t, size_t);
+LUAI_FUNC void* luaM_realloc_(lua_State*, void*, size_t, size_t);
 LUAI_FUNC void* luaM_toobig(lua_State*);
 
 // OFFSET: 0x0042FA44
@@ -49,10 +49,10 @@ void luaZ_init(lua_State* L, ZIO* z, lua_Reader reader, void* data) {
 
 // OFFSET: 0x0042FACA
 // FUNCTION: fn_01403
-char* fn_01403(lua_State* L, Mbuffer* buff, size_t size) {
+char* luaZ_openspace(lua_State* L, Mbuffer* buff, size_t size) {
   if (size > buff->buffsize) {
     size_t newsize = (size >= LUA_MINBUFFER) ? size : LUA_MINBUFFER;
-    buff->buffer = (char*)(newsize + 1 <= MAX_SIZET ? fn_01857(L, buff->buffer, buff->buffsize, newsize) : luaM_toobig(L));
+    buff->buffer = (char*)(newsize + 1 <= MAX_SIZET ? luaM_realloc_(L, buff->buffer, buff->buffsize, newsize) : luaM_toobig(L));
     buff->buffsize = newsize;
   }
   return buff->buffer;

@@ -27,9 +27,9 @@ int lua_pcall(lua_State* L, int nargs, int nresults, int errfunc);
 const char* lua_tolstring(lua_State* L, int idx, unsigned int* len);
 int lua_toboolean(lua_State* L, int idx);
 int luaL_loadfile(lua_State* L, const char* filename);
-void fn_01213(lua_State* L);
+void luaL_openlibs(lua_State* L);
 }
-int fn_01204(lua_State* L, int idx);
+int lua_tointeger(lua_State* L, int idx);
 int LuaGlueFunc_AddConnectionIPRestriction(lua_State* L);
 int LuaGlueFunc_AddPermistionIP(lua_State* L);
 int LuaGlueFunc_AdminServer_AddPermistionIP(lua_State* L);
@@ -184,7 +184,7 @@ bool CAccountConfig::LoadLua() {
     return false;
   }
 
-  fn_01213(luaState.m_pState);
+  luaL_openlibs(luaState.m_pState);
 
   lua_pushcclosure(luaState.m_pState, LuaGlueFunc_AddPermistionIP, 0);
   lua_setfield(luaState.m_pState, -10002, "AddPermistionIP");
@@ -314,7 +314,7 @@ int LuaGlueFunc_AdminServer_ListenIPandPort(lua_State* L) {
   }
 
   const char* pszIP = lua_tolstring(L, -2, nullptr);
-  int nPort = fn_01204(L, -1);
+  int nPort = lua_tointeger(L, -1);
   CAdminServerConfig::GetObj()->SetListen(NIPAddr(pszIP), nPort);
   lua_pushboolean(L, 1);
   lua_pushstring(L, "good");

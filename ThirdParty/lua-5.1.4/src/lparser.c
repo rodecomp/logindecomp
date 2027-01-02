@@ -122,21 +122,21 @@ const struct {
   {3, 3}, {3, 3}, {3, 3}, {3, 3}, {3, 3}, {3, 3}, {2, 2}, {1, 1}
 };
 
-LUAI_FUNC void fn_01867(LexState*);
-LUAI_FUNC void fn_01865(LexState*);
-LUAI_FUNC void fn_01868(lua_State*, LexState*, ZIO*, TString*);
-LUAI_FUNC void fn_01869(LexState*, const char*);
-LUAI_FUNC void fn_01864(LexState*, const char*, int);
-LUAI_FUNC const char* fn_01870(LexState*, int);
-LUAI_FUNC TString* fn_01866(LexState*, const char*, size_t);
+LUAI_FUNC void luaX_next(LexState*);
+LUAI_FUNC void luaX_lookahead(LexState*);
+LUAI_FUNC void luaX_setinput(lua_State*, LexState*, ZIO*, TString*);
+LUAI_FUNC void luaX_syntaxerror(LexState*, const char*);
+LUAI_FUNC void luaX_lexerror(LexState*, const char*, int);
+LUAI_FUNC const char* luaX_token2str(LexState*, int);
+LUAI_FUNC TString* luaX_newstring(LexState*, const char*, size_t);
 LUAI_FUNC int luaO_int2fb(unsigned int);
 LUAI_FUNC void* luaM_growaux_(lua_State*, void*, int*, size_t, int, const char*);
-LUAI_FUNC void* fn_01857(lua_State*, void*, size_t, size_t);
+LUAI_FUNC void* luaM_realloc_(lua_State*, void*, size_t, size_t);
 LUAI_FUNC void* luaM_toobig(lua_State*);
 LUAI_FUNC void luaC_barrierf(lua_State*, GCObject*, GCObject*);
 LUAI_FUNC void luaD_growstack(lua_State*, int);
-LUAI_FUNC Table* fn_01517(lua_State*, int, int);
-LUAI_FUNC Proto* fn_01476(lua_State*);
+LUAI_FUNC Table* luaH_new(lua_State*, int, int);
+LUAI_FUNC Proto* luaF_newproto(lua_State*);
 LUAI_FUNC TString* luaS_newlstr(lua_State*, const char*, size_t);
 LUAI_FUNC int luaK_codeABC(FuncState*, OpCode, int, int, int);
 LUAI_FUNC int luaK_codeABx(FuncState*, OpCode, int, unsigned int);
@@ -180,11 +180,11 @@ void primaryexp(LexState*, expdesc*);
 #define SET_OPCODE(i, op) ((i) = ((i) & MASK0(SIZE_OP, POS_OP)) | cast(Instruction, op))
 #define expr(ls, v) subexpr(ls, v, 0)
 #define checklimit(fs, v, l, m) if ((v) > (l)) errorlimit(fs, l, m)
-#define new_localvarliteral(ls, s, n) new_localvar(ls, fn_01866(ls, s, sizeof(s) - 1), n)
+#define new_localvarliteral(ls, s, n) new_localvar(ls, luaX_newstring(ls, s, sizeof(s) - 1), n)
 #define luaM_growvector(L, v, n, size, type, limit, msg) \
   if ((n) + 1 > (size)) (v) = cast(type*, luaM_growaux_(L, v, &(size), sizeof(type), limit, msg))
 #define luaM_reallocvector(L, v, old, n, type) \
-  ((v) = cast(type*, cast(size_t, (n) + 1) <= MAX_SIZET / sizeof(type) ? fn_01857(L, v, (old) * sizeof(type), (n) * sizeof(type)) : luaM_toobig(L)))
+  ((v) = cast(type*, cast(size_t, (n) + 1) <= MAX_SIZET / sizeof(type) ? luaM_realloc_(L, v, (old) * sizeof(type), (n) * sizeof(type)) : luaM_toobig(L)))
 #define WHITE0BIT 0
 #define WHITE1BIT 1
 #define BLACKBIT 2
@@ -267,7 +267,7 @@ void leaveblock(FuncState* fs) {
 // FUNCTION: fn_01933
 int testnext(LexState* ls, int token) {
   if (ls->t.token == token) {
-    fn_01867(ls);
+    luaX_next(ls);
     return 1;
   }
   return 0;
@@ -276,7 +276,7 @@ int testnext(LexState* ls, int token) {
 // OFFSET: 0x0043E68E
 // FUNCTION: fn_01896
 void error_expected(LexState* ls, int token) {
-  fn_01869(ls, luaO_pushfstring(ls->L, "'%s' expected", fn_01870(ls, token)));
+  luaX_syntaxerror(ls, luaO_pushfstring(ls->L, "'%s' expected", luaX_token2str(ls, token)));
 }
 
 // OFFSET: 0x0043E0FB
@@ -289,7 +289,7 @@ void check(LexState* ls, int token) {
 // FUNCTION: fn_01888
 void checknext(LexState* ls, int token) {
   check(ls, token);
-  fn_01867(ls);
+  luaX_next(ls);
 }
 
 // OFFSET: 0x0043FBD4
@@ -298,7 +298,7 @@ TString* str_checkname(LexState* ls) {
   TString* name;
   if (ls->t.token != TK_NAME) error_expected(ls, TK_NAME);
   name = ls->t.seminfo.ts;
-  fn_01867(ls);
+  luaX_next(ls);
   return name;
 }
 
@@ -313,15 +313,15 @@ void checkname(LexState* ls, expdesc* e) {
 void check_match(LexState* ls, int what, int who, int where) {
   if (!testnext(ls, what)) {
     if (where == ls->linenumber) error_expected(ls, what);
-    else fn_01869(ls, luaO_pushfstring(ls->L, "'%s' expected (to close '%s' at line %d)",
-                                              fn_01870(ls, what), fn_01870(ls, who), where));
+    else luaX_syntaxerror(ls, luaO_pushfstring(ls->L, "'%s' expected (to close '%s' at line %d)",
+                                              luaX_token2str(ls, what), luaX_token2str(ls, who), where));
   }
 }
 
 // OFFSET: 0x0043E664
 // FUNCTION: fn_01895
 void enterlevel(LexState* ls) {
-  if (++ls->L->nCcalls > LUAI_MAXCCALLS) fn_01864(ls, "chunk has too many syntax levels", 0);
+  if (++ls->L->nCcalls > LUAI_MAXCCALLS) luaX_lexerror(ls, "chunk has too many syntax levels", 0);
 }
 
 // OFFSET: 0x0043E6B9
@@ -331,7 +331,7 @@ void errorlimit(FuncState* fs, int limit, const char* what) {
   int line = fs->f->linedefined;
   if (line == 0) msg = luaO_pushfstring(fs->L, "main function has more than %d %s", limit, what);
   else msg = luaO_pushfstring(fs->L, "function at line %d has more than %d %s", line, limit, what);
-  fn_01864(fs->ls, msg, 0);
+  luaX_lexerror(fs->ls, msg, 0);
 }
 
 // OFFSET: 0x0043DDAB
@@ -374,7 +374,7 @@ void breakstat(LexState* ls) {
     upval |= bl->upval;
     bl = bl->previous;
   }
-  if (!bl) fn_01869(ls, "no loop to break");
+  if (!bl) luaX_syntaxerror(ls, "no loop to break");
   if (upval) luaK_codeABC(fs, OP_CLOSE, bl->nactvar, 0, 0);
   luaK_concat(fs, &bl->breaklist, luaK_jump(fs));
 }
@@ -482,7 +482,7 @@ void singlevar(LexState* ls, expdesc* v) {
 // FUNCTION: fn_01917
 void open_func(LexState* ls, FuncState* fs) {
   lua_State* L = ls->L;
-  Proto* f = fn_01476(L);
+  Proto* f = luaF_newproto(L);
   fs->f = f;
   fs->prev = ls->fs;
   fs->ls = ls;
@@ -499,7 +499,7 @@ void open_func(LexState* ls, FuncState* fs) {
   fs->bl = NULL;
   f->source = ls->source;
   f->maxstacksize = 2;
-  fs->h = fn_01517(L, 0, 0);
+  fs->h = luaH_new(L, 0, 0);
   sethvalue(L, L->top, fs->h);
   incr_top(L);
   setptvalue(L, L->top, f);
@@ -530,7 +530,7 @@ void close_func(LexState* ls) {
   L->top -= 2;
   if (ls->t.token == TK_NAME || ls->t.token == TK_STRING) {
     TString* s = ls->t.seminfo.ts;
-    fn_01866(ls, getstr(s), s->tsv.len);
+    luaX_newstring(ls, getstr(s), s->tsv.len);
   }
 }
 
@@ -557,10 +557,10 @@ Proto* luaY_parser(lua_State* L, ZIO* z, Mbuffer* buff, const char* name) {
   LexState lexstate;
   FuncState funcstate;
   lexstate.buff = buff;
-  fn_01868(L, &lexstate, z, luaS_newlstr(L, name, strlen(name)));
+  luaX_setinput(L, &lexstate, z, luaS_newlstr(L, name, strlen(name)));
   open_func(&lexstate, &funcstate);
   funcstate.f->is_vararg = VARARG_ISVARARG;
-  fn_01867(&lexstate);
+  luaX_next(&lexstate);
   chunk(&lexstate);
   if (lexstate.t.token != TK_EOS) error_expected(&lexstate, TK_EOS);
   close_func(&lexstate);
@@ -581,12 +581,12 @@ void parlist(LexState* ls) {
           new_localvar(ls, str_checkname(ls), nparams++);
           break;
         case TK_DOTS:
-          fn_01867(ls);
+          luaX_next(ls);
           new_localvarliteral(ls, "arg", nparams++);
           f->is_vararg = VARARG_HASARG | VARARG_NEEDSARG | VARARG_ISVARARG;
           break;
         default:
-          fn_01869(ls, "<name> or '...' expected");
+          luaX_syntaxerror(ls, "<name> or '...' expected");
       }
     } while (!f->is_vararg && testnext(ls, ','));
   }
@@ -660,7 +660,7 @@ void localstat(LexState* ls) {
 // OFFSET: 0x0043FDBC
 // FUNCTION: fn_01935
 void yindex(LexState* ls, expdesc* v) {
-  fn_01867(ls);
+  luaX_next(ls);
   expr(ls, v);
   luaK_exp2val(ls->fs, v);
   checknext(ls, ']');
@@ -672,7 +672,7 @@ void field(LexState* ls, expdesc* v) {
   FuncState* fs = ls->fs;
   expdesc key;
   luaK_exp2anyreg(fs, v);
-  fn_01867(ls);
+  luaX_next(ls);
   checkname(ls, &key);
   luaK_indexed(fs, v, &key);
 }
@@ -749,7 +749,7 @@ void constructor(LexState* ls, expdesc* t) {
     closelistfield(fs, &cc);
     switch (ls->t.token) {
       case TK_NAME:
-        fn_01865(ls);
+        luaX_lookahead(ls);
         if (ls->lookahead.token != '=') listfield(ls, &cc);
         else recfield(ls, &cc);
         break;
@@ -772,8 +772,8 @@ void funcargs(LexState* ls, expdesc* f) {
   int line = ls->linenumber;
   switch (ls->t.token) {
     case '(':
-      if (line != ls->lastline) fn_01869(ls, "ambiguous syntax (function call x new statement)");
-      fn_01867(ls);
+      if (line != ls->lastline) luaX_syntaxerror(ls, "ambiguous syntax (function call x new statement)");
+      luaX_next(ls);
       if (ls->t.token == ')') args.k = VVOID;
       else {
         explist1(ls, &args);
@@ -786,10 +786,10 @@ void funcargs(LexState* ls, expdesc* f) {
       break;
     case TK_STRING:
       codestring(ls, &args, ls->t.seminfo.ts);
-      fn_01867(ls);
+      luaX_next(ls);
       break;
     default:
-      fn_01869(ls, "function arguments expected");
+      luaX_syntaxerror(ls, "function arguments expected");
       return;
   }
   base = f->u.s.info;
@@ -808,14 +808,14 @@ static __inline void prefixexp(LexState* ls, expdesc* v) {
   switch (ls->t.token) {
     case '(': {
       int line = ls->linenumber;
-      fn_01867(ls);
+      luaX_next(ls);
       expr(ls, v);
       check_match(ls, ')', '(', line);
       luaK_dischargevars(ls->fs, v);
       break;
     }
     case TK_NAME: singlevar(ls, v); break;
-    default: fn_01869(ls, "unexpected symbol");
+    default: luaX_syntaxerror(ls, "unexpected symbol");
   }
 }
 
@@ -836,7 +836,7 @@ void primaryexp(LexState* ls, expdesc* v) {
       }
       case ':': {
         expdesc key;
-        fn_01867(ls);
+        luaX_next(ls);
         checkname(ls, &key);
         luaK_self(fs, v, &key);
         funcargs(ls, v);
@@ -867,19 +867,19 @@ void simpleexp(LexState* ls, expdesc* v) {
     case TK_FALSE: init_exp(v, VFALSE, 0); break;
     case TK_DOTS: {
       FuncState* fs = ls->fs;
-      if (!fs->f->is_vararg) fn_01869(ls, "cannot use '...' outside a vararg function");
+      if (!fs->f->is_vararg) luaX_syntaxerror(ls, "cannot use '...' outside a vararg function");
       fs->f->is_vararg &= ~VARARG_NEEDSARG;
       init_exp(v, VVARARG, luaK_codeABC(fs, OP_VARARG, 0, 1, 0));
       break;
     }
     case '{': constructor(ls, v); return;
     case TK_FUNCTION:
-      fn_01867(ls);
+      luaX_next(ls);
       body(ls, v, 0, ls->linenumber);
       return;
     default: primaryexp(ls, v); return;
   }
-  fn_01867(ls);
+  luaX_next(ls);
 }
 
 // INLINED
@@ -902,7 +902,7 @@ BinOpr subexpr(LexState* ls, expdesc* v, unsigned int limit) {
   enterlevel(ls);
   uop = getunopr(ls->t.token);
   if (uop != OPR_NOUNOPR) {
-    fn_01867(ls);
+    luaX_next(ls);
     subexpr(ls, v, UNARY_PRIORITY);
     luaK_prefix(ls->fs, uop, v);
   } else simpleexp(ls, v);
@@ -910,7 +910,7 @@ BinOpr subexpr(LexState* ls, expdesc* v, unsigned int limit) {
   while (op != OPR_NOBINOPR && priority[op].left > limit) {
     expdesc v2;
     BinOpr nextop;
-    fn_01867(ls);
+    luaX_next(ls);
     luaK_infix(ls->fs, op, v);
     nextop = subexpr(ls, &v2, priority[op].right);
     luaK_posfix(ls->fs, op, v, &v2);
@@ -924,7 +924,7 @@ BinOpr subexpr(LexState* ls, expdesc* v, unsigned int limit) {
 // FUNCTION: fn_01879
 void assignment(LexState* ls, LHS_assign* lh, int nvars) {
   expdesc e;
-  if (lh->v.k < VLOCAL || lh->v.k > VINDEXED) fn_01869(ls, "syntax error");
+  if (lh->v.k < VLOCAL || lh->v.k > VINDEXED) luaX_syntaxerror(ls, "syntax error");
   if (testnext(ls, ',')) {
     LHS_assign nv;
     nv.prev = lh;
@@ -967,7 +967,7 @@ void exprstat(LexState* ls) {
 void funcstat(LexState* ls, int line) {
   int needself;
   expdesc v, b;
-  fn_01867(ls);
+  luaX_next(ls);
   needself = 0;
   singlevar(ls, &v);
   while (ls->t.token == '.') field(ls, &v);
@@ -986,7 +986,7 @@ void retstat(LexState* ls) {
   FuncState* fs = ls->fs;
   expdesc e;
   int first, nret;
-  fn_01867(ls);
+  luaX_next(ls);
   if (block_follow(ls->t.token) || ls->t.token == ';') first = nret = 0;
   else {
     nret = explist1(ls, &e);
@@ -1018,7 +1018,7 @@ int cond(LexState* ls) {
 // FUNCTION: fn_01932
 int test_then_block(LexState* ls) {
   int condexit;
-  fn_01867(ls);
+  luaX_next(ls);
   condexit = cond(ls);
   checknext(ls, TK_THEN);
   block(ls);
@@ -1039,7 +1039,7 @@ void ifstat(LexState* ls, int line) {
   if (ls->t.token == TK_ELSE) {
     luaK_concat(fs, &escapelist, luaK_jump(fs));
     luaK_patchtohere(fs, flist);
-    fn_01867(ls);
+    luaX_next(ls);
     block(ls);
   } else luaK_concat(fs, &escapelist, flist);
   luaK_patchtohere(fs, escapelist);
@@ -1052,7 +1052,7 @@ void whilestat(LexState* ls, int line) {
   FuncState* fs = ls->fs;
   int whileinit, condexit;
   BlockCnt bl;
-  fn_01867(ls);
+  luaX_next(ls);
   whileinit = luaK_getlabel(fs);
   condexit = cond(ls);
   enterblock(fs, &bl, 1);
@@ -1073,7 +1073,7 @@ void repeatstat(LexState* ls, int line) {
   BlockCnt loop, scope;
   enterblock(fs, &loop, 1);
   enterblock(fs, &scope, 0);
-  fn_01867(ls);
+  luaX_next(ls);
   chunk(ls);
   check_match(ls, TK_UNTIL, TK_REPEAT, line);
   condexit = cond(ls);
@@ -1171,13 +1171,13 @@ void forstat(LexState* ls, int line) {
   BlockCnt bl;
   TString* name;
   enterblock(fs, &bl, 1);
-  fn_01867(ls);
+  luaX_next(ls);
   name = str_checkname(ls);
   switch (ls->t.token) {
     case '=': fornum(ls, name, line); break;
     case ',':
     case TK_IN: forlist(ls, name); break;
-    default: fn_01869(ls, "'=' or 'in' expected");
+    default: luaX_syntaxerror(ls, "'=' or 'in' expected");
   }
   check_match(ls, TK_END, TK_FOR, line);
   leaveblock(fs);
@@ -1191,7 +1191,7 @@ int statement(LexState* ls) {
     case TK_IF: ifstat(ls, line); break;
     case TK_WHILE: whilestat(ls, line); break;
     case TK_DO:
-      fn_01867(ls);
+      luaX_next(ls);
       block(ls);
       check_match(ls, TK_END, TK_DO, line);
       break;
@@ -1199,7 +1199,7 @@ int statement(LexState* ls) {
     case TK_REPEAT: repeatstat(ls, line); break;
     case TK_FUNCTION: funcstat(ls, line); break;
     case TK_LOCAL:
-      fn_01867(ls);
+      luaX_next(ls);
       if (testnext(ls, TK_FUNCTION)) localfunc(ls);
       else localstat(ls);
       break;
@@ -1207,7 +1207,7 @@ int statement(LexState* ls) {
       retstat(ls);
       return 1;
     case TK_BREAK:
-      fn_01867(ls);
+      luaX_next(ls);
       breakstat(ls);
       return 1;
     default: exprstat(ls); break;

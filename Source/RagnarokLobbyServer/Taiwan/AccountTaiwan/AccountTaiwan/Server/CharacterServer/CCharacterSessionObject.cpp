@@ -30,7 +30,8 @@ public:
 
   void Clear();
   void Init(CCharacterSessionObject* in_cpSessionObject);
-  void fn_00515();
+  void OnOpen();
+  void OnClose();
   // INLINED
   DWORD GetLastRecvTime() { return this->m_dwLastRecvTime; }
 };
@@ -226,7 +227,7 @@ void CCharacterSessionObject::Init(NStreamObject* in_cpStream, const unsigned lo
   this->m_DisconnectReqCnt = 0;
   this->m_dwDisconnectTime = 0;
   this->m_UserCount = 0;
-  this->m_PacketHandler.fn_00515();
+  this->m_PacketHandler.OnOpen();
   this->m_IdentityKey = s_sessionIdentityKeyGenerator.Generate();
   CTask_PeakConcurrentUserDBLog* pDBLog = new (std::nothrow) CTask_PeakConcurrentUserDBLog();
   this->m_Scheduler.AddTask(std::shared_ptr<NSchedulerTask<CCharacterSessionObject>>(pDBLog));
@@ -311,7 +312,7 @@ void CCharacterSessionObject::ProcessClose() {
     break;
   case lcProcessStep::STEP_CLOSE_WAIT_FINAL:
     if (timeGetTime() - this->m_ProcessStep.m_StartTime >= 3000) {
-      this->m_PacketHandler.fn_00515();
+      this->m_PacketHandler.OnClose();
       this->m_ProcessStep.Set(lcProcessStep::STEP_NONE);
     }
     break;

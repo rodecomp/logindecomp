@@ -10,18 +10,18 @@ typedef struct LoadState {
   /* 000C */ const char* name;
 } LoadState;
 
-LUAI_FUNC char* fn_01403(lua_State*, Mbuffer*, size_t);
-LUAI_FUNC int fn_01428(const Proto*);
+LUAI_FUNC char* luaZ_openspace(lua_State*, Mbuffer*, size_t);
+LUAI_FUNC int luaG_checkcode(const Proto*);
 LUAI_FUNC void luaD_growstack(lua_State*, int);
 LUAI_FUNC void luaD_throw(lua_State*, int);
-LUAI_FUNC Proto* fn_01476(lua_State*);
+LUAI_FUNC Proto* luaF_newproto(lua_State*);
 LUAI_FUNC TString* luaS_newlstr(lua_State*, const char*, size_t);
-LUAI_FUNC void* fn_01857(lua_State*, void*, size_t, size_t);
+LUAI_FUNC void* luaM_realloc_(lua_State*, void*, size_t, size_t);
 LUAI_FUNC void* luaM_toobig(lua_State*);
 
 #define LUA_ERRSYNTAX 3
 #define luaM_newvector(L, n, type) \
-  cast(type*, cast(size_t, (n) + 1) <= MAX_SIZET / sizeof(type) ? fn_01857(L, NULL, 0, (n) * sizeof(type)) : luaM_toobig(L))
+  cast(type*, cast(size_t, (n) + 1) <= MAX_SIZET / sizeof(type) ? luaM_realloc_(L, NULL, 0, (n) * sizeof(type)) : luaM_toobig(L))
 
 static Proto* LoadFunction(LoadState* S, TString* parent);
 
@@ -62,7 +62,7 @@ static TString* LoadString(LoadState* S) {
   char* str;
   LoadBlock(S, &size, sizeof(size));
   if (size == 0) return NULL;
-  str = fn_01403(S->L, S->b, size);
+  str = luaZ_openspace(S->L, S->b, size);
   LoadBlock(S, str, size);
   return luaS_newlstr(S->L, str, size - 1);
 }
@@ -138,7 +138,7 @@ static Proto* LoadFunction(LoadState* S, TString* parent) {
   Proto* f;
   int n;
   if (++S->L->nCcalls > LUAI_MAXCCALLS) error(S, "code too deep");
-  f = fn_01476(S->L);
+  f = luaF_newproto(S->L);
   {
     TValue* o = S->L->top;
     o->value.gc = cast(GCObject*, f);
@@ -162,7 +162,7 @@ static Proto* LoadFunction(LoadState* S, TString* parent) {
   LoadBlock(S, f->code, n * sizeof(Instruction));
   LoadConstants(S, f);
   LoadDebug(S, f);
-  if (!fn_01428(f)) error(S, "bad code");
+  if (!luaG_checkcode(f)) error(S, "bad code");
   S->L->top--;
   S->L->nCcalls--;
   return f;
@@ -170,7 +170,7 @@ static Proto* LoadFunction(LoadState* S, TString* parent) {
 
 // OFFSET: 0x004403C3
 // FUNCTION: fn_01945
-Proto* fn_01945(lua_State* L, ZIO* Z, Mbuffer* buff, const char* name) {
+Proto* luaU_undump(lua_State* L, ZIO* Z, Mbuffer* buff, const char* name) {
   // GLOBAL: gl_00197
   static char signature[] = LUA_SIGNATURE;
   LoadState S;

@@ -22,7 +22,7 @@
   }
 
 #define luaM_reallocv(L, b, on, n, e) \
-  ((cast(size_t, (n) + 1) <= MAX_SIZET / (e)) ? fn_01857(L, (b), (on) * (e), (n) * (e)) : luaM_toobig(L))
+  ((cast(size_t, (n) + 1) <= MAX_SIZET / (e)) ? luaM_realloc_(L, (b), (on) * (e), (n) * (e)) : luaM_toobig(L))
 #define luaM_reallocvector(L, v, oldn, n, t) ((v) = cast(t*, luaM_reallocv(L, v, oldn, n, sizeof(t))))
 
 #define luaZ_buffer(buff) ((buff)->buffer)
@@ -38,15 +38,15 @@
 #define currIsNewline(ls) (ls->current == '\n' || ls->current == '\r')
 #define save_and_next(ls) (save(ls, ls->current), next(ls))
 
-LUAI_FUNC void* fn_01857(lua_State* L, void* block, size_t osize, size_t nsize);
+LUAI_FUNC void* luaM_realloc_(lua_State* L, void* block, size_t osize, size_t nsize);
 LUAI_FUNC void* luaM_toobig(lua_State* L);
 LUAI_FUNC void luaC_step(lua_State* L);
 LUAI_FUNC void luaD_throw(lua_State* L, int errcode);
 LUAI_FUNC TString* luaS_newlstr(lua_State* L, const char* str, size_t l);
-LUAI_FUNC TValue* fn_01522(lua_State* L, Table* t, TString* key);
+LUAI_FUNC TValue* luaH_setstr(lua_State* L, Table* t, TString* key);
 
-LUAI_FUNC void fn_01864(LexState* ls, const char* msg, int token);
-LUAI_FUNC void fn_01869(LexState* ls, const char* msg);
+LUAI_FUNC void luaX_lexerror(LexState* ls, const char* msg, int token);
+LUAI_FUNC void luaX_syntaxerror(LexState* ls, const char* msg);
 
 // GLOBAL: gl_00125
 const char* const luaX_tokens[] = {
@@ -66,7 +66,7 @@ void save(LexState* ls, int c) {
   if (b->n + 1 > b->buffsize) {
     size_t newsize;
     if (b->buffsize >= MAX_SIZET / 2) {
-      fn_01864(ls, "lexical element too long", 0);
+      luaX_lexerror(ls, "lexical element too long", 0);
     }
     newsize = b->buffsize * 2;
     luaZ_resizebuffer(ls->L, b, newsize);
@@ -76,7 +76,7 @@ void save(LexState* ls, int c) {
 
 // OFFSET: 0x0043D511
 // FUNCTION: fn_01863
-void fn_01863(lua_State* L) {
+void luaX_init(lua_State* L) {
   int i;
   for (i = 0; i < NUM_RESERVED; i++) {
     TString* ts = luaS_newlstr(L, luaX_tokens[i], strlen(luaX_tokens[i]));
@@ -87,7 +87,7 @@ void fn_01863(lua_State* L) {
 
 // OFFSET: 0x0043D71D
 // FUNCTION: fn_01870
-const char* fn_01870(LexState* ls, int token) {
+const char* luaX_token2str(LexState* ls, int token) {
   if (token < FIRST_RESERVED) {
     lua_assert(token == cast(unsigned char, token));
     return iscntrl(token) ? luaO_pushfstring(ls->L, "char(%d)", token) : luaO_pushfstring(ls->L, "%c", token);
@@ -105,13 +105,13 @@ static __inline const char* txtToken(LexState* ls, int token) {
       save(ls, '\0');
       return luaZ_buffer(ls->buff);
     default:
-      return fn_01870(ls, token);
+      return luaX_token2str(ls, token);
   }
 }
 
 // OFFSET: 0x0043D549
 // FUNCTION: fn_01864
-void fn_01864(LexState* ls, const char* msg, int token) {
+void luaX_lexerror(LexState* ls, const char* msg, int token) {
   char buff[MAXSRC];
   luaO_chunkid(buff, getstr(ls->source), MAXSRC);
   msg = luaO_pushfstring(ls->L, "%s:%d: %s", buff, ls->linenumber, msg);
@@ -123,16 +123,16 @@ void fn_01864(LexState* ls, const char* msg, int token) {
 
 // OFFSET: 0x0043D706
 // FUNCTION: fn_01869
-void fn_01869(LexState* ls, const char* msg) {
-  fn_01864(ls, msg, ls->t.token);
+void luaX_syntaxerror(LexState* ls, const char* msg) {
+  luaX_lexerror(ls, msg, ls->t.token);
 }
 
 // OFFSET: 0x0043D5FE
 // FUNCTION: fn_01866
-TString* fn_01866(LexState* ls, const char* str, size_t l) {
+TString* luaX_newstring(LexState* ls, const char* str, size_t l) {
   lua_State* L = ls->L;
   TString* ts = luaS_newlstr(L, str, l);
-  TValue* o = fn_01522(L, ls->fs->h, ts);
+  TValue* o = luaH_setstr(L, ls->fs->h, ts);
   if (ttisnil(o)) {
     setbvalue(o, 1);
     luaC_checkGC(L);
@@ -150,13 +150,13 @@ void inclinenumber(LexState* ls) {
     next(ls);
   }
   if (++ls->linenumber >= MAX_INT) {
-    fn_01869(ls, "chunk has too many lines");
+    luaX_syntaxerror(ls, "chunk has too many lines");
   }
 }
 
 // OFFSET: 0x0043D688
 // FUNCTION: fn_01868
-void fn_01868(lua_State* L, LexState* ls, ZIO* z, TString* source) {
+void luaX_setinput(lua_State* L, LexState* ls, ZIO* z, TString* source) {
   ls->decpoint = '.';
   ls->L = L;
   ls->lookahead.token = TK_EOS;
@@ -200,7 +200,7 @@ void trydecpoint(LexState* ls, SemInfo* seminfo) {
   buffreplace(ls, old, ls->decpoint);
   if (!luaO_str2d(luaZ_buffer(ls->buff), &seminfo->r)) {
     buffreplace(ls, ls->decpoint, '.');
-    fn_01864(ls, "malformed number", TK_NUMBER);
+    luaX_lexerror(ls, "malformed number", TK_NUMBER);
   }
 }
 
@@ -248,13 +248,13 @@ void read_long_string(LexState* ls, SemInfo* seminfo, int sep) {
   for (;;) {
     switch (ls->current) {
       case EOZ:
-        fn_01864(ls, (seminfo) ? "unfinished long string" : "unfinished long comment", TK_EOS);
+        luaX_lexerror(ls, (seminfo) ? "unfinished long string" : "unfinished long comment", TK_EOS);
         break;
       case '[': {
         if (skip_sep(ls) == sep) {
           save_and_next(ls);
           if (sep == 0) {
-            fn_01864(ls, "nesting of [[...]] is deprecated", '[');
+            luaX_lexerror(ls, "nesting of [[...]] is deprecated", '[');
           }
         }
         break;
@@ -286,7 +286,7 @@ void read_long_string(LexState* ls, SemInfo* seminfo, int sep) {
   }
 endloop:
   if (seminfo) {
-    seminfo->ts = fn_01866(ls, luaZ_buffer(ls->buff) + (2 + sep), luaZ_bufflen(ls->buff) - 2 * (2 + sep));
+    seminfo->ts = luaX_newstring(ls, luaZ_buffer(ls->buff) + (2 + sep), luaZ_bufflen(ls->buff) - 2 * (2 + sep));
   }
 }
 
@@ -299,11 +299,11 @@ void read_string(LexState* ls, int del, SemInfo* seminfo) {
   while (ls->current != del) {
     switch (ls->current) {
       case EOZ:
-        fn_01864(ls, unfinishedAtEof, TK_EOS);
+        luaX_lexerror(ls, unfinishedAtEof, TK_EOS);
         continue;
       case '\n':
       case '\r':
-        fn_01864(ls, "unfinished string", TK_STRING);
+        luaX_lexerror(ls, "unfinished string", TK_STRING);
         continue;
       case '\\': {
         int c;
@@ -330,7 +330,7 @@ void read_string(LexState* ls, int del, SemInfo* seminfo) {
                 next(ls);
               } while (++i < 3 && isdigit(ls->current));
               if (c > UCHAR_MAX) {
-                fn_01864(ls, "escape sequence too large", TK_STRING);
+                luaX_lexerror(ls, "escape sequence too large", TK_STRING);
               }
               save(ls, c);
             }
@@ -346,7 +346,7 @@ void read_string(LexState* ls, int del, SemInfo* seminfo) {
     }
   }
   save_and_next(ls);
-  seminfo->ts = fn_01866(ls, luaZ_buffer(ls->buff) + 1, luaZ_bufflen(ls->buff) - 2);
+  seminfo->ts = luaX_newstring(ls, luaZ_buffer(ls->buff) + 1, luaZ_bufflen(ls->buff) - 2);
 }
 
 // OFFSET: 0x0043D037
@@ -388,7 +388,7 @@ int llex(LexState* ls, SemInfo* seminfo) {
         } else if (sep == -1) {
           return '[';
         } else {
-          fn_01864(ls, "invalid long string delimiter", TK_STRING);
+          luaX_lexerror(ls, "invalid long string delimiter", TK_STRING);
         }
       }
       case '=': {
@@ -465,7 +465,7 @@ int llex(LexState* ls, SemInfo* seminfo) {
           do {
             save_and_next(ls);
           } while (isalnum(ls->current) || ls->current == '_');
-          ts = fn_01866(ls, luaZ_buffer(ls->buff), luaZ_bufflen(ls->buff));
+          ts = luaX_newstring(ls, luaZ_buffer(ls->buff), luaZ_bufflen(ls->buff));
           if (ts->tsv.reserved > 0) {
             return ts->tsv.reserved - 1 + FIRST_RESERVED;
           } else {
@@ -484,7 +484,7 @@ int llex(LexState* ls, SemInfo* seminfo) {
 
 // OFFSET: 0x0043D64F
 // FUNCTION: fn_01867
-void fn_01867(LexState* ls) {
+void luaX_next(LexState* ls) {
   ls->lastline = ls->linenumber;
   if (ls->lookahead.token != TK_EOS) {
     ls->t = ls->lookahead;
@@ -496,7 +496,7 @@ void fn_01867(LexState* ls) {
 
 // OFFSET: 0x0043D5E5
 // FUNCTION: fn_01865
-void fn_01865(LexState* ls) {
+void luaX_lookahead(LexState* ls) {
   lua_assert(ls->lookahead.token == TK_EOS);
   ls->lookahead.token = llex(ls, &ls->lookahead.seminfo);
 }

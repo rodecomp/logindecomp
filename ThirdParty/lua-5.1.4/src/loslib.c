@@ -7,9 +7,9 @@
 #include "lua.h"
 #include "lauxlib.h"
 
-extern lua_Integer fn_01204(lua_State* L, int idx);
-extern const char* fn_01228(lua_State* L, int narg, size_t* len);
-extern lua_Number fn_01229(lua_State* L, int narg);
+extern lua_Integer lua_tointeger(lua_State* L, int idx);
+extern const char* luaL_checklstring(lua_State* L, int narg, size_t* len);
+extern lua_Number luaL_checknumber(lua_State* L, int narg);
 
 #define luaL_addchar(B, c) \
   ((void)((B)->p < ((B)->buffer + LUAL_BUFFERSIZE) || luaL_prepbuffer(B)), (*(B)->p++ = (char)(c)))
@@ -39,15 +39,15 @@ static int os_execute(lua_State* L) {
 // OFFSET: 0x00437B27
 // FUNCTION: fn_01657
 static int os_remove(lua_State* L) {
-  const char* filename = fn_01228(L, 1, NULL);
+  const char* filename = luaL_checklstring(L, 1, NULL);
   return os_pushresult(L, remove(filename) == 0, filename);
 }
 
 // OFFSET: 0x00437B54
 // FUNCTION: fn_01658
 static int os_rename(lua_State* L) {
-  const char* from = fn_01228(L, 1, NULL);
-  const char* to = fn_01228(L, 2, NULL);
+  const char* from = luaL_checklstring(L, 1, NULL);
+  const char* to = luaL_checklstring(L, 2, NULL);
   return os_pushresult(L, rename(from, to) == 0, from);
 }
 
@@ -65,7 +65,7 @@ static int os_tmpname(lua_State* L) {
 // OFFSET: 0x00437BE7
 // FUNCTION: fn_01660
 static int os_getenv(lua_State* L) {
-  lua_pushstring(L, getenv(fn_01228(L, 1, NULL)));
+  lua_pushstring(L, getenv(luaL_checklstring(L, 1, NULL)));
   return 1;
 }
 
@@ -106,7 +106,7 @@ static int getfield(lua_State* L, const char* key, int def) {
   int res;
   lua_getfield(L, -1, key);
   if (lua_isnumber(L, -1)) {
-    res = (int)fn_01204(L, -1);
+    res = (int)lua_tointeger(L, -1);
   } else if (def < 0) {
     return luaL_error(L, "field '%s' missing in date table", key);
   } else {
@@ -120,7 +120,7 @@ static int getfield(lua_State* L, const char* key, int def) {
 // FUNCTION: fn_01662
 static int os_date(lua_State* L) {
   const char* format = luaL_optlstring(L, 1, "%c", NULL);
-  time_t t = lua_type(L, 2) <= LUA_TNIL ? time(NULL) : (time_t)fn_01229(L, 2);
+  time_t t = lua_type(L, 2) <= LUA_TNIL ? time(NULL) : (time_t)luaL_checknumber(L, 2);
   struct tm* stm;
   if (*format == '!') {
     stm = gmtime(&t);
@@ -195,7 +195,7 @@ static int os_time(lua_State* L) {
 // OFFSET: 0x00437F65
 // FUNCTION: fn_01664
 static int os_difftime(lua_State* L) {
-  lua_pushnumber(L, difftime((time_t)fn_01229(L, 1), (time_t)luaL_optnumber(L, 2, 0)));
+  lua_pushnumber(L, difftime((time_t)luaL_checknumber(L, 1), (time_t)luaL_optnumber(L, 2, 0)));
   return 1;
 }
 

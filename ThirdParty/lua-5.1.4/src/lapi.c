@@ -62,7 +62,7 @@ LUAI_FUNC void luaC_barrierback(lua_State* L, Table* t);
 LUAI_FUNC void luaD_call(lua_State* L, StkId func, int nResults);
 LUAI_FUNC void luaD_growstack(lua_State* L, int n);
 LUAI_FUNC void luaV_concat(lua_State* L, int total, int last);
-LUAI_FUNC Table* fn_01517(lua_State* L, int narray, int nhash);
+LUAI_FUNC Table* luaH_new(lua_State* L, int narray, int nhash);
 LUAI_FUNC void luaG_errormsg(lua_State* L);
 LUAI_FUNC void luaC_step(lua_State* L);
 LUAI_FUNC void luaC_fullgc(lua_State* L);
@@ -72,17 +72,17 @@ LUAI_FUNC int luaV_lessthan(lua_State* L, const TValue* l, const TValue* r);
 LUAI_FUNC int luaD_protectedparser(lua_State* L, ZIO* z, const char* name);
 LUAI_FUNC lua_State* luaE_newthread(lua_State* L);
 LUAI_FUNC Udata* luaS_newudata(lua_State* L, size_t s, Table* e);
-LUAI_FUNC int fn_01518(lua_State* L, Table* t, StkId key);
+LUAI_FUNC int luaH_next(lua_State* L, Table* t, StkId key);
 LUAI_FUNC int luaV_tostring(lua_State* L, StkId obj);
 LUAI_FUNC int luaH_getn(Table* t);
 LUAI_FUNC int luaD_pcall(lua_State* L, void (*func)(lua_State*, void*), void* u, ptrdiff_t oldtop, ptrdiff_t ef);
 LUAI_FUNC Closure* luaF_newCclosure(lua_State* L, int nelems, Table* e);
 LUAI_FUNC const char* luaO_pushvfstring(lua_State* L, const char* fmt, va_list argp);
 LUAI_FUNC const TValue* luaH_get(Table* t, const TValue* key);
-LUAI_FUNC TValue* fn_01520(lua_State* L, Table* t, const TValue* key);
-LUAI_FUNC TValue* fn_01521(lua_State* L, Table* t, int key);
+LUAI_FUNC TValue* luaH_set(lua_State* L, Table* t, const TValue* key);
+LUAI_FUNC TValue* luaH_setnum(lua_State* L, Table* t, int key);
 LUAI_FUNC void luaV_settable(lua_State* L, const TValue* t, TValue* key, StkId val);
-LUAI_FUNC void fn_01433(lua_State* L, const char* fmt, ...);
+LUAI_FUNC void luaG_runerror(lua_State* L, const char* fmt, ...);
 
 #define setobj2t setobj
 #define savestack(L, p) ((char*)(p) - (char*)L->stack)
@@ -424,12 +424,12 @@ LUA_API void lua_remove(lua_State* L, int idx) {
 
 // OFFSET: 0x0042201B
 // FUNCTION: fn_01193
-LUA_API void fn_01193(lua_State* L, int idx) {
+LUA_API void lua_replace(lua_State* L, int idx) {
   StkId o;
   lua_lock(L);
   api_checknelems(L, 1);
   if (idx == LUA_ENVIRONINDEX && L->ci == L->base_ci) {
-    fn_01433(L, "no calling environment");
+    luaG_runerror(L, "no calling environment");
   }
   o = index2adr(L, idx);
   api_checkvalidindex(L, o);
@@ -542,7 +542,7 @@ LUA_API void lua_settop(lua_State* L, int idx) {
 
 // OFFSET: 0x004222A6
 // FUNCTION: fn_01200
-LUA_API const char* fn_01200(lua_State* L, int funcindex, int n) {
+LUA_API const char* lua_setupvalue(lua_State* L, int funcindex, int n) {
   StkId fi;
   TValue* val;
   const char* name;
@@ -747,7 +747,7 @@ LUA_API void lua_concat(lua_State* L, int n) {
 LUA_API void lua_createtable(lua_State* L, int narray, int nrec) {
   lua_lock(L);
   luaC_checkGC(L);
-  sethvalue(L, L->top, fn_01517(L, narray, nrec));
+  sethvalue(L, L->top, luaH_new(L, narray, nrec));
   api_incr_top(L);
   lua_unlock(L);
 }
@@ -901,7 +901,7 @@ LUA_API int lua_next(lua_State* L, int idx) {
   lua_lock(L);
   t = index2adr(L, idx);
   api_check(L, ttistable(t));
-  more = fn_01518(L, hvalue(t), L->top - 1);
+  more = luaH_next(L, hvalue(t), L->top - 1);
   if (more) {
     L->top += 1;
   } else {
@@ -1063,7 +1063,7 @@ LUA_API void lua_rawset(lua_State* L, int idx) {
   lua_lock(L);
   t = index2adr(L, idx);
   api_check(L, ttistable(t));
-  setobj2t(L, fn_01520(L, hvalue(t), L->top - 2), L->top - 1);
+  setobj2t(L, luaH_set(L, hvalue(t), L->top - 2), L->top - 1);
   if (iscollectable(L->top - 1) && iswhite(gcvalue(L->top - 1)) && isblack(obj2gco(hvalue(t)))) {
     luaC_barrierback(L, hvalue(t));
   }
@@ -1078,7 +1078,7 @@ LUA_API void lua_rawseti(lua_State* L, int idx, int n) {
   lua_lock(L);
   o = index2adr(L, idx);
   api_check(L, ttistable(o));
-  setobj2t(L, fn_01521(L, hvalue(o), n), L->top - 1);
+  setobj2t(L, luaH_setnum(L, hvalue(o), n), L->top - 1);
   if (iscollectable(L->top - 1) && iswhite(gcvalue(L->top - 1)) && isblack(obj2gco(hvalue(o)))) {
     luaC_barrierback(L, hvalue(o));
   }
@@ -1116,7 +1116,7 @@ LUA_API void lua_settable(lua_State* L, int idx) {
 
 // OFFSET: 0x00422377
 // FUNCTION: fn_01204
-LUA_API lua_Integer fn_01204(lua_State* L, int idx) {
+LUA_API lua_Integer lua_tointeger(lua_State* L, int idx) {
   TValue n;
   const TValue* o = index2adr(L, idx);
   if (tonumber(o, &n)) {

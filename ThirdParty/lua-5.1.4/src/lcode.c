@@ -93,10 +93,10 @@ const lu_byte luaP_opmodes[NUM_OPCODES] = {
   opmode(0, 1, OpArgU, OpArgN, iABC),
 };
 
-LUAI_FUNC TValue* fn_01520(lua_State* L, Table* table, const TValue* key);
+LUAI_FUNC TValue* luaH_set(lua_State* L, Table* table, const TValue* key);
 LUAI_FUNC void* luaM_growaux_(lua_State* L, void* block, int* size, size_t elementSize, int limit, const char* message);
 LUAI_FUNC void luaC_barrierf(lua_State* L, GCObject* object, GCObject* value);
-LUAI_FUNC void fn_01869(LexState* ls, const char* message);
+LUAI_FUNC void luaX_syntaxerror(LexState* ls, const char* message);
 
 #define luai_numadd(a, b) ((a) + (b))
 #define luai_numsub(a, b) ((a) - (b))
@@ -215,7 +215,7 @@ static void fixjump(FuncState* fs, int pc, int dest) {
   Instruction* jump = &fs->f->code[pc];
   int offset = dest - (pc + 1);
   if (abs(offset) > MAXARG_sBx)
-    fn_01869(fs->ls, "control structure too long");
+    luaX_syntaxerror(fs->ls, "control structure too long");
   SETARG_sBx(*jump, offset);
 }
 
@@ -383,7 +383,7 @@ void luaK_checkstack(FuncState* fs, int n) {
   int top = fs->freereg + n;
   if (top > fs->f->maxstacksize) {
     if (top >= MAXSTACK)
-      fn_01869(fs->ls, "function or expression too complex");
+      luaX_syntaxerror(fs->ls, "function or expression too complex");
     fs->f->maxstacksize = cast_byte(top);
   }
 }
@@ -399,7 +399,7 @@ void luaK_reserveregs(FuncState* fs, int n) {
 // FUNCTION: fn_01946
 static int addk(FuncState* fs, TValue* key, TValue* value) {
   lua_State* L = fs->L;
-  TValue* index = fn_01520(L, fs->h, key);
+  TValue* index = luaH_set(L, fs->h, key);
   Proto* f = fs->f;
   int oldsize = f->sizek;
   if (ttisnumber(index))
