@@ -138,8 +138,8 @@ public:
   /* 002C */ char unknown_002C[0x24];
   /* 0050 */ int m_SID;
 
+  virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) = 0;
   virtual ~CCharacterSessionObject() = 0;
-  virtual void Slot1() = 0;
   virtual void AddDisconnectReqCnt(const char* in_pSourceFileName, const int in_SourceLineNum) = 0;
 
   bool Send(const void* in_pData, const unsigned int in_Len);

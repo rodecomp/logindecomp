@@ -75,11 +75,11 @@ public:
   /* 002C */ int m_IP;
   /* 0030 */ int m_connected;
 
-  virtual void Slot0() = 0;
-  virtual void Slot1() = 0;
-  virtual void Slot2() = 0;
+  virtual ~CStreamSession() = 0;
+  virtual bool CloseOuter(DWORD dwSessionID, DWORD dwTime) = 0;
+  virtual void Send(char* in_pBuf, DWORD in_dwLen, DWORD in_dwSessionID, bool in_bBroadCast) = 0;
   virtual bool OnRecv(char* buffer, int* processed) = 0;
-  virtual void Slot4() = 0;
+  virtual bool OnConnect() = 0;
   virtual void OnClose(const char* file, int line) = 0;
 
   void Close(const char* file, int line);

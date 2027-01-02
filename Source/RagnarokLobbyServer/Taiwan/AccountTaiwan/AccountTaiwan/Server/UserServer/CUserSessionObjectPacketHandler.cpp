@@ -39,7 +39,7 @@ public:
   /* 00A8 */ unsigned int m_AuthCode;
   /* 00AC */ unsigned int m_ClientType;
 
-  virtual void Slot0() = 0;
+  virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) = 0;
   virtual ~CUserSessionObject() = 0;
   virtual void Close(const char* file, int line, unsigned long delay) = 0;
 

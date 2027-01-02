@@ -27,7 +27,7 @@ public:
   }
   // OFFSET: 0x0041343A
   // FUNCTION: fn_00719
-  virtual void Slot5(int, int) {
+  virtual void OnDisconnect(const char* in_pSourceFileName, int in_SourceLineNum) {
   }
   // FOLDED: fn_00715
   virtual void Slot06(int) {
