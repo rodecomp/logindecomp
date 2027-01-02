@@ -44,8 +44,8 @@ public:
     return m_bOK;
   }
 
-  std::string fn_01299(const int in_nSID);
-  ServerInfoResult fn_01303();
+  std::string GetServerName(const int in_nSID);
+  ServerInfoResult Init();
   int GetSID(unsigned long in_dwIP, int in_nType);
   std::vector<SSERVERINFO> GetServerInfoList(int in_nType, int in_nDestinationOneSID);
   int GetServerInfo(SSERVERINFO* out_pServerInfo, int in_nSID);

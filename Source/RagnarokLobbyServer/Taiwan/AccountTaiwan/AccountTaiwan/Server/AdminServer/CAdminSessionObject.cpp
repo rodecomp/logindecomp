@@ -138,12 +138,12 @@ bool CAdminSessionObject::Send(const char* in_pBuffer, const int in_Bytes) {
 
 // OFFSET: 0x00412C25
 // FUNCTION: fn_00690
-bool CAdminSessionObject::fn_00690() {
+bool CAdminSessionObject::Process() {
   MessageProcess();
   m_Scheduler.Process(this);
 
   if (m_ProcessStep.m_Step == 1) {
-    if (fn_00684() == 0) {
+    if (GetDisconnectReqCnt() == 0) {
       m_PacketHandler.Process();
       if (m_DisconnectTime != 0 && m_DisconnectTime < timeGetTime()) {
         AddDisconnectReqCnt(

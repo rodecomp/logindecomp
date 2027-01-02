@@ -120,9 +120,9 @@ public:
 
   /* 0028 */ int m_State;
   /* 002C */ lcProcessStep m_ProcessStep;
-  /* 0038 */ CUserSessionObjectPacketHandler m_unknown_0038;
+  /* 0038 */ CUserSessionObjectPacketHandler m_PacketHandler;
   /* 0044 */ NStreamObject* m_cpStream;
-  /* 0048 */ NScheduler<CUserSessionObject> m_unknown_0048;
+  /* 0048 */ NScheduler<CUserSessionObject> m_Scheduler;
   /* 0054 */ NMessageQueue m_MessageQueue;
   /* 008C */ NIPAddr m_IPAddr;
   /* 0094 */ int m_DisconnectReqCnt;
@@ -150,11 +150,11 @@ public:
   void Init() override;
   void ProcessMessage();
   bool Process();
-  void fn_00888(NStreamObject* in_cpStream, const unsigned long in_IPAddr);
-  void fn_00893();
+  void Open(NStreamObject* in_cpStream, const unsigned long in_IPAddr);
+  void ProcessClose();
   void OnGoogleOTPResponse(const bool in_bSuccess, const std::string in_ResultMsg);
   void OnLoginResponse(const int in_Result, const std::string in_ID, const CLoginAsyncWork::lCAuthData& in_AuthData, const void* in_pUserInfo);
-  void fn_00898();
+  void AcceptLogin();
   // OFFSET: 0x004116EF
   // FUNCTION: fn_00621
   NIPAddr GetIPAddr() {
@@ -210,7 +210,7 @@ void CUserSessionObject::OnGoogleOTPResponse(const bool in_bSuccess, const std::
         "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 394, 5000);
   } else {
     m_State = 4;
-    fn_00898();
+    AcceptLogin();
   }
 }
 
@@ -252,7 +252,7 @@ void CUserSessionObject::OnLoginResponse(const int in_Result, const std::string 
                 "accounttaiwan\\accounttaiwan\\server\\userserver\\cusersessionobject.cpp", 316, m_SessionID, m_AID, "fail: connection ip restriction user");
     return;
   }
-  std::pair<bool, SUserData> ret = CUserList::m_cpSelf->fn_00352(m_AID);
+  std::pair<bool, SUserData> ret = CUserList::m_cpSelf->Get(m_AID);
   if (ret.first == true) {
     if (ret.second.m_nSID > 0) {
       PACKET_HA_DISCONNECT packet;
@@ -261,7 +261,7 @@ void CUserSessionObject::OnLoginResponse(const int in_Result, const std::string 
       packet.Reason = 2;
       CCharacterServer::m_cpSelf->Send(ret.second.m_nSID, &packet, 7);
     } else {
-      CUserList::m_cpSelf->fn_00349(m_AID);
+      CUserList::m_cpSelf->Delete(m_AID);
     }
     PACKET_AC_DUPLICATE_LOGIN packet;
     packet.PacketType = 0x81;
@@ -288,7 +288,7 @@ void CUserSessionObject::OnLoginResponse(const int in_Result, const std::string 
     return;
   }
   m_State = 4;
-  fn_00898();
+  AcceptLogin();
 }
 
 // OFFSET: 0x00417135
@@ -300,19 +300,19 @@ void CUserSessionObject::Init() {
 
 // OFFSET: 0x004170AE
 // FUNCTION: fn_00888
-void CUserSessionObject::fn_00888(NStreamObject* in_cpStream, const unsigned long in_IPAddr) {
+void CUserSessionObject::Open(NStreamObject* in_cpStream, const unsigned long in_IPAddr) {
   this->m_cpStream = in_cpStream;
   this->m_IPAddr.m_IPAddr = in_IPAddr;
-  this->m_unknown_0038.ResetField8();
-  this->m_unknown_0038.SetSessionObject(this);
-  this->m_unknown_0048.Clear();
+  this->m_PacketHandler.Clear();
+  this->m_PacketHandler.SetSessionObject(this);
+  this->m_Scheduler.Clear();
   this->m_MessageQueue.Init();
   this->m_ProcessStep.m_Step = 1;
   this->m_ProcessStep.m_StepTime = timeGetTime();
   this->m_DisconnectReqCnt = 0;
   this->m_ExpireTime = 0;
   this->m_AID = 0;
-  this->m_unknown_0038.fn_00515();
+  this->m_PacketHandler.fn_00515();
   unsigned int sessionID = s_sessionIdentityKeyGenerator.Generate();
   this->m_State = 0;
   this->m_SessionID = sessionID;
@@ -320,7 +320,7 @@ void CUserSessionObject::fn_00888(NStreamObject* in_cpStream, const unsigned lon
 
 // OFFSET: 0x0041753E
 // FUNCTION: fn_00893
-void CUserSessionObject::fn_00893() {
+void CUserSessionObject::ProcessClose() {
   switch (this->m_ProcessStep.m_Step) {
   case 2:
     if (timeGetTime() < this->m_DisconnectTime) {
@@ -350,7 +350,7 @@ void CUserSessionObject::fn_00893() {
     break;
   case 4:
     if (timeGetTime() - this->m_ProcessStep.m_StepTime >= 3000) {
-      this->m_unknown_0038.fn_00515();
+      this->m_PacketHandler.fn_00515();
       this->m_ProcessStep.m_Step = 0;
       this->m_ProcessStep.m_StepTime = timeGetTime();
     }
@@ -376,10 +376,10 @@ void CUserSessionObject::ProcessMessage() {
 // FUNCTION: fn_00892
 bool CUserSessionObject::Process() {
   ProcessMessage();
-  m_unknown_0048.Process(this);
+  m_Scheduler.Process(this);
   if (m_ProcessStep.m_Step == 1) {
     if (!IsConnected()) {
-      m_unknown_0038.Process();
+      m_PacketHandler.Process();
       if (m_ExpireTime != 0 && m_ExpireTime < timeGetTime()) {
         Close(
             "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\taiwan\\"
@@ -391,7 +391,7 @@ bool CUserSessionObject::Process() {
       m_ProcessStep.m_StepTime = timeGetTime();
     }
   } else if (m_ProcessStep.m_Step != 0) {
-    fn_00893();
+    ProcessClose();
   }
   return m_ProcessStep.m_Step != 0;
 }
@@ -407,7 +407,7 @@ bool CUserSessionObject::Send(const char* in_pBuf, const int in_Len) {
 
 // OFFSET: 0x004176D3
 // FUNCTION: fn_00898
-void CUserSessionObject::fn_00898() {
+void CUserSessionObject::AcceptLogin() {
   unsigned int authCode = rand();
   SUserData data;
   memset(&data, 0, sizeof(data));
@@ -422,8 +422,8 @@ void CUserSessionObject::fn_00898() {
   _snprintf_s(data.m_szEmail, sizeof(data.m_szEmail), _TRUNCATE, "%s", GetEmail().c_str());
   _snprintf_s(data.m_szPersonalNum, sizeof(data.m_szPersonalNum), _TRUNCATE, "%s", m_PersonalNumber.c_str());
   m_AuthCode = m_Grade;
-  _snprintf_s(data.unknown_0084, 17, _TRUNCATE, CBSSAuthTokenMgr::m_cpSelf->GetAuthToken().c_str());
-  CBSSAuthTokenMgr::m_cpSelf->fn_00582(data.m_nAID, data.unknown_0084);
+  _snprintf_s(data.m_szAuthToken, 17, _TRUNCATE, CBSSAuthTokenMgr::m_cpSelf->GetAuthToken().c_str());
+  CBSSAuthTokenMgr::m_cpSelf->UpdateAuthToken(data.m_nAID, data.m_szAuthToken);
   CUserList::m_cpSelf->Insert(data.m_nAID, data);
   CUserSessionObjectPacketHandler::SendPacket_AC_ACCEPT_LOGIN3(this, data);
   CUserVerify::m_cpSelf->UpdateUserVerify(m_AID, 1200000);

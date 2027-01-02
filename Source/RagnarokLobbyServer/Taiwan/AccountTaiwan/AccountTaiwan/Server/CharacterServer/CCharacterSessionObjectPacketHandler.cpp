@@ -52,7 +52,7 @@ struct SUserData {
   /* 0070 */ int m_nSID;
   /* 0074 */ int m_bIsConnected;
   /* 0078 */ char unknown_0078[4];
-  /* 007C */ unsigned short m_nUnknown_007C;
+  /* 007C */ unsigned short m_nRateType;
   /* 007E */ char unknown_007E[0x1A];
 };
 
@@ -65,9 +65,9 @@ public:
     return m_cpSelf;
   }
 
-  SUserData* fn_00351(const unsigned int in_AID);
-  std::pair<bool, SUserData> fn_00352(const unsigned int in_AID);
-  void fn_00349(const unsigned int in_AID);
+  SUserData* Find(const unsigned int in_AID);
+  std::pair<bool, SUserData> Get(const unsigned int in_AID);
+  void Delete(const unsigned int in_AID);
 };
 
 class CUserVerify {
@@ -115,7 +115,7 @@ public:
     return m_cpSelf;
   }
 
-  void fn_00582(const unsigned int in_AID, const char* in_pToken);
+  void UpdateAuthToken(const unsigned int in_AID, const char* in_pToken);
 };
 
 class CCharacterServerPacketLengthMgr {
@@ -127,7 +127,7 @@ public:
     return m_cpSelf;
   }
 
-  std::tuple<int, unsigned int, unsigned int> fn_00756(const int in_Header);
+  std::tuple<int, unsigned int, unsigned int> GetPacketLength(const int in_Header);
 };
 
 class CCharacterSessionObject {
@@ -142,7 +142,7 @@ public:
   virtual void Slot1() = 0;
   virtual void AddDisconnectReqCnt(const char* in_pSourceFileName, const int in_SourceLineNum) = 0;
 
-  bool fn_00794(const void* in_pData, const unsigned int in_Len);
+  bool Send(const void* in_pData, const unsigned int in_Len);
 };
 
 #pragma pack(push, 1)
@@ -171,7 +171,7 @@ struct PACKET_AH_LOGON_EXIST {
   /* 001E */ char PersonalNumber[24];
   /* 0036 */ char emailAddress[40];
   /* 005E */ unsigned int TotalUsingTime;
-  /* 0062 */ unsigned short unknown_0062;
+  /* 0062 */ unsigned short RateType;
 };
 
 struct PACKET_HA_CHAR_EXIT {
@@ -203,7 +203,7 @@ public:
   unsigned int GetObjectID() override;
   int Process() override;
 
-  void ResetField8();
+  void Clear();
   void Init(CCharacterSessionObject* in_cpSessionObject);
   void DispatchPacket(const unsigned short in_Header, const int in_PacketSize, const char* in_pPacket);
   void OnHA_CHAR_EXIT(const PACKET_HA_CHAR_EXIT* in_pPacket);
@@ -228,7 +228,7 @@ unsigned int CCharacterSessionObjectPacketHandler::GetObjectID() {
 }
 
 // FOLDED: fn_00718
-void CCharacterSessionObjectPacketHandler::ResetField8() {
+void CCharacterSessionObjectPacketHandler::Clear() {
   this->m_cpCharacterSessionObject = nullptr;
 }
 
@@ -267,12 +267,12 @@ void CCharacterSessionObjectPacketHandler::DispatchPacket(const unsigned short i
 // OFFSET: 0x0041539E
 // FUNCTION: fn_00811
 void CCharacterSessionObjectPacketHandler::OnHA_CHAR_EXIT(const PACKET_HA_CHAR_EXIT* in_pPacket) {
-  std::pair<bool, SUserData> ret = CUserList::GetObj()->fn_00352(in_pPacket->AID);
+  std::pair<bool, SUserData> ret = CUserList::GetObj()->Get(in_pPacket->AID);
   if (ret.first == true) {
     const SUserData& user = ret.second;
     CAsyncDBLogMgr::GetObj()->AddConnectDBLog(0, user.m_nAID, user.m_szID, NIPAddr(user.m_dwIP));
-    CBSSAuthTokenMgr::GetObj()->fn_00582(ret.second.m_nAID, "");
-    CUserList::GetObj()->fn_00349(in_pPacket->AID);
+    CBSSAuthTokenMgr::GetObj()->UpdateAuthToken(ret.second.m_nAID, "");
+    CUserList::GetObj()->Delete(in_pPacket->AID);
   }
 }
 
@@ -281,26 +281,26 @@ void CCharacterSessionObjectPacketHandler::OnHA_CHAR_EXIT(const PACKET_HA_CHAR_E
 void CCharacterSessionObjectPacketHandler::OnHA_LOGON(const PACKET_HA_LOGON* in_pPacket) {
   CCharacterServerInfo::GetObj()->SetUserCount(in_pPacket->SID, in_pPacket->userCount);
   this->m_cpCharacterSessionObject->m_UserCount = in_pPacket->userCount;
-  SUserData* pUser = CUserList::GetObj()->fn_00351(in_pPacket->AID);
+  SUserData* pUser = CUserList::GetObj()->Find(in_pPacket->AID);
   if (pUser == nullptr) {
     PACKET_AH_LOGON_NOTEXIST sendPacket = {};
     sendPacket.PacketType = 0x2907;
     sendPacket.AID = in_pPacket->AID;
-    this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
+    this->m_cpCharacterSessionObject->Send(&sendPacket, sizeof(sendPacket));
     return;
   }
   if (in_pPacket->AuthCode != pUser->m_nAuthCode) {
     PACKET_AH_LOGON_NOTEXIST sendPacket = {};
     sendPacket.PacketType = 0x2907;
     sendPacket.AID = in_pPacket->AID;
-    this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
+    this->m_cpCharacterSessionObject->Send(&sendPacket, sizeof(sendPacket));
     return;
   }
   if (pUser->m_bIsConnected != 0 && pUser->m_nSID != this->m_cpCharacterSessionObject->m_SID) {
     PACKET_AH_LOGON_NOTEXIST sendPacket = {};
     sendPacket.PacketType = 0x2907;
     sendPacket.AID = in_pPacket->AID;
-    this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
+    this->m_cpCharacterSessionObject->Send(&sendPacket, sizeof(sendPacket));
     return;
   }
   CUserVerify::GetObj()->UpdateUserVerify(in_pPacket->AID, 1200000);
@@ -308,27 +308,27 @@ void CCharacterSessionObjectPacketHandler::OnHA_LOGON(const PACKET_HA_LOGON* in_
   pUser->m_nSID = this->m_cpCharacterSessionObject->m_SID;
   PACKET_AH_LOGON_EXIST sendPacket;
   SecureZeroMemory(&sendPacket, sizeof(sendPacket));
-  sendPacket.unknown_0062 = pUser->m_nUnknown_007C;
+  sendPacket.RateType = pUser->m_nRateType;
   sendPacket.PacketType = 0x29d0;
   sendPacket.AID = pUser->m_nAID;
   std::memcpy(sendPacket.PersonalNumber, pUser->m_szPersonalNum, sizeof(sendPacket.PersonalNumber));
   std::memcpy(sendPacket.emailAddress, pUser->m_szEmail, sizeof(sendPacket.emailAddress));
   std::memcpy(sendPacket.ID, pUser->m_szID, sizeof(sendPacket.ID));
   _strlwr_s(sendPacket.ID, sizeof(sendPacket.ID));
-  this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
+  this->m_cpCharacterSessionObject->Send(&sendPacket, sizeof(sendPacket));
 }
 
 // OFFSET: 0x004155D7
 // FUNCTION: fn_00813
 void CCharacterSessionObjectPacketHandler::OnHA_PCINFOUPDATE(const PACKET_HA_PCINFOUPDATE* in_pPacket) {
   CUserVerify::GetObj()->UpdateUserVerify(in_pPacket->AID, 1200000);
-  SUserData* pUser = CUserList::GetObj()->fn_00351(in_pPacket->AID);
+  SUserData* pUser = CUserList::GetObj()->Find(in_pPacket->AID);
   if (pUser == nullptr || pUser->m_bIsConnected == 0 || pUser->m_nSID != this->m_cpCharacterSessionObject->m_SID) {
     PACKET_AH_DISCONNECT sendPacket;
     sendPacket.PacketType = 0x290d;
     sendPacket.AID = in_pPacket->AID;
     sendPacket.reason = 0;
-    this->m_cpCharacterSessionObject->fn_00794(&sendPacket, sizeof(sendPacket));
+    this->m_cpCharacterSessionObject->Send(&sendPacket, sizeof(sendPacket));
   }
 }
 
@@ -342,7 +342,7 @@ int CCharacterSessionObjectPacketHandler::Process() {
     }
     const char* pPacket = this->m_recvQueue->GetData(2);
     unsigned short header = *reinterpret_cast<const unsigned short*>(pPacket);
-    std::tuple<int, unsigned int, unsigned int> info = CCharacterServerPacketLengthMgr::GetObj()->fn_00756(header);
+    std::tuple<int, unsigned int, unsigned int> info = CCharacterServerPacketLengthMgr::GetObj()->GetPacketLength(header);
     unsigned short packetSize = 0;
     if (std::get<0>(info) == 1) {
       packetSize = static_cast<unsigned short>(std::get<1>(info));

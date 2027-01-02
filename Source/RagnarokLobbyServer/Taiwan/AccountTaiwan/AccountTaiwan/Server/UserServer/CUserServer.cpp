@@ -24,7 +24,7 @@ public:
 class NStreamObject {
 public:
   void Init(NPacketHandler* in_handler, NStreamOperationPacketLength* in_packetLength);
-  bool fn_01338(const SOCKET in_Socket);
+  bool Open(const SOCKET in_Socket);
 };
 
 namespace {
@@ -76,7 +76,7 @@ public:
   /* 009C */ DWORD m_ExpireTime;
   /* 00A0 */ unsigned int m_SessionID;
 
-  void fn_00888(NStreamObject* in_pStream, const unsigned long in_IP);
+  void Open(NStreamObject* in_pStream, const unsigned long in_IP);
   void OnGoogleOTPResponse(const bool in_bSuccess, const std::string in_ResultMsg);
   void OnLoginResponse(
       const int in_Result,
@@ -250,14 +250,14 @@ void CUserServer::ProcessMessage() {
   if (WaitForSingleObject(m_MessageQueue.m_hSemaphore, 0) == WAIT_OBJECT_0) {
     auto ret = m_MessageQueue.Get();
     if (std::get<0>(ret) == true && std::get<1>(ret) == MSG_ACCEPT) {
-      fn_00857(static_cast<SOCKET>(std::get<2>(ret)), std::get<3>(ret));
+      OnAccept(static_cast<SOCKET>(std::get<2>(ret)), std::get<3>(ret));
     }
   }
 }
 
 // OFFSET: 0x00416550
 // FUNCTION: fn_00857
-void CUserServer::fn_00857(const SOCKET in_Socket, const unsigned long in_IP) {
+void CUserServer::OnAccept(const SOCKET in_Socket, const unsigned long in_IP) {
   NStreamObject* cpStream = NStreamObjectMgr::m_cpSelf->Alloc(0x5000, 0x19000);
   if (cpStream == nullptr) {
     closesocket(in_Socket);
@@ -272,7 +272,7 @@ void CUserServer::fn_00857(const SOCKET in_Socket, const unsigned long in_IP) {
   }
 
   cpStream->Init(&cpSession->m_packetHandler, &s_userServerStreamOperationPacketLength);
-  cpSession->fn_00888(cpStream, in_IP);
+  cpSession->Open(cpStream, in_IP);
   auto ins = m_SessionObjectContainer.insert(std::pair<const __int64, CUserSessionObject*>(static_cast<__int64>(cpSession->m_SessionID), cpSession));
   if (!ins.second) {
     closesocket(in_Socket);
@@ -281,7 +281,7 @@ void CUserServer::fn_00857(const SOCKET in_Socket, const unsigned long in_IP) {
     return;
   }
 
-  if (!cpStream->fn_01338(in_Socket)) {
+  if (!cpStream->Open(in_Socket)) {
     m_SessionObjectContainer.erase(ins.first);
     closesocket(in_Socket);
     NStreamObjectMgr::m_cpSelf->Free(cpStream);

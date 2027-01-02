@@ -41,7 +41,7 @@ public:
   void OnComplete(const bool in_success, const unsigned int in_bytes, Operation* in_operation);
   bool OnRecv(const unsigned int in_bytes);
   bool OnSend(unsigned int in_bytes);
-  bool fn_01338(const SOCKET in_socket);
+  bool Open(const SOCKET in_socket);
   bool Send(const char* in_data, const int in_size);
   bool SendData();
 };

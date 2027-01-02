@@ -45,7 +45,7 @@ public:
   bool Create(const NIPAddr in_IPAddr, const int in_Port, const int in_MaxSessionCnt);
   void Destroy();
   void ProcessMessage();
-  void fn_00736(const SOCKET in_Socket, const unsigned long in_IP);
+  void OnAccept(const SOCKET in_Socket, const unsigned long in_IP);
   bool Send(const int in_SID, const void* in_pData, const unsigned int in_Len);
   void SendDisconnect(const char* in_pSourceFileName, const int in_SourceLineNum, const unsigned int in_AID, const unsigned char in_Reason);
 };

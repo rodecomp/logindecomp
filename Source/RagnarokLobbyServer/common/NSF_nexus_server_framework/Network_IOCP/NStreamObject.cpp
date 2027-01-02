@@ -225,7 +225,7 @@ bool NStreamObject::OnSend(unsigned int in_bytes) {
 
 // OFFSET: 0x0042545A
 // FUNCTION: fn_01338
-bool NStreamObject::fn_01338(const SOCKET in_socket) {
+bool NStreamObject::Open(const SOCKET in_socket) {
   DWORD received;
   DWORD flags;
   NSyncObject sync(m_CS);

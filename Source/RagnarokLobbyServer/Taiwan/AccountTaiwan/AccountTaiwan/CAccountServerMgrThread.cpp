@@ -24,9 +24,9 @@ public:
   /* 0000 */ ListNode* m_pHead;
   /* 0004 */ unsigned int m_Size;
 
-  ListNode* fn_00426(ListNode* in_pNext, ListNode* in_pPrev);
-  void fn_00428() noexcept;
-  void fn_00429(ListNode* in_pPtr, const unsigned int in_Count);
+  ListNode* BuyNode(ListNode* in_pNext, ListNode* in_pPrev);
+  void Clear() noexcept;
+  void Deallocate(ListNode* in_pPtr, const unsigned int in_Count);
 };
 
 static_assert(sizeof(ListNode) == 12, "");
@@ -36,7 +36,7 @@ struct ServerInfoVector {
   /* 0004 */ SSERVERINFO* m_pLast;
   /* 0008 */ SSERVERINFO* m_pEnd;
 
-  void fn_00427();
+  void Tidy();
 };
 
 // GLOBAL: gl_00148
@@ -44,7 +44,7 @@ volatile LONG g_dwTickCount;
 
 // OFFSET: 0x0040BEBD
 // FUNCTION: fn_00426
-ListNode* CListAlloc::fn_00426(ListNode* in_pNext, ListNode* in_pPrev) {
+ListNode* CListAlloc::BuyNode(ListNode* in_pNext, ListNode* in_pPrev) {
   ListNode* pNode = std::allocator<ListNode>().allocate(1);
   if (in_pNext == nullptr) {
     in_pNext = pNode;
@@ -54,7 +54,7 @@ ListNode* CListAlloc::fn_00426(ListNode* in_pNext, ListNode* in_pPrev) {
     pNode->m_pNext = in_pNext;
     pNode->m_pPrev = in_pPrev;
   } catch (...) {
-    this->fn_00429(pNode, 1);
+    this->Deallocate(pNode, 1);
     throw;
   }
   return pNode;
@@ -62,7 +62,7 @@ ListNode* CListAlloc::fn_00426(ListNode* in_pNext, ListNode* in_pPrev) {
 
 // OFFSET: 0x0040BF13
 // FUNCTION: fn_00427
-void ServerInfoVector::fn_00427() {
+void ServerInfoVector::Tidy() {
   if (m_pFirst != nullptr) {
     std::allocator<SSERVERINFO>().deallocate(m_pFirst, m_pEnd - m_pFirst);
     m_pFirst = nullptr;
@@ -73,7 +73,7 @@ void ServerInfoVector::fn_00427() {
 
 // OFFSET: 0x0040BF3F
 // FUNCTION: fn_00428
-void CListAlloc::fn_00428() noexcept {
+void CListAlloc::Clear() noexcept {
   ListNode* pNode = m_pHead->m_pNext;
   m_pHead->m_pNext = m_pHead;
   m_pHead->m_pPrev = m_pHead;
@@ -87,7 +87,7 @@ void CListAlloc::fn_00428() noexcept {
 
 // OFFSET: 0x0040BF99
 // FUNCTION: fn_00429
-void CListAlloc::fn_00429(ListNode* in_pPtr, const unsigned int in_Count) {
+void CListAlloc::Deallocate(ListNode* in_pPtr, const unsigned int in_Count) {
   std::_Deallocate<8>(in_pPtr, in_Count * sizeof(ListNode));
 }
 
@@ -114,7 +114,7 @@ unsigned int CAccountServerMgr::ThreadFunction() {
       CServerMgr::GetObj()->Process();
       CAsyncWorkMgr::GetObj()->Process(1000);
       CAsyncDBLogMgr::GetObj()->Process(1000);
-      CUserVerify::m_cpSelf->fn_00374();
+      CUserVerify::m_cpSelf->Process();
       timeGetTime();
       DWORD dwEnd = timeGetTime();
       dwStart -= dwEnd;

@@ -33,6 +33,6 @@ public:
   bool isOK() const {
     return m_bOK;
   }
-  void fn_00374();
+  void Process();
   void UpdateUserVerify(const unsigned int in_AID, const int in_VerifyTime);
 };

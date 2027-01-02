@@ -7,7 +7,7 @@ CUserList* CUserList::m_cpSelf = nullptr;
 
 // OFFSET: 0x0040952A
 // FUNCTION: fn_00342
-CUserList::CUserList() : unknown_0008(0) {
+CUserList::CUserList() : m_nConnectedUserCount(0) {
   m_bOK = true;
 }
 
@@ -48,7 +48,7 @@ void CUserList::DestroyInstance() {
 
 // OFFSET: 0x0040970E
 // FUNCTION: fn_00349
-void CUserList::fn_00349(const unsigned int in_AID) {
+void CUserList::Delete(const unsigned int in_AID) {
   auto iter = m_list.find(in_AID);
   if (iter != m_list.end()) {
     m_list.erase(iter);
@@ -57,14 +57,14 @@ void CUserList::fn_00349(const unsigned int in_AID) {
 
 // OFFSET: 0x0040975B
 // FUNCTION: fn_00351
-SUserData* CUserList::fn_00351(const unsigned int in_AID) {
+SUserData* CUserList::Find(const unsigned int in_AID) {
   auto iter = m_list.find(in_AID);
   return iter == m_list.end() ? nullptr : &iter->second;
 }
 
 // OFFSET: 0x0040978C
 // FUNCTION: fn_00352
-std::pair<bool, SUserData> CUserList::fn_00352(const unsigned int in_AID) {
+std::pair<bool, SUserData> CUserList::Get(const unsigned int in_AID) {
   auto iter = m_list.find(in_AID);
   if (iter != m_list.end()) {
     return std::pair<bool, SUserData>(true, iter->second);
@@ -78,12 +78,12 @@ void CUserList::Insert(const unsigned int in_AID, const SUserData& in_Data) {
   auto iter = m_list.find(in_AID);
   if (iter != m_list.end()) {
     if (!iter->second.m_bIsConnected && in_Data.m_bIsConnected) {
-      ++unknown_0008;
+      ++m_nConnectedUserCount;
     }
     iter->second = in_Data;
   } else {
     if (in_Data.m_bIsConnected) {
-      ++unknown_0008;
+      ++m_nConnectedUserCount;
     }
     m_list[in_AID] = in_Data;
   }

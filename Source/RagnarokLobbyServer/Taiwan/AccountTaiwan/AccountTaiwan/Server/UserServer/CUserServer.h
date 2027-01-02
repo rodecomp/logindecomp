@@ -57,7 +57,7 @@ public:
       const CLoginAsyncWork::lCAuthData& in_AuthData,
       const void* in_pUserInfo);
   void ProcessMessage();
-  void fn_00857(const SOCKET in_Socket, const unsigned long in_IP);
+  void OnAccept(const SOCKET in_Socket, const unsigned long in_IP);
 };
 
 static_assert(sizeof(CUserServer) == 0x74, "");

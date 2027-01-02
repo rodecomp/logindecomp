@@ -11,12 +11,12 @@
 const char* CLoginAsyncWork::m_Name = "LoginAsyncWork";
 
 struct lCUserInfoData {
-  /* 0000 */ int unknown_0000;
-  /* 0004 */ char unknown_0004[0x19];
-  /* 001D */ char unknown_001D[0x28];
+  /* 0000 */ int m_Sex;
+  /* 0004 */ char m_PersonalNumber[0x19];
+  /* 001D */ char m_Email[0x28];
   /* 0045 */ char unknown_0045[0x07];
-  /* 004C */ int unknown_004C;
-  /* 0050 */ char unknown_0050[0x1E];
+  /* 004C */ int m_LastLoginIP;
+  /* 0050 */ char m_LastLoginTime[0x1E];
   /* 006E */ char unknown_006E[0x02];
 };
 
@@ -88,11 +88,11 @@ static lCUserInfo GetUserInfo(unsigned int in_AID) {
     return lCUserInfo(false, data);
   }
   SQLLEN strIndicator = SQL_NTS;
-  session.BindCol(1, SQL_C_SLONG, &data.unknown_0000, 0, &indicator);
-  session.BindCol(2, SQL_C_CHAR, data.unknown_0004, 0x19, &strIndicator);
-  session.BindCol(3, SQL_C_CHAR, data.unknown_001D, 0x28, &strIndicator);
-  session.BindCol(4, SQL_C_SLONG, &data.unknown_004C, 0, &indicator);
-  session.BindCol(5, SQL_C_CHAR, data.unknown_0050, 0x1E, &strIndicator);
+  session.BindCol(1, SQL_C_SLONG, &data.m_Sex, 0, &indicator);
+  session.BindCol(2, SQL_C_CHAR, data.m_PersonalNumber, 0x19, &strIndicator);
+  session.BindCol(3, SQL_C_CHAR, data.m_Email, 0x28, &strIndicator);
+  session.BindCol(4, SQL_C_SLONG, &data.m_LastLoginIP, 0, &indicator);
+  session.BindCol(5, SQL_C_CHAR, data.m_LastLoginTime, 0x1E, &strIndicator);
   ret = session.Fetch();
   if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
     if (SQL_NO_DATA != ret) {
@@ -104,8 +104,8 @@ static lCUserInfo GetUserInfo(unsigned int in_AID) {
     }
     return lCUserInfo(false, data);
   }
-  if (data.unknown_0000 != 1) {
-    data.unknown_0000 = 0;
+  if (data.m_Sex != 1) {
+    data.m_Sex = 0;
   }
   return lCUserInfo(true, data);
 }
@@ -139,14 +139,14 @@ static CLoginAsyncWork::lCAuthData AuthenticateUser(const std::string in_ID, con
   int dbResult = 0;
   SQLLEN intIndicator = 0;
   SQLLEN strIndicator = SQL_NTS;
-  char field5[0x19] = {};
-  char field6[0x19] = {};
+  char blockDate[0x19] = {};
+  char currentDate[0x19] = {};
   session.BindCol(1, SQL_C_SLONG, &authData.m_AID, 0, &intIndicator);
   session.BindCol(2, SQL_C_SLONG, &dbResult, 0, &intIndicator);
   session.BindCol(3, SQL_C_SLONG, &authData.m_Grade, 0, &intIndicator);
   session.BindCol(4, SQL_C_SLONG, &authData.m_IsConfirmed, 0, &intIndicator);
-  session.BindCol(5, SQL_C_CHAR, field5, 0x19, &strIndicator);
-  session.BindCol(6, SQL_C_CHAR, field6, 0x19, &strIndicator);
+  session.BindCol(5, SQL_C_CHAR, blockDate, 0x19, &strIndicator);
+  session.BindCol(6, SQL_C_CHAR, currentDate, 0x19, &strIndicator);
   session.BindCol(7, SQL_C_SLONG, &authData.m_GOTPFlag, 0, &intIndicator);
   ret = session.Fetch();
   if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
@@ -173,9 +173,9 @@ static CLoginAsyncWork::lCAuthData AuthenticateUser(const std::string in_ID, con
     return authData;
   }
   if (authData.m_IsConfirmed == 4) {
-    if (strcmp(field5, field6) > 0) {
+    if (strcmp(blockDate, currentDate) > 0) {
       authData.m_Result = 6;
-      authData.m_BlockDate.assign(field5, strlen(field5));
+      authData.m_BlockDate.assign(blockDate, strlen(blockDate));
       return authData;
     }
     authData.m_IsConfirmed = 3;

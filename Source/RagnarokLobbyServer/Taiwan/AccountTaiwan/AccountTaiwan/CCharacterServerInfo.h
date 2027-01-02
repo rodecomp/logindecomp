@@ -13,7 +13,7 @@ struct SERVER_ADDR {
   /* 001A */ unsigned short usercount;
   /* 001C */ unsigned short state;
   /* 001E */ unsigned short property;
-  /* 0020 */ int unknown;
+  /* 0020 */ int sid;
 };
 #pragma pack(pop)
 

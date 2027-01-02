@@ -79,7 +79,7 @@ std::string CBSSAuthTokenMgr::GetAuthToken() {
 
 // OFFSET: 0x004104F9
 // FUNCTION: fn_00582
-void CBSSAuthTokenMgr::fn_00582(const unsigned int in_AID, const char* in_pToken) {
+void CBSSAuthTokenMgr::UpdateAuthToken(const unsigned int in_AID, const char* in_pToken) {
   NODBCSessionHandler session(g_BSSAgencyDSN);
   SQLLEN aidLength = 0;
   SQLLEN tokenLength = SQL_NTS;

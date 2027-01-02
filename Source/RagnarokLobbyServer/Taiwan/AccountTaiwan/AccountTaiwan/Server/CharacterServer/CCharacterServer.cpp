@@ -34,7 +34,7 @@ public:
     }
 
     unsigned short header = *reinterpret_cast<const unsigned short*>(in_pBuffer);
-    auto info = CCharacterServerPacketLengthMgr::m_cpSelf->fn_00756(header);
+    auto info = CCharacterServerPacketLengthMgr::m_cpSelf->GetPacketLength(header);
     unsigned short packetSize = 0;
     if (std::get<0>(info) == 1) {
       packetSize = static_cast<unsigned short>(std::get<1>(info));
@@ -107,7 +107,7 @@ public:
   NIPAddr GetIPAddr();
   void Init(NStreamObject* in_cpStream, const unsigned long in_IP, const int in_SID, const std::string in_ServerName);
   bool Process();
-  bool fn_00794(const void* in_pData, const unsigned int in_Len);
+  bool Send(const void* in_pData, const unsigned int in_Len);
 };
 
 static_assert(sizeof(CCharacterSessionObject) == 0xC4, "");
@@ -145,7 +145,7 @@ CCharacterServer::~CCharacterServer() {
 // FUNCTION: fn_00730
 void CCharacterServer::BroadCast(const void* in_pData, const unsigned int in_Len) {
   for (auto iter = m_SessionObjectContainer.begin(); iter != m_SessionObjectContainer.end(); ++iter) {
-    iter->second->fn_00794(in_pData, in_Len);
+    iter->second->Send(in_pData, in_Len);
   }
 }
 
@@ -245,14 +245,14 @@ void CCharacterServer::ProcessMessage() {
   if (WaitForSingleObject(m_MessageQueue.GetSemaphoreHandle(), 0) == WAIT_OBJECT_0) {
     auto ret = m_MessageQueue.Get();
     if (std::get<0>(ret) == true && std::get<1>(ret) == MSG_ACCEPT) {
-      fn_00736(static_cast<SOCKET>(std::get<2>(ret)), std::get<3>(ret));
+      OnAccept(static_cast<SOCKET>(std::get<2>(ret)), std::get<3>(ret));
     }
   }
 }
 
 // OFFSET: 0x00413B91
 // FUNCTION: fn_00736
-void CCharacterServer::fn_00736(const SOCKET in_Socket, const unsigned long in_IP) {
+void CCharacterServer::OnAccept(const SOCKET in_Socket, const unsigned long in_IP) {
   const int sid = CServerInfoList::m_cpSelf->GetSID(in_IP, 2);
   NStreamObject* cpStream = NStreamObjectMgr::m_cpSelf->Alloc(0x5000, 0x19000);
   if (cpStream == nullptr) {
@@ -268,7 +268,7 @@ void CCharacterServer::fn_00736(const SOCKET in_Socket, const unsigned long in_I
   }
 
   cpStream->Init(&cpSession->m_PacketHandler, &s_characterServerStreamOperationPacketLength);
-  cpSession->Init(cpStream, in_IP, sid, CServerInfoList::m_cpSelf->fn_01299(sid));
+  cpSession->Init(cpStream, in_IP, sid, CServerInfoList::m_cpSelf->GetServerName(sid));
 
   auto result = m_SessionObjectContainer.insert(std::map<__int64, CCharacterSessionObject*>::value_type(cpSession->m_SessionID, cpSession));
   if (!result.second) {
@@ -278,7 +278,7 @@ void CCharacterServer::fn_00736(const SOCKET in_Socket, const unsigned long in_I
     return;
   }
 
-  if (!cpStream->fn_01338(in_Socket)) {
+  if (!cpStream->Open(in_Socket)) {
     m_SessionObjectContainer.erase(result.first);
     closesocket(in_Socket);
     NStreamObjectMgr::m_cpSelf->Free(cpStream);
@@ -323,7 +323,7 @@ bool CCharacterServer::Send(const int in_SID, const void* in_pData, const unsign
   for (auto iter = m_SessionObjectContainer.begin(); iter != m_SessionObjectContainer.end(); ++iter) {
     CCharacterSessionObject* cpObject = iter->second;
     if (in_SID == cpObject->GetSID()) {
-      return cpObject->fn_00794(in_pData, in_Len);
+      return cpObject->Send(in_pData, in_Len);
     }
   }
   return false;

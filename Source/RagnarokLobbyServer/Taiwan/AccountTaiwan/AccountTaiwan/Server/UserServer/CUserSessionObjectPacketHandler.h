@@ -19,10 +19,10 @@ public:
   int Process() override;
 
   void DispatchPacket(short header, int packetSize, const char* packet);
-  void fn_00912(const char* packet);
-  bool fn_00913(const char* packet);
+  void OnCA_GOOGLE_OTP(const char* packet);
+  bool OnCA_LOGIN(const char* packet);
   void SetSessionObject(CUserSessionObject* in_cpSession);
-  void ResetField8();
+  void Clear();
   void fn_00515();
 };
 

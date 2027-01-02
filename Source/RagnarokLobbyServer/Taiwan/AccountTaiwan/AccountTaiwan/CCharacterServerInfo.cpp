@@ -107,7 +107,7 @@ std::vector<SERVER_ADDR> CCharacterServerInfo::GetServerList() {
     info.usercount = static_cast<unsigned short>(iter->second.m_nUserCount);
     info.state = iter->second.m_wState;
     info.property = iter->second.m_wProperty;
-    info.unknown = iter->second.m_nSID;
+    info.sid = iter->second.m_nSID;
     result.push_back(info);
   }
   return result;

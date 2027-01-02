@@ -53,7 +53,7 @@ bool CServerInfoList::CreateInstance() {
     return false;
   }
 
-  ServerInfoResult result = m_cpSelf->fn_01303();
+  ServerInfoResult result = m_cpSelf->Init();
   if (!std::get<0>(result)) {
     MessageBoxA(nullptr, GetResultString(result), "serverinfo init fail", 0);
     if (m_cpSelf != nullptr) {
@@ -68,7 +68,7 @@ bool CServerInfoList::CreateInstance() {
 
 // OFFSET: 0x00424121
 // FUNCTION: fn_01299
-std::string CServerInfoList::fn_01299(const int in_nSID) {
+std::string CServerInfoList::GetServerName(const int in_nSID) {
   for (std::vector<SSERVERINFO>::iterator iter = m_ServerInfoList.begin(); iter != m_ServerInfoList.end(); ++iter) {
     if (iter->m_nSID == in_nSID) {
       return std::string(iter->m_szName);
@@ -119,7 +119,7 @@ int CServerInfoList::GetServerInfo(SSERVERINFO* out_pServerInfo, int in_nSID) {
 
 // OFFSET: 0x0042426D
 // FUNCTION: fn_01303
-ServerInfoResult CServerInfoList::fn_01303() {
+ServerInfoResult CServerInfoList::Init() {
   NODBCSessionHandler session(g_GlobalDSN);
   SQLRETURN ret = session.ExecDirect("{call GetServerInfo2}");
   if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {

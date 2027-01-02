@@ -21,7 +21,7 @@ public:
   bool isOK() const {
     return m_bOK;
   }
-  std::tuple<int, unsigned int, unsigned int> fn_00756(const int in_Header);
+  std::tuple<int, unsigned int, unsigned int> GetPacketLength(const int in_Header);
 };
 
 static_assert(sizeof(CCharacterServerPacketLengthMgr) == 0x10, "");

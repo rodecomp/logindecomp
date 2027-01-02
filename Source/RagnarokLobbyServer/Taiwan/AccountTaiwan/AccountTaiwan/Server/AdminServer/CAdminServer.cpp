@@ -268,7 +268,7 @@ void CAdminServer::OnAccept(const SOCKET in_Socket, const unsigned long in_IP) {
     return;
   }
 
-  if (!stream->fn_01338(in_Socket)) {
+  if (!stream->Open(in_Socket)) {
     m_SessionContainer.erase(result.first);
     closesocket(in_Socket);
     NStreamObjectMgr::m_cpSelf->Free(stream);
@@ -288,7 +288,7 @@ void CAdminServer::Process() {
   std::vector<CAdminSessionObject*> deleteList;
   for (auto iter = m_SessionContainer.begin(); iter != m_SessionContainer.end(); ++iter) {
     CAdminSessionObject* session = iter->second;
-    if (!session->fn_00690()) {
+    if (!session->Process()) {
       deleteList.push_back(session);
     }
   }

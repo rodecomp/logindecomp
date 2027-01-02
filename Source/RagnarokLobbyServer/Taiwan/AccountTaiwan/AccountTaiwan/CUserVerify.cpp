@@ -64,7 +64,7 @@ void CUserVerify::DestroyInstance() {
 
 // OFFSET: 0x00409CA2
 // FUNCTION: fn_00374
-void CUserVerify::fn_00374() {
+void CUserVerify::Process() {
   const DWORD now = timeGetTime();
   for (int count = 1; count <= 1000 && !m_queue.empty(); ++count) {
     const lcData& entry = m_queue.front();
@@ -72,7 +72,7 @@ void CUserVerify::fn_00374() {
       break;
     }
 
-    auto result = CUserList::m_cpSelf->fn_00352(entry.m_AID);
+    auto result = CUserList::m_cpSelf->Get(entry.m_AID);
     const SUserData& user = result.second;
     if (result.first == true && entry.m_time == user.m_dwExpireTime) {
       if (user.m_nSID > 0) {
@@ -84,8 +84,8 @@ void CUserVerify::fn_00374() {
       }
 
       CAsyncDBLogMgr::GetObj()->AddConnectDBLog(0, user.m_nAID, user.m_szID, NIPAddr(user.m_dwIP));
-      CBSSAuthTokenMgr::m_cpSelf->fn_00582(user.m_nAID, "");
-      CUserList::m_cpSelf->fn_00349(entry.m_AID);
+      CBSSAuthTokenMgr::m_cpSelf->UpdateAuthToken(user.m_nAID, "");
+      CUserList::m_cpSelf->Delete(entry.m_AID);
     }
 
     m_queue.pop_front();

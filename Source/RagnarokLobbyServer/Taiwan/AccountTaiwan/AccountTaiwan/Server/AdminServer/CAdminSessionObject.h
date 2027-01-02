@@ -53,7 +53,10 @@ public:
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
   virtual ~CAdminSessionObject();
   virtual void AddDisconnectReqCnt(const char* in_pSourceFileName, const int in_SourceLineNum);
-  virtual int fn_00684();
+  // INLINED
+  virtual int GetDisconnectReqCnt() {
+    return m_DisconnectReqCnt;
+  }
   virtual void Init();
 
   // FOLDED: fn_00621
@@ -61,7 +64,7 @@ public:
     return m_IPAddr;
   }
   void Open(NStreamObject* in_cpStreamObject, const unsigned long in_IP);
-  bool fn_00690();
+  bool Process();
   void OnUserKick(const unsigned int in_AID);
   void MessageProcess();
   void CloseProcess();

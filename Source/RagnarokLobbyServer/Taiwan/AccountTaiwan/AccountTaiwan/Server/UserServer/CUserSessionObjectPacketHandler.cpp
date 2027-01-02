@@ -23,7 +23,7 @@ public:
     return m_cpSelf;
   }
 
-  std::tuple<int, unsigned int, unsigned int> fn_00756(const int in_Header);
+  std::tuple<int, unsigned int, unsigned int> GetPacketLength(const int in_Header);
 };
 
 class CUserSessionObject {
@@ -128,10 +128,10 @@ unsigned int CUserSessionObjectPacketHandler::GetObjectID() {
 void CUserSessionObjectPacketHandler::DispatchPacket(short header, int packetSize, const char* packet) {
   switch (header) {
   case 0x64:
-    this->fn_00913(packet);
+    this->OnCA_LOGIN(packet);
     break;
   case 0xA74:
-    this->fn_00912(packet);
+    this->OnCA_GOOGLE_OTP(packet);
     break;
   default:
     this->m_session->Close(
@@ -145,7 +145,7 @@ void CUserSessionObjectPacketHandler::DispatchPacket(short header, int packetSiz
 
 // OFFSET: 0x00417C84
 // FUNCTION: fn_00912
-void CUserSessionObjectPacketHandler::fn_00912(const char* packet) {
+void CUserSessionObjectPacketHandler::OnCA_GOOGLE_OTP(const char* packet) {
   const auto* request = reinterpret_cast<const PACKET_CA_GOOGLE_OTP*>(packet);
   const char* file =
       "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
@@ -164,7 +164,7 @@ void CUserSessionObjectPacketHandler::fn_00912(const char* packet) {
 
 // OFFSET: 0x00417D65
 // FUNCTION: fn_00913
-bool CUserSessionObjectPacketHandler::fn_00913(const char* packet) {
+bool CUserSessionObjectPacketHandler::OnCA_LOGIN(const char* packet) {
   const auto* request = reinterpret_cast<const PACKET_CA_LOGIN*>(packet);
   const char* file =
       "f:\\taiwan\\20191129(illusion6_guild_ui_renewal_indoor)\\ragnaroklobbyserver\\"
@@ -214,7 +214,7 @@ int CUserSessionObjectPacketHandler::Process() {
   }
   const char* pPacket = this->m_recvQueue->GetData(2);
   unsigned short header = *reinterpret_cast<const unsigned short*>(pPacket);
-  std::tuple<int, unsigned int, unsigned int> info = CUserServerPacketLengthMgr::GetObj()->fn_00756(header);
+  std::tuple<int, unsigned int, unsigned int> info = CUserServerPacketLengthMgr::GetObj()->GetPacketLength(header);
   unsigned short packetSize = 0;
   if (std::get<0>(info) == 1) {
     packetSize = static_cast<unsigned short>(std::get<1>(info));
@@ -264,7 +264,7 @@ void CUserSessionObjectPacketHandler::SendPacket_AC_ACCEPT_LOGIN3(CUserSessionOb
   packet.AID = in_UserData.m_nAID;
   packet.Sex = static_cast<unsigned char>(in_UserData.m_nTotalUsingTime);
   packet.userLevel = in_cpSession->m_AuthCode;
-  memcpy_s(packet.webAuthToken, sizeof(packet.webAuthToken), in_UserData.unknown_0084, 16);
+  memcpy_s(packet.webAuthToken, sizeof(packet.webAuthToken), in_UserData.m_szAuthToken, 16);
 
   std::vector<SERVER_ADDR> serverList = CCharacterServerInfo::m_cpSelf->GetServerList();
   int serverListBytes = static_cast<int>(serverList.size()) * sizeof(SERVER_ADDR);
@@ -295,7 +295,7 @@ void CUserSessionObjectPacketHandler::SetSessionObject(CUserSessionObject* in_cp
 }
 
 // FOLDED: fn_00718
-void CUserSessionObjectPacketHandler::ResetField8() {
+void CUserSessionObjectPacketHandler::Clear() {
   this->m_session = nullptr;
 }
 

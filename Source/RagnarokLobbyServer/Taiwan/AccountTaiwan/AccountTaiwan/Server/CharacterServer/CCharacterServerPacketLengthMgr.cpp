@@ -49,7 +49,7 @@ void CCharacterServerPacketLengthMgr::DestroyInstance() {
 
 // OFFSET: 0x00414482
 // FUNCTION: fn_00756
-std::tuple<int, unsigned int, unsigned int> CCharacterServerPacketLengthMgr::fn_00756(const int in_Header) {
+std::tuple<int, unsigned int, unsigned int> CCharacterServerPacketLengthMgr::GetPacketLength(const int in_Header) {
   const auto info = g_packetLengthMap.GetPacketLength(in_Header);
   if (info.first == 1) {
     return {1, info.second, info.second};

@@ -30,13 +30,13 @@ int luaL_loadfile(lua_State* L, const char* filename);
 void fn_01213(lua_State* L);
 }
 int fn_01204(lua_State* L, int idx);
-int fn_00212(lua_State* L);
-int fn_00213(lua_State* L);
-int fn_00214(lua_State* L);
-int fn_00215(lua_State* L);
-int fn_00216(lua_State* L);
+int LuaGlueFunc_AddConnectionIPRestriction(lua_State* L);
+int LuaGlueFunc_AddPermistionIP(lua_State* L);
+int LuaGlueFunc_AdminServer_AddPermistionIP(lua_State* L);
+int LuaGlueFunc_AdminServer_ListenIPandPort(lua_State* L);
+int LuaGlueFunc_SetGoogleOTPURL(lua_State* L);
 
-std::string fn_00190(const std::string& in_Left, const std::string& in_Right);
+std::string ConcatStrings(const std::string& in_Left, const std::string& in_Right);
 
 class NIPAddrRange {
 public:
@@ -140,7 +140,7 @@ CResult CAccountConfig::LoadDBPasswords() {
     return CResult(CResultSource{false, "db password fail account.config.txt->DBPW"});
   }
 
-  CResult dbpw = crypt.fn_01144(std::string(pszDBPW));
+  CResult dbpw = crypt.Decrypt(std::string(pszDBPW));
   if (!dbpw.m_bOK) {
     return CResult(CResultSource{false, "db password fail account.config.txt->DBPW"});
   }
@@ -148,14 +148,14 @@ CResult CAccountConfig::LoadDBPasswords() {
   m_GlobalInfoDBPasswd = dbpw.m_strMessage;
   m_LoginDBPasswd = dbpw.m_strMessage;
   m_LogDBPasswd = dbpw.m_strMessage;
-  m_UnknownDBPasswd = dbpw.m_strMessage;
+  m_UnusedDBPasswd = dbpw.m_strMessage;
 
   const char* pszWUCS = g_AccountConfigInfo.GetInfo("WUCS_DB_PASSWD");
   if (pszWUCS == nullptr) {
     return CResult(CResultSource{false, "db password fail account.config.txt->WUCS_DB_PASSWD"});
   }
 
-  CResult wucs = crypt.fn_01144(std::string(pszWUCS));
+  CResult wucs = crypt.Decrypt(std::string(pszWUCS));
   if (!wucs.m_bOK) {
     return CResult(CResultSource{false, "db password fail account.config.txt->WUCS_DB_PASSWD"});
   }
@@ -167,7 +167,7 @@ CResult CAccountConfig::LoadDBPasswords() {
     return CResult(CResultSource{false, "db password fail account.config.txt->BSSAGENCY_DB_PASSWD"});
   }
 
-  CResult bss = crypt.fn_01144(std::string(pszBSS));
+  CResult bss = crypt.Decrypt(std::string(pszBSS));
   if (!bss.m_bOK) {
     return CResult(CResultSource{false, "db password fail account.config.txt->BSSAGENCY_DB_PASSWD"});
   }
@@ -186,15 +186,15 @@ bool CAccountConfig::LoadLua() {
 
   fn_01213(luaState.m_pState);
 
-  lua_pushcclosure(luaState.m_pState, fn_00213, 0);
+  lua_pushcclosure(luaState.m_pState, LuaGlueFunc_AddPermistionIP, 0);
   lua_setfield(luaState.m_pState, -10002, "AddPermistionIP");
-  lua_pushcclosure(luaState.m_pState, fn_00212, 0);
+  lua_pushcclosure(luaState.m_pState, LuaGlueFunc_AddConnectionIPRestriction, 0);
   lua_setfield(luaState.m_pState, -10002, "AddConnectionIPRestriction");
-  lua_pushcclosure(luaState.m_pState, fn_00216, 0);
+  lua_pushcclosure(luaState.m_pState, LuaGlueFunc_SetGoogleOTPURL, 0);
   lua_setfield(luaState.m_pState, -10002, "SetGoogleOTPURL");
-  lua_pushcclosure(luaState.m_pState, fn_00215, 0);
+  lua_pushcclosure(luaState.m_pState, LuaGlueFunc_AdminServer_ListenIPandPort, 0);
   lua_setfield(luaState.m_pState, -10002, "AdminServer_ListenIPandPort");
-  lua_pushcclosure(luaState.m_pState, fn_00214, 0);
+  lua_pushcclosure(luaState.m_pState, LuaGlueFunc_AdminServer_AddPermistionIP, 0);
   lua_setfield(luaState.m_pState, -10002, "AdminServer_AddPermistionIP");
 
   if (luaL_loadfile(luaState.m_pState, "AccountConfig.lua") != 0) {
@@ -219,7 +219,7 @@ bool CAccountConfig::LoadLua() {
   }
 
   if (!lua_toboolean(luaState.m_pState, -2)) {
-    std::string strMessage = fn_00190(std::string("error found :", 13), std::string(lua_tolstring(luaState.m_pState, -1, nullptr)));
+    std::string strMessage = ConcatStrings(std::string("error found :", 13), std::string(lua_tolstring(luaState.m_pState, -1, nullptr)));
     MessageBoxA(nullptr, strMessage.c_str(), "CAccountConfig", 0);
     return false;
   }
@@ -235,7 +235,7 @@ void CAccountConfig::SetGoogleOTPURL(const std::string in_URL) {
 
 // OFFSET: 0x0040670A
 // FUNCTION: fn_00212
-int fn_00212(lua_State* L) {
+int LuaGlueFunc_AddConnectionIPRestriction(lua_State* L) {
   if (!lua_isstring(L, -2)) {
     lua_pushboolean(L, 0);
     lua_pushstring(L, GetFormatString("argument 1st is must string"));
@@ -263,7 +263,7 @@ int fn_00212(lua_State* L) {
 
 // OFFSET: 0x004067F5
 // FUNCTION: fn_00213
-int fn_00213(lua_State* L) {
+int LuaGlueFunc_AddPermistionIP(lua_State* L) {
   if (!lua_isstring(L, -1)) {
     lua_pushboolean(L, 0);
     lua_pushstring(L, GetFormatString("argument 1st is must string"));
@@ -284,7 +284,7 @@ int fn_00213(lua_State* L) {
 
 // OFFSET: 0x004068A3
 // FUNCTION: fn_00214
-int fn_00214(lua_State* L) {
+int LuaGlueFunc_AdminServer_AddPermistionIP(lua_State* L) {
   if (!lua_isstring(L, -1)) {
     lua_pushboolean(L, 0);
     lua_pushstring(L, GetFormatString("argument 1st is must string"));
@@ -300,7 +300,7 @@ int fn_00214(lua_State* L) {
 
 // OFFSET: 0x0040693E
 // FUNCTION: fn_00215
-int fn_00215(lua_State* L) {
+int LuaGlueFunc_AdminServer_ListenIPandPort(lua_State* L) {
   if (!lua_isstring(L, -2)) {
     lua_pushboolean(L, 0);
     lua_pushstring(L, GetFormatString("argument 1st is must string"));
@@ -322,7 +322,7 @@ int fn_00215(lua_State* L) {
 }
 // OFFSET: 0x00406A05
 // FUNCTION: fn_00216
-int fn_00216(lua_State* L) {
+int LuaGlueFunc_SetGoogleOTPURL(lua_State* L) {
   if (!lua_isstring(L, -1)) {
     lua_pushboolean(L, 0);
     lua_pushstring(L, GetFormatString("argument 1st is must string"));

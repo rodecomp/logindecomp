@@ -56,7 +56,7 @@ public:
   /* 107C */ bool m_bSending;
   /* 107D */ OVERLAPPEDEX m_ovSend;
   /* 209C */ CStreamSession* m_pSession;
-  /* 20A0 */ int unknown_20A0;
+  /* 20A0 */ int m_nSessionID;
   /* 20A4 */ CRITICAL_SECTION m_cs;
 
   void Close(const char* file, int line, DWORD delay);
@@ -71,8 +71,8 @@ public:
 class CStreamSession {
 public:
   /* 0004 */ CRITICAL_SECTION m_cs;
-  /* 001C */ char unknown_001C[0x10];
-  /* 002C */ int unknown_002C;
+  /* 001C */ char m_szIP[0x10];
+  /* 002C */ int m_IP;
   /* 0030 */ int m_connected;
 
   virtual void Slot0() = 0;
@@ -185,7 +185,7 @@ void CStreamSession::Close(const char* file, int line) {
   } else {
     LeaveCriticalSection(&m_cs);
   }
-  unknown_002C = 0;
+  m_IP = 0;
 }
 
 // OFFSET: 0x00441C20
@@ -228,7 +228,7 @@ void CStream::InternalClose(const char* file, int line) {
     m_pSession->Close(file, line);
     SOCKET socket = m_socket;
     m_socket = INVALID_SOCKET;
-    unknown_20A0 = 0;
+    m_nSessionID = 0;
     if (closesocket(socket) != 0) {
       const char* ip = NIPAddrcnv(NIPAddr(m_IP));
       CCriticalErrorLog* log = CCriticalErrorLog::m_cpSelf;

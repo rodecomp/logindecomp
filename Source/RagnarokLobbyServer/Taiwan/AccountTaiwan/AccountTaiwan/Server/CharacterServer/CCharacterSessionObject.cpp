@@ -28,7 +28,7 @@ public:
   unsigned int GetObjectID() override;
   int Process() override;
 
-  void ResetField8();
+  void Clear();
   void Init(CCharacterSessionObject* in_cpSessionObject);
   void fn_00515();
   // INLINED
@@ -112,8 +112,8 @@ public:
   void Init(NStreamObject* in_cpStream, const unsigned long in_IPAddr, const int in_SID, const std::string in_strServerName);
   void ProcessMessage();
   bool Process();
-  void fn_00792();
-  bool fn_00794(const void* in_pBuf, const unsigned int in_nLen);
+  void ProcessClose();
+  bool Send(const void* in_pBuf, const unsigned int in_nLen);
   // INLINED
   int GetSID() const { return this->m_SID; }
   // INLINED
@@ -175,7 +175,7 @@ bool lcCCharacterSessionObjectLivePing::operator()(CCharacterSessionObject* in_c
   if (curTime - in_cpObject->GetLastSendTime() > 3000) {
     PACKET_AH_PING packet;
     packet.PacketType = 0x2ADD;
-    in_cpObject->fn_00794(&packet, sizeof(packet));
+    in_cpObject->Send(&packet, sizeof(packet));
   }
 
   this->m_Time += 3000;
@@ -218,7 +218,7 @@ void CCharacterSessionObject::Init(NStreamObject* in_cpStream, const unsigned lo
   this->m_IPAddr.m_IPAddr = in_IPAddr;
   this->m_SID = in_SID;
   this->m_strServerName = in_strServerName;
-  this->m_PacketHandler.ResetField8();
+  this->m_PacketHandler.Clear();
   this->m_PacketHandler.Init(this);
   this->m_Scheduler.Clear();
   this->m_MessageQueue.Init();
@@ -278,7 +278,7 @@ bool CCharacterSessionObject::Process() {
       this->m_ProcessStep.Set(lcProcessStep::STEP_CLOSE_START);
     }
   } else if (this->m_ProcessStep.m_Step != lcProcessStep::STEP_NONE) {
-    this->fn_00792();
+    this->ProcessClose();
   }
 
   return this->m_ProcessStep.m_Step != lcProcessStep::STEP_NONE;
@@ -286,7 +286,7 @@ bool CCharacterSessionObject::Process() {
 
 // OFFSET: 0x00414EE2
 // FUNCTION: fn_00792
-void CCharacterSessionObject::fn_00792() {
+void CCharacterSessionObject::ProcessClose() {
   switch (this->m_ProcessStep.m_Step) {
   case lcProcessStep::STEP_CLOSE_START:
     this->m_Scheduler.Clear();
@@ -326,7 +326,7 @@ void CCharacterSessionObject::Receive(const unsigned int in_Msg, const unsigned 
 
 // OFFSET: 0x00414FCA
 // FUNCTION: fn_00794
-bool CCharacterSessionObject::fn_00794(const void* in_pBuf, const unsigned int in_nLen) {
+bool CCharacterSessionObject::Send(const void* in_pBuf, const unsigned int in_nLen) {
   if (this->m_ProcessStep.m_Step == lcProcessStep::STEP_WORK) {
     this->m_dwLastSendTime = timeGetTime();
     return this->m_cpStream->Send(static_cast<const char*>(in_pBuf), in_nLen);

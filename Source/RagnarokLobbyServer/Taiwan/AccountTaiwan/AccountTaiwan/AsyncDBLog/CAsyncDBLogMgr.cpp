@@ -128,7 +128,7 @@ struct StringVector : StringAlloc {
   std::string* last;
   std::string* end_cap;
 
-  __declspec(noreturn) static void fn_00071();
+  __declspec(noreturn) static void Xlength();
   void Tidy();
   void ChangeArray(std::string* newvec, unsigned int newsize, unsigned int newcapacity);
   unsigned int CalculateGrowth(unsigned int newsize) const;
@@ -195,7 +195,7 @@ std::string* StringVector::EmplaceReallocate(std::string* where, std::string* va
   std::string* first = this->first;
   const unsigned int old_size = static_cast<unsigned int>(this->last - first);
   if (old_size == 0x0AAAAAAA) {
-    fn_00071();
+    Xlength();
   }
   const unsigned int new_size = old_size + 1;
   const unsigned int new_capacity = this->CalculateGrowth(new_size);

@@ -31,7 +31,7 @@ public:
   /* 0128 */ std::string m_GlobalInfoDBPasswd;
   /* 0140 */ std::string m_LoginDBPasswd;
   /* 0158 */ std::string m_LogDBPasswd;
-  /* 0170 */ std::string m_UnknownDBPasswd;
+  /* 0170 */ std::string m_UnusedDBPasswd;
   /* 0188 */ std::string m_WUCSDBPasswd;
   /* 01A0 */ std::string m_BSSAgencyDBPasswd;
 
