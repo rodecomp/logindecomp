@@ -60,7 +60,7 @@ NServerStreamOperationPacketLength s_characterServerStreamOperationPacketLength;
 
 class CCharacterSessionObjectMgr : public NRecycleObjectPoolInter {
 public:
-  /* 0004 */ char unknown_0004[0x3C];
+  /* 0004 */ char hiddenMembers_0004[0x3C];
   /* 0040 */ bool m_bOK;
 
   CCharacterSessionObjectMgr(const int in_MaxObjCnt);
@@ -90,15 +90,15 @@ public:
 
 class CCharacterSessionObject : public NInter, public NRecycleObject, public NObject {
 public:
-  /* 0028 */ char unknown_0028[0x28];
+  /* 0028 */ char hiddenMembers_0028[0x28];
   /* 0050 */ int m_SID;
   /* 0054 */ CCharacterSessionObjectPacketHandler m_PacketHandler;
   /* 0064 */ NStreamObject* m_cpStream;
-  /* 0068 */ char unknown_0068[0x44];
+  /* 0068 */ char hiddenMembers_0068[0x44];
   /* 00AC */ NIPAddr m_IPAddr;
-  /* 00B4 */ char unknown_00B4[0x8];
+  /* 00B4 */ char hiddenMembers_00B4[0x8];
   /* 00BC */ unsigned int m_SessionID;
-  /* 00C0 */ char unknown_00C0[0x4];
+  /* 00C0 */ char hiddenMembers_00C0[0x4];
 
   // INLINED
   int GetSID() const {

@@ -33,21 +33,25 @@ struct MemberThreadParam {
 #pragma pack(push, 1)
 struct CompletionOverlapped {
   /* 0000 */ OVERLAPPED overlapped;
-  /* 0014 */ char unknown_0014[0x1009];
+  /* 0014 */ unsigned char type;
+  /* 0015 */ char buffer[0x1000];
+  /* 1015 */ DWORD m_dwTryBytes;
+  /* 1019 */ DWORD m_dwTransferredBytes;
 };
 #pragma pack(pop)
 
 class CStream {
 public:
-  /* 0000 */ char unknown_0000[0x4];
+  /* 0000 */ char hiddenMembers_0000[0x4];
   /* 0004 */ bool m_bLog;
-  /* 0005 */ char unknown_0005[0x7];
+  /* 0005 */ char padding_0005[0x3];
+  /* 0008 */ SOCKET m_socket;
   /* 000C */ volatile LONG m_lRefCount;
   /* 0010 */ unsigned long m_IP;
   /* 0014 */ bool m_bActive;
   /* 0018 */ DWORD m_dwCloseDelay;
   /* 001C */ DWORD m_dwLastTime;
-  /* 0020 */ char unknown_0020[0x2084];
+  /* 0020 */ char hiddenMembers_0020[0x2084];
   /* 20A4 */ CRITICAL_SECTION m_cs;
 
   void Close(const char* file, int line, int closeDelay);

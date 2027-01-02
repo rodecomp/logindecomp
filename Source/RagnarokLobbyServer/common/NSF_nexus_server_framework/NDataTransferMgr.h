@@ -29,7 +29,7 @@ public:
     lcData& operator=(const lcData& in_rhs);
   };
 
-  /* 0000 */ char unknown_0000[0x08];
+  /* 0000 */ char hiddenMembers_0000[0x08];
   /* 0008 */ CRITICAL_SECTION m_CS;
   /* 0020 */ std::map<unsigned int, lcData> m_DataContainer;
 

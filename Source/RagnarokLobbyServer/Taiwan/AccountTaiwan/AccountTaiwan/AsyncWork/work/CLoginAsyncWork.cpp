@@ -14,10 +14,11 @@ struct lCUserInfoData {
   /* 0000 */ int m_Sex;
   /* 0004 */ char m_PersonalNumber[0x19];
   /* 001D */ char m_Email[0x28];
-  /* 0045 */ char unknown_0045[0x07];
+  /* 0045 */ char padding_0045[0x03];
+  /* 0048 */ int m_Grade;
   /* 004C */ int m_LastLoginIP;
   /* 0050 */ char m_LastLoginTime[0x1E];
-  /* 006E */ char unknown_006E[0x02];
+  /* 006E */ char padding_006E[0x02];
 };
 
 struct lCUserInfo {

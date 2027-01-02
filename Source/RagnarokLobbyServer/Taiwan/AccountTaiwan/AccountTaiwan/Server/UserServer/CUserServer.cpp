@@ -69,10 +69,10 @@ NServerStreamOperationPacketLength s_userServerStreamOperationPacketLength;
 
 class CUserSessionObject : public NInter, public NRecycleObject, public NObject {
 public:
-  /* 0028 */ char unknown_0028[0x10];
+  /* 0028 */ char hiddenMembers_0028[0x10];
   /* 0038 */ CUserSessionObjectPacketHandler m_packetHandler;
   /* 0044 */ NStreamObject* m_cpStream;
-  /* 0048 */ char unknown_0048[0x54];
+  /* 0048 */ char hiddenMembers_0048[0x54];
   /* 009C */ DWORD m_ExpireTime;
   /* 00A0 */ unsigned int m_SessionID;
 
@@ -88,7 +88,7 @@ public:
 
 class CUserSessionObjectMgr : public NRecycleObjectPoolInter {
 public:
-  /* 0004 */ char unknown_0004[0x3C];
+  /* 0004 */ char hiddenMembers_0004[0x3C];
   /* 0040 */ bool m_bOK;
 
   virtual NRecycleObject* Get();

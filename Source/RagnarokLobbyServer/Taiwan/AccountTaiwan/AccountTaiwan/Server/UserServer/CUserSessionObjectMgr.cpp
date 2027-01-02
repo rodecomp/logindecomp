@@ -12,7 +12,7 @@
 
 class CUserSessionObject : public NInter, public NRecycleObject, public NObject {
 public:
-  /* 0028 */ char unknown_0028[0xD8];
+  /* 0028 */ char hiddenMembers_0028[0xD8];
 
   CUserSessionObject();
   virtual ~CUserSessionObject();

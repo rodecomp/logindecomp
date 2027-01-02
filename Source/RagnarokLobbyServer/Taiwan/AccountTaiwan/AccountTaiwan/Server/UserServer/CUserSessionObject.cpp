@@ -25,7 +25,7 @@
 
 class NStreamObject {
 public:
-  /* 0000 */ char unknown_0000[0x140FC];
+  /* 0000 */ char hiddenMembers_0000[0x140FC];
   /* 140FC */ int m_pendingRecv;
   /* 14100 */ int m_pendingSend;
 

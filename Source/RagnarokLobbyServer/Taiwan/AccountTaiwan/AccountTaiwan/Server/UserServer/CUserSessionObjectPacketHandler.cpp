@@ -28,12 +28,12 @@ public:
 
 class CUserSessionObject {
 public:
-  /* 0004 */ char unknown_0004[0x20];
+  /* 0004 */ char hiddenMembers_0004[0x20];
   /* 0024 */ unsigned int m_MyID;
   /* 0028 */ int m_State;
-  /* 002C */ char unknown_002C[0x60];
+  /* 002C */ char hiddenMembers_002C[0x60];
   /* 008C */ NIPAddr m_IPAddr;
-  /* 0094 */ char unknown_0094[0xC];
+  /* 0094 */ char hiddenMembers_0094[0xC];
   /* 00A0 */ unsigned int m_SessionID;
   /* 00A4 */ unsigned int m_AID;
   /* 00A8 */ unsigned int m_AuthCode;

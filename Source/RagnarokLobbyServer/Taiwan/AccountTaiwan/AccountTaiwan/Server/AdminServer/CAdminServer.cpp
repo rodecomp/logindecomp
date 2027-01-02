@@ -54,7 +54,7 @@ CAdminServerStreamOperationPacketLength g_AdminServerStreamOperationPacketLength
 
 class CAdminSessionObjectMgr : public NRecycleObjectPoolInter {
 public:
-  /* 0004 */ char unknown_0004[0x3C];
+  /* 0004 */ char hiddenMembers_0004[0x3C];
   /* 0040 */ bool m_bOK;
 
   CAdminSessionObjectMgr(const int in_MaxObjCnt);

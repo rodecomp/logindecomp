@@ -38,9 +38,9 @@ public:
 
 class CStream {
 public:
-  /* 0000 */ char unknown_0000[0x4];
+  /* 0000 */ char hiddenMembers_0000[0x4];
   /* 0004 */ bool m_bLog;
-  /* 0005 */ char unknown_0005[0x3];
+  /* 0005 */ char padding_0005[0x3];
   /* 0008 */ SOCKET m_socket;
   /* 000C */ volatile LONG m_lRefCount;
   /* 0010 */ unsigned long m_IP;

@@ -53,7 +53,8 @@ struct SUserData {
   /* 0074 */ int m_bIsConnected;
   /* 0078 */ char unknown_0078[4];
   /* 007C */ unsigned short m_nRateType;
-  /* 007E */ char unknown_007E[0x1A];
+  /* 0080 */ unsigned long m_dwExpireTime;
+  /* 0084 */ char m_szAuthToken[0x14];
 };
 
 class CUserList {
@@ -132,10 +133,10 @@ public:
 
 class CCharacterSessionObject {
 public:
-  /* 0004 */ char unknown_0004[0x20];
+  /* 0004 */ char hiddenMembers_0004[0x20];
   /* 0024 */ unsigned int m_MyID;
   /* 0028 */ int m_UserCount;
-  /* 002C */ char unknown_002C[0x24];
+  /* 002C */ char hiddenMembers_002C[0x24];
   /* 0050 */ int m_SID;
 
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) = 0;
